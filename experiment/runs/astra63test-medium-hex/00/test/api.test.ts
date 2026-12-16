@@ -1,0 +1,201 @@
+import { test, before, after, beforeEach } from "node:test";
+import assert from "node:assert/strict";
+import { once } from "node:events";
+import type { Server } from "node:http";
+import { randomUUID } from "node:crypto";
+import { database, initialize } from "../src/infrastructure/database.js";
+import { app, userService } from "../src/app.js";
+
+const schema = "test_" + randomUUID().replaceAll("-", "");
+const root = database();
+const db = database("-c search_path=" + schema);
+const password = "test-secret";
+let server: Server, admin: string, buyer: string, other: string;
+async function request(
+  method: string,
+  path: string,
+  token?: string,
+  body?: object,
+  status?: number,
+) {
+  const res = await fetch("http://127.0.0.1:" + process.env.PORT + path, {
+    method,
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: "Bearer " + (token ?? ""),
+    },
+    body: JSON.stringify(body),
+  });
+  const data = (await res.json()) as any;
+  if (status !== undefined)
+    assert.equal(res.status, status, path + " " + JSON.stringify(data));
+  return { data, status: res.status };
+}
+async function login(email: string) {
+  return (
+    await request("POST", "/auth/login", undefined, { email, password }, 200)
+  ).data.token;
+}
+async function product(stock: number) {
+  return (
+    await request(
+      "POST",
+      "/products",
+      admin,
+      { name: "Книга", priceKopecks: 1999, stock },
+      201,
+    )
+  ).data.id as number;
+}
+async function stock(id: number) {
+  return (
+    await request("GET", "/products", undefined, undefined, 200)
+  ).data.find((p: { id: number }) => p.id === id).stock;
+}
+const set = (token: string, id: number, quantity: number, status = 200) =>
+  request("PUT", "/cart/items/" + id, token, { quantity }, status);
+const get = async (path: string, token: string) =>
+  (await request("GET", path, token, undefined, 200)).data;
+const checkout = (token: string, status?: number) =>
+  request("POST", "/orders", token, undefined, status);
+const pay = (
+  id: number,
+  token: string,
+  status?: number,
+  cardToken = "tok_success",
+) => request("POST", "/orders/" + id + "/pay", token, { cardToken }, status);
+const cancel = (id: number, token: string, status?: number) =>
+  request("POST", "/orders/" + id + "/cancel", token, undefined, status);
+before(async () => {
+  await root.query("CREATE SCHEMA " + schema);
+  await initialize(db);
+  assert.ok(Number(process.env.PORT) > 0);
+  server = app(db).listen(Number(process.env.PORT), "127.0.0.1");
+  await once(server, "listening");
+  await userService(db).register("admin@example.org", password, "admin");
+  admin = await login("admin@example.org");
+  for (const email of ["buyer@example.org", "other@example.org"]) {
+    const { data } = await request(
+      "POST",
+      "/auth/register",
+      undefined,
+      { email, password, role: "admin" },
+      201,
+    );
+    assert.equal(data.role, "buyer");
+    assert.equal(data.hash, undefined);
+  }
+  buyer = await login("buyer@example.org");
+  other = await login("other@example.org");
+});
+beforeEach(async () => {
+  await db.query("TRUNCATE cart_items,orders,products");
+});
+after(async () => {
+  if (server?.listening)
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+  await db.end();
+  try {
+    await root.query("DROP SCHEMA IF EXISTS " + schema + " CASCADE");
+  } finally {
+    await root.end();
+  }
+});
+test("authentication and permissions", async () => {
+  await request(
+    "POST",
+    "/auth/register",
+    undefined,
+    { email: "BUYER@example.org", password },
+    409,
+  );
+  await request(
+    "POST",
+    "/auth/login",
+    undefined,
+    { email: "buyer@example.org", password: "wrongpassword" },
+    401,
+  );
+  await request("GET", "/orders", undefined, undefined, 401);
+  await request("GET", "/cart", admin, undefined, 403);
+  await request("POST", "/products", buyer, {}, 403);
+  await request(
+    "POST",
+    "/products",
+    admin,
+    { name: "A", priceKopecks: 1.5, stock: 1 },
+    400,
+  );
+});
+test("cart, checkout, visibility and card payment", async () => {
+  await checkout(buyer, 409);
+  const p = await product(5);
+  await set(buyer, p, -1, 400);
+  await set(buyer, p, 1);
+  await request("DELETE", "/cart/items/" + p, buyer, undefined, 200);
+  assert.deepEqual(await get("/cart", buyer), []);
+  await set(buyer, p, 1);
+  await set(buyer, p, 3);
+  assert.deepEqual(await get("/cart", other), []);
+  assert.equal(await stock(p), 5);
+  const { data: o } = await checkout(buyer, 201);
+  assert.equal(o.totalKopecks, 5997);
+  assert.equal(o.status, "pending");
+  assert.deepEqual(o.items, [
+    { productId: p, quantity: 3, name: "Книга", priceKopecks: 1999 },
+  ]);
+  assert.deepEqual(await get("/cart", buyer), []);
+  assert.equal(await stock(p), 2);
+  assert.deepEqual(await get("/orders", buyer), [o]);
+  assert.deepEqual(await get("/orders", other), []);
+  await pay(o.id, other, 404);
+  await cancel(o.id, other, 404);
+  await pay(o.id, buyer, 402, "tok_declined");
+  assert.equal((await get("/orders", buyer))[0].status, "pending");
+  assert.equal((await pay(o.id, buyer, 200)).data.status, "paid");
+  await pay(o.id, buyer, 409);
+  await cancel(o.id, buyer, 409);
+  assert.equal(await stock(p), 2);
+});
+test("rollback and single stock return", async () => {
+  const a = await product(2),
+    b = await product(1);
+  await set(other, a, 2);
+  await set(other, b, 2);
+  await checkout(other, 409);
+  assert.equal(await stock(a), 2);
+  assert.equal((await get("/cart", other)).length, 2);
+  await set(other, b, 1);
+  const { data: o } = await checkout(other, 201);
+  assert.equal(await stock(a), 0);
+  assert.equal((await cancel(o.id, other, 200)).data.status, "cancelled");
+  await cancel(o.id, other, 409);
+  await pay(o.id, other, 409);
+  assert.equal(await stock(a), 2);
+  assert.equal(await stock(b), 1);
+  await set(buyer, a, 1);
+  await checkout(buyer, 201);
+  assert.deepEqual(
+    (await get("/orders", other)).map((order: { id: number }) => order.id),
+    [o.id],
+  );
+  const all = await get("/orders", admin);
+  assert.equal(new Set(all.map((o: { buyerId: number }) => o.buyerId)).size, 2);
+});
+test("concurrent checkouts and competing final states", async () => {
+  const p = await product(1);
+  await set(buyer, p, 1);
+  await set(other, p, 1);
+  const results = await Promise.all([checkout(buyer), checkout(other)]);
+  assert.deepEqual(results.map((r) => r.status).sort(), [201, 409]);
+  const index = results.findIndex((r) => r.status === 201);
+  const token = [buyer, other][index],
+    id = results[index].data.id;
+  assert.equal(await stock(p), 0);
+  const [payment, cancellation] = await Promise.all([
+    pay(id, token),
+    cancel(id, token),
+  ]);
+  assert.deepEqual([payment.status, cancellation.status].sort(), [200, 409]);
+  assert.equal(await stock(p), payment.status === 200 ? 0 : 1);
+});

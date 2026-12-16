@@ -1,0 +1,356 @@
+import { test, before, after, beforeEach } from "node:test";
+import assert from "node:assert/strict";
+import type { Server } from "node:http";
+
+process.env.DATABASE_URL ??= "postgres://postgres@127.0.0.1:54329/ct_sonnet_high_simple";
+process.env.ADMIN_EMAIL = "admin@shop.test";
+
+let server: Server;
+let base: string;
+let pool: typeof import("../src/db").pool;
+
+before(async () => {
+  const db = await import("../src/db");
+  const { app } = await import("../src/app");
+  pool = db.pool;
+  await db.initDb();
+  server = app.listen(0);
+  base = `http://127.0.0.1:${(server.address() as any).port}`;
+});
+
+after(async () => {
+  server.close();
+  await pool.end();
+});
+
+beforeEach(async () => {
+  await pool.query(
+    `TRUNCATE order_items, orders, cart_items, products, sessions, users RESTART IDENTITY CASCADE`
+  );
+});
+
+async function call(method: string, path: string, token?: string, body?: unknown) {
+  const res = await fetch(base + path, {
+    method,
+    headers: {
+      "content-type": "application/json",
+      ...(token ? { authorization: `Bearer ${token}` } : {}),
+    },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const text = await res.text();
+  return { status: res.status, body: text ? JSON.parse(text) : null };
+}
+
+async function signUp(email: string): Promise<string> {
+  await call("POST", "/register", undefined, { email, password: "secret123" });
+  const res = await call("POST", "/login", undefined, { email, password: "secret123" });
+  return res.body.token;
+}
+
+const admin = () => signUp("admin@shop.test");
+const buyer = (n = 1) => signUp(`buyer${n}@shop.test`);
+
+async function addProduct(adminToken: string, name: string, price: number, stock: number) {
+  const res = await call("POST", "/products", adminToken, { name, price, stock });
+  assert.equal(res.status, 201);
+  return res.body.id as number;
+}
+
+async function stockOf(productId: number) {
+  const res = await call("GET", "/products");
+  return res.body.find((p: any) => p.id === productId).stock;
+}
+
+// ---------- users ----------
+
+test("registration creates a buyer, admin email creates an admin", async () => {
+  const buyerRes = await call("POST", "/register", undefined, { email: "a@b.c", password: "secret123" });
+  assert.equal(buyerRes.status, 201);
+  assert.equal(buyerRes.body.role, "buyer");
+  const adminRes = await call("POST", "/register", undefined, { email: "admin@shop.test", password: "secret123" });
+  assert.equal(adminRes.body.role, "admin");
+});
+
+test("registration rejects duplicate email and bad input", async () => {
+  await call("POST", "/register", undefined, { email: "a@b.c", password: "secret123" });
+  assert.equal((await call("POST", "/register", undefined, { email: "a@b.c", password: "secret123" })).status, 409);
+  assert.equal((await call("POST", "/register", undefined, { email: "nope", password: "secret123" })).status, 400);
+  assert.equal((await call("POST", "/register", undefined, { email: "x@b.c", password: "123" })).status, 400);
+});
+
+test("login works with right password only", async () => {
+  await call("POST", "/register", undefined, { email: "a@b.c", password: "secret123" });
+  const ok = await call("POST", "/login", undefined, { email: "a@b.c", password: "secret123" });
+  assert.equal(ok.status, 200);
+  assert.ok(ok.body.token);
+  assert.equal((await call("POST", "/login", undefined, { email: "a@b.c", password: "wrong-pass" })).status, 401);
+  assert.equal((await call("POST", "/login", undefined, { email: "no@b.c", password: "secret123" })).status, 401);
+});
+
+test("protected routes need a valid token", async () => {
+  assert.equal((await call("GET", "/cart")).status, 401);
+  assert.equal((await call("GET", "/orders", "bad-token")).status, 401);
+});
+
+// ---------- catalog ----------
+
+test("only admin manages products; catalog is public", async () => {
+  const adminToken = await admin();
+  const buyerToken = await buyer();
+  const id = await addProduct(adminToken, "Чайник", 150050, 10);
+
+  assert.equal((await call("POST", "/products", buyerToken, { name: "X", price: 1, stock: 1 })).status, 403);
+  assert.equal((await call("PATCH", `/products/${id}`, buyerToken, { stock: 5 })).status, 403);
+
+  const patched = await call("PATCH", `/products/${id}`, adminToken, { price: 99900, stock: 7 });
+  assert.equal(patched.status, 200);
+
+  const list = await call("GET", "/products");
+  assert.deepEqual(list.body, [{ id, name: "Чайник", price: 99900, stock: 7 }]);
+});
+
+test("prices must be whole kopecks, stock non-negative", async () => {
+  const adminToken = await admin();
+  assert.equal((await call("POST", "/products", adminToken, { name: "X", price: 10.5, stock: 1 })).status, 400);
+  assert.equal((await call("POST", "/products", adminToken, { name: "X", price: -1, stock: 1 })).status, 400);
+  assert.equal((await call("POST", "/products", adminToken, { name: "X", price: 100, stock: -1 })).status, 400);
+  assert.equal((await call("PATCH", "/products/9999", adminToken, { stock: 1 })).status, 404);
+  assert.equal((await call("PATCH", "/products/abc", adminToken, { stock: 1 })).status, 404);
+});
+
+// ---------- cart ----------
+
+test("cart: add, change, remove, total in kopecks", async () => {
+  const adminToken = await admin();
+  const buyerToken = await buyer();
+  const a = await addProduct(adminToken, "A", 1000, 10);
+  const b = await addProduct(adminToken, "B", 250, 10);
+
+  await call("PUT", `/cart/items/${a}`, buyerToken, { quantity: 2 });
+  await call("PUT", `/cart/items/${b}`, buyerToken, { quantity: 3 });
+  let cart = await call("GET", "/cart", buyerToken);
+  assert.equal(cart.body.total, 2 * 1000 + 3 * 250);
+  assert.equal(cart.body.items.length, 2);
+
+  await call("PUT", `/cart/items/${a}`, buyerToken, { quantity: 1 });
+  cart = await call("PUT", `/cart/items/${b}`, buyerToken, { quantity: 0 });
+  assert.equal(cart.body.total, 1000);
+  assert.equal(cart.body.items.length, 1);
+
+  assert.equal((await call("PUT", `/cart/items/${a}`, buyerToken, { quantity: -1 })).status, 400);
+  assert.equal((await call("PUT", "/cart/items/9999", buyerToken, { quantity: 1 })).status, 404);
+
+  await call("DELETE", "/cart", buyerToken);
+  assert.equal((await call("GET", "/cart", buyerToken)).body.items.length, 0);
+});
+
+test("carts of different buyers are separate", async () => {
+  const adminToken = await admin();
+  const b1 = await buyer(1);
+  const b2 = await buyer(2);
+  const id = await addProduct(adminToken, "A", 1000, 10);
+  await call("PUT", `/cart/items/${id}`, b1, { quantity: 2 });
+  assert.equal((await call("GET", "/cart", b2)).body.items.length, 0);
+});
+
+// ---------- checkout ----------
+
+test("checkout creates order, decreases stock and empties cart", async () => {
+  const adminToken = await admin();
+  const buyerToken = await buyer();
+  const a = await addProduct(adminToken, "A", 1000, 10);
+  const b = await addProduct(adminToken, "B", 250, 5);
+  await call("PUT", `/cart/items/${a}`, buyerToken, { quantity: 2 });
+  await call("PUT", `/cart/items/${b}`, buyerToken, { quantity: 5 });
+
+  const res = await call("POST", "/orders", buyerToken);
+  assert.equal(res.status, 201);
+  assert.equal(res.body.status, "new");
+  assert.equal(res.body.total, 2 * 1000 + 5 * 250);
+  assert.deepEqual(res.body.items, [
+    { product_id: a, quantity: 2, price: 1000 },
+    { product_id: b, quantity: 5, price: 250 },
+  ]);
+  assert.equal(await stockOf(a), 8);
+  assert.equal(await stockOf(b), 0);
+  assert.equal((await call("GET", "/cart", buyerToken)).body.items.length, 0);
+});
+
+test("order keeps the price from checkout time", async () => {
+  const adminToken = await admin();
+  const buyerToken = await buyer();
+  const a = await addProduct(adminToken, "A", 1000, 10);
+  await call("PUT", `/cart/items/${a}`, buyerToken, { quantity: 1 });
+  const order = await call("POST", "/orders", buyerToken);
+  await call("PATCH", `/products/${a}`, adminToken, { price: 5000 });
+  const again = await call("GET", `/orders/${order.body.id}`, buyerToken);
+  assert.equal(again.body.total, 1000);
+  assert.equal(again.body.items[0].price, 1000);
+});
+
+test("checkout fails on empty cart", async () => {
+  const buyerToken = await buyer();
+  assert.equal((await call("POST", "/orders", buyerToken)).status, 400);
+});
+
+test("checkout fails when stock is not enough and changes nothing", async () => {
+  const adminToken = await admin();
+  const buyerToken = await buyer();
+  const a = await addProduct(adminToken, "A", 1000, 10);
+  const b = await addProduct(adminToken, "B", 250, 2);
+  await call("PUT", `/cart/items/${a}`, buyerToken, { quantity: 3 });
+  await call("PUT", `/cart/items/${b}`, buyerToken, { quantity: 3 });
+
+  assert.equal((await call("POST", "/orders", buyerToken)).status, 409);
+  assert.equal(await stockOf(a), 10);
+  assert.equal(await stockOf(b), 2);
+  assert.equal((await call("GET", "/cart", buyerToken)).body.items.length, 2);
+  assert.equal((await call("GET", "/orders", buyerToken)).body.length, 0);
+});
+
+test("two buyers racing for the last item: only one gets it", async () => {
+  const adminToken = await admin();
+  const b1 = await buyer(1);
+  const b2 = await buyer(2);
+  const id = await addProduct(adminToken, "Last", 1000, 1);
+  await call("PUT", `/cart/items/${id}`, b1, { quantity: 1 });
+  await call("PUT", `/cart/items/${id}`, b2, { quantity: 1 });
+
+  const results = await Promise.all([call("POST", "/orders", b1), call("POST", "/orders", b2)]);
+  assert.deepEqual(results.map((r) => r.status).sort(), [201, 409]);
+  assert.equal(await stockOf(id), 0);
+});
+
+// ---------- payment ----------
+
+async function newOrder(adminToken: string, buyerToken: string, price = 1000, qty = 2, stock = 10) {
+  const id = await addProduct(adminToken, "P", price, stock);
+  await call("PUT", `/cart/items/${id}`, buyerToken, { quantity: qty });
+  const res = await call("POST", "/orders", buyerToken);
+  return { productId: id, orderId: res.body.id as number };
+}
+
+test("payment by card marks the order as paid", async () => {
+  const adminToken = await admin();
+  const buyerToken = await buyer();
+  const { orderId } = await newOrder(adminToken, buyerToken);
+  const res = await call("POST", `/orders/${orderId}/pay`, buyerToken, { cardNumber: "4111111111111111" });
+  assert.equal(res.status, 200);
+  assert.equal(res.body.status, "paid");
+  assert.equal((await call("GET", `/orders/${orderId}`, buyerToken)).body.status, "paid");
+});
+
+test("declined card keeps the order unpaid; bad card number is rejected", async () => {
+  const adminToken = await admin();
+  const buyerToken = await buyer();
+  const { orderId } = await newOrder(adminToken, buyerToken);
+  assert.equal((await call("POST", `/orders/${orderId}/pay`, buyerToken, { cardNumber: "4000000000000002" })).status, 402);
+  assert.equal((await call("POST", `/orders/${orderId}/pay`, buyerToken, { cardNumber: "123" })).status, 400);
+  assert.equal((await call("POST", `/orders/${orderId}/pay`, buyerToken, {})).status, 400);
+  assert.equal((await call("GET", `/orders/${orderId}`, buyerToken)).body.status, "new");
+  // после отказа можно заплатить другой картой
+  assert.equal((await call("POST", `/orders/${orderId}/pay`, buyerToken, { cardNumber: "4111111111111111" })).status, 200);
+});
+
+test("order can be paid with PayPal", async () => {
+  const adminToken = await admin();
+  const buyerToken = await buyer();
+  const { orderId } = await newOrder(adminToken, buyerToken);
+  const res = await call("POST", `/orders/${orderId}/pay`, buyerToken, { method: "paypal", paypalEmail: "me@pay.test" });
+  assert.equal(res.status, 200);
+  assert.equal(res.body.status, "paid");
+  assert.equal(res.body.payment_method, "paypal");
+  assert.equal((await call("POST", `/orders/${orderId}/pay`, buyerToken, { method: "paypal", paypalEmail: "me@pay.test" })).status, 409);
+});
+
+test("card payment is recorded as card", async () => {
+  const adminToken = await admin();
+  const buyerToken = await buyer();
+  const { orderId } = await newOrder(adminToken, buyerToken);
+  const res = await call("POST", `/orders/${orderId}/pay`, buyerToken, { method: "card", cardNumber: "4111111111111111" });
+  assert.equal(res.body.payment_method, "card");
+});
+
+test("declined or invalid PayPal payment keeps the order unpaid", async () => {
+  const adminToken = await admin();
+  const buyerToken = await buyer();
+  const { orderId } = await newOrder(adminToken, buyerToken);
+  assert.equal((await call("POST", `/orders/${orderId}/pay`, buyerToken, { method: "paypal", paypalEmail: "denied@pay.test" })).status, 402);
+  assert.equal((await call("POST", `/orders/${orderId}/pay`, buyerToken, { method: "paypal" })).status, 400);
+  // номер карты не заменяет данные PayPal
+  assert.equal((await call("POST", `/orders/${orderId}/pay`, buyerToken, { method: "paypal", cardNumber: "4111111111111111" })).status, 400);
+  assert.equal((await call("POST", `/orders/${orderId}/pay`, buyerToken, { method: "bitcoin" })).status, 400);
+  assert.equal((await call("GET", `/orders/${orderId}`, buyerToken)).body.status, "new");
+});
+
+test("order cannot be paid twice or by someone else", async () => {
+  const adminToken = await admin();
+  const owner = await buyer(1);
+  const other = await buyer(2);
+  const { orderId } = await newOrder(adminToken, owner);
+  const card = { cardNumber: "4111111111111111" };
+  assert.equal((await call("POST", `/orders/${orderId}/pay`, other, card)).status, 404);
+  assert.equal((await call("POST", `/orders/${orderId}/pay`, owner, card)).status, 200);
+  assert.equal((await call("POST", `/orders/${orderId}/pay`, owner, card)).status, 409);
+});
+
+// ---------- cancel ----------
+
+test("cancelling an unpaid order returns stock", async () => {
+  const adminToken = await admin();
+  const buyerToken = await buyer();
+  const { orderId, productId } = await newOrder(adminToken, buyerToken, 1000, 4, 10);
+  assert.equal(await stockOf(productId), 6);
+
+  const res = await call("POST", `/orders/${orderId}/cancel`, buyerToken);
+  assert.equal(res.status, 200);
+  assert.equal(res.body.status, "cancelled");
+  assert.equal(await stockOf(productId), 10);
+
+  // повторная отмена не возвращает остатки второй раз
+  assert.equal((await call("POST", `/orders/${orderId}/cancel`, buyerToken)).status, 409);
+  assert.equal(await stockOf(productId), 10);
+});
+
+test("paid order cannot be cancelled; cancelled order cannot be paid", async () => {
+  const adminToken = await admin();
+  const buyerToken = await buyer();
+  const paid = await newOrder(adminToken, buyerToken, 1000, 1, 10);
+  await call("POST", `/orders/${paid.orderId}/pay`, buyerToken, { cardNumber: "4111111111111111" });
+  assert.equal((await call("POST", `/orders/${paid.orderId}/cancel`, buyerToken)).status, 409);
+  assert.equal(await stockOf(paid.productId), 9);
+
+  const cancelled = await newOrder(adminToken, buyerToken, 1000, 1, 10);
+  await call("POST", `/orders/${cancelled.orderId}/cancel`, buyerToken);
+  const res = await call("POST", `/orders/${cancelled.orderId}/pay`, buyerToken, { cardNumber: "4111111111111111" });
+  assert.equal(res.status, 409);
+});
+
+test("a buyer cannot cancel someone else's order", async () => {
+  const adminToken = await admin();
+  const owner = await buyer(1);
+  const other = await buyer(2);
+  const { orderId } = await newOrder(adminToken, owner);
+  assert.equal((await call("POST", `/orders/${orderId}/cancel`, other)).status, 404);
+});
+
+// ---------- visibility ----------
+
+test("buyer sees only own orders, admin sees all", async () => {
+  const adminToken = await admin();
+  const b1 = await buyer(1);
+  const b2 = await buyer(2);
+  const o1 = await newOrder(adminToken, b1);
+  const o2 = await newOrder(adminToken, b2);
+
+  const mine = await call("GET", "/orders", b1);
+  assert.deepEqual(mine.body.map((o: any) => o.id), [o1.orderId]);
+
+  const all = await call("GET", "/orders", adminToken);
+  assert.deepEqual(all.body.map((o: any) => o.id), [o1.orderId, o2.orderId]);
+
+  assert.equal((await call("GET", `/orders/${o2.orderId}`, b1)).status, 404);
+  assert.equal((await call("GET", `/orders/${o2.orderId}`, adminToken)).status, 200);
+  assert.equal((await call("GET", "/orders/abc", b1)).status, 404);
+});

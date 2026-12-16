@@ -1,0 +1,112 @@
+import { randomUUID } from 'node:crypto';
+
+export interface CardDetails {
+  number: string;
+  expMonth: number;
+  expYear: number;
+  cvc: string;
+  holder?: string;
+}
+
+export interface ChargeRequest {
+  orderId: number;
+  amountKopecks: number;
+  card: CardDetails;
+}
+
+export type ChargeResult =
+  | { status: 'succeeded'; transactionId: string }
+  | { status: 'declined'; reason: string };
+
+export interface RefundRequest {
+  transactionId: string;
+  amountKopecks: number;
+  /** Same key, same refund: protects against double refunds on retries. */
+  idempotencyKey: string;
+}
+
+export type RefundResult =
+  | { status: 'succeeded'; refundId: string }
+  | { status: 'failed'; reason: string };
+
+export interface PaymentGateway {
+  charge(req: ChargeRequest): Promise<ChargeResult>;
+  refund(req: RefundRequest): Promise<RefundResult>;
+}
+
+/** Test card numbers understood by the stub gateway. */
+export const STUB_CARDS = {
+  success: '4242424242424242',
+  declined: '4000000000000002',
+  insufficientFunds: '4000000000009995',
+  /** Charges succeed, refunds are refused (e.g. the card account was closed). */
+  refundFails: '4000000000005126',
+} as const;
+
+/**
+ * Payment gateway stub. Approves every card except the special test numbers
+ * above, which are declined with a fixed reason. No network calls are made.
+ */
+export class StubPaymentGateway implements PaymentGateway {
+  private readonly charges = new Map<string, { amountKopecks: number; cardNumber: string; refunded: boolean }>();
+  private readonly refunds = new Map<string, RefundResult>();
+
+  async refund(req: RefundRequest): Promise<RefundResult> {
+    const previous = this.refunds.get(req.idempotencyKey);
+    if (previous) return previous;
+    // The stub keeps charges in memory only; a charge it does not know (e.g. made before a
+    // restart) is treated as refundable.
+    const charge = this.charges.get(req.transactionId);
+    let result: RefundResult;
+    if (charge?.cardNumber === STUB_CARDS.refundFails) {
+      result = { status: 'failed', reason: 'refund_not_possible' };
+    } else if (charge && req.amountKopecks > charge.amountKopecks) {
+      result = { status: 'failed', reason: 'amount_exceeds_charge' };
+    } else if (charge?.refunded) {
+      result = { status: 'failed', reason: 'already_refunded' };
+    } else {
+      if (charge) charge.refunded = true;
+      result = { status: 'succeeded', refundId: `stub_re_${randomUUID()}` };
+    }
+    this.refunds.set(req.idempotencyKey, result);
+    return result;
+  }
+
+  /** Stub-only: whether a charge has been refunded. */
+  isRefunded(transactionId: string): boolean {
+    return this.charges.get(transactionId)?.refunded ?? false;
+  }
+
+  async charge(req: ChargeRequest): Promise<ChargeResult> {
+    if (req.card.number === STUB_CARDS.declined) {
+      return { status: 'declined', reason: 'card_declined' };
+    }
+    if (req.card.number === STUB_CARDS.insufficientFunds) {
+      return { status: 'declined', reason: 'insufficient_funds' };
+    }
+    const transactionId = `stub_${randomUUID()}`;
+    this.charges.set(transactionId, { amountKopecks: req.amountKopecks, cardNumber: req.card.number, refunded: false });
+    return { status: 'succeeded', transactionId };
+  }
+}
+
+export function luhnValid(number: string): boolean {
+  let sum = 0;
+  let double = false;
+  for (let i = number.length - 1; i >= 0; i--) {
+    let d = number.charCodeAt(i) - 48;
+    if (double) {
+      d *= 2;
+      if (d > 9) d -= 9;
+    }
+    sum += d;
+    double = !double;
+  }
+  return sum % 10 === 0;
+}
+
+export function cardExpired(expMonth: number, expYear: number, now = new Date()): boolean {
+  const y = now.getUTCFullYear();
+  const m = now.getUTCMonth() + 1;
+  return expYear < y || (expYear === y && expMonth < m);
+}

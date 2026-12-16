@@ -1,0 +1,55 @@
+
+> shop-orders@1.0.0 test
+> npm run build && node --test dist/test/shop.test.js
+
+
+> shop-orders@1.0.0 build
+> tsc -p tsconfig.json
+
+✔ registers customers and authenticates them, with admin accounts provisioned separately (645.2308ms)
+✔ shows catalog currencies and minor units, with the legacy price field supported for RUB (93.8167ms)
+✔ isolates carts, replaces quantities, and removes items (177.7601ms)
+✔ checks out all cart items, records exact prices and restricts order visibility (192.9781ms)
+✔ checkout requires a delivery region and address, and normalizes the region (89.3957ms)
+✔ staff access orders and payments by delivery region, while buyers access their own orders in any region (212.9833ms)
+✔ legacy orders remain visible to the buyer without granting access to regionless staff (166.8108ms)
+✔ support can read payments but cannot cancel or refund orders (100.0762ms)
+✔ an administrator can cancel another user’s paid and unpaid orders (98.0999ms)
+✔ checkout rejects a mixed-currency cart without losing items or stock (102.6269ms)
+✔ checkout prices orders with the larger of the applicable discounts (127.8538ms)
+✔ an unknown promo code leaves the cart and stock intact (87.8558ms)
+✔ payment, minimum payment validation, and refund use the discounted amount (95.8231ms)
+✔ rolls back earlier reservations and preserves the cart if any item is short of stock (98.2551ms)
+✔ payments in RUB require the minimum order total (100.6299ms)
+✔ payments in USD require the minimum order total (111.6677ms)
+✔ payments in EUR require the minimum order total (102.925ms)
+✔ a buyer can pay in several installments and use the default amount to settle the balance (105.5807ms)
+✔ cancellation refunds every successful payment on a partially paid order (92.9647ms)
+✔ cancellation refunds every successful payment on a fully paid order (94.2807ms)
+✔ concurrent installments cannot overpay the remaining balance (112.7376ms)
+✔ discounted item refunds consume payment balances in order and cancellation refunds the remainder (119.8165ms)
+✔ a refund cannot exceed the paid amount and concurrent requests cannot return the same unit twice (102.4538ms)
+✔ rounding preserves the exact discounted total across several returns after delivery (106.9766ms)
+✔ declined USD card payment can be retried, and concurrent cancellations issue one full USD refund (96.0766ms)
+✔ a customer can pay in EUR via PayPal, retry a declined capture, and receive a EUR refund (177.1625ms)
+✔ the PayPal adapter forwards the currency, exact minor units, and refund reason (0.3313ms)
+✔ concurrent card and PayPal requests can only record one payment (87.0889ms)
+✔ migrating an existing database preserves amounts and assigns RUB and the card method to old payments (83.9695ms)
+✔ migration links an existing refund to its original payment and preserves both records (65.5413ms)
+✔ cancelling an unpaid order restores stock once and notifies the buyer without a refund (104.4275ms)
+✔ starting assembly blocks buyer and administrator cancellation of a pending_payment order (97.4055ms)
+✔ starting assembly blocks buyer and administrator cancellation of a paid order (105.3584ms)
+✔ only one of starting assembly and cancelling a paid order can succeed (88.7165ms)
+✔ only an administrator can mark a paid order delivered, after which cancellation is refused (93.6602ms)
+✔ concurrent checkouts do not oversell the last item (166.0557ms)
+✔ concurrent requests cannot check out the same cart twice (89.0906ms)
+✔ concurrent payment and cancellation refund only if payment commits first (88.21ms)
+✔ concurrent delivery and cancellation of a paid order are mutually exclusive (91.0072ms)
+ℹ tests 39
+ℹ suites 0
+ℹ pass 39
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4998.2239

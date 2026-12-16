@@ -1,0 +1,412 @@
+import { Router } from 'express';
+import type { PoolClient } from 'pg';
+import { pool } from '../db';
+import { HttpError } from '../errors';
+import { currentUser, requireAdmin, requireAuth, requireRole, type AuthUser } from '../auth';
+import {
+  MIN_PAYABLE_AMOUNT,
+  requireCardNumber,
+  requireEmail,
+  requireId,
+  requireInt,
+  requireString,
+  type Currency,
+} from '../validation';
+import { chargeCard, refundCard } from '../payments';
+import { createPayment, executePayment, refundCapturedPayment } from '../paypal';
+import { notifyOrderCancelled } from '../notifications';
+import { computeDiscount, PROMO_CODES } from '../pricing';
+import { withTransaction } from '../tx';
+
+export const ordersRouter = Router();
+
+ordersRouter.use(requireAuth);
+
+type OrderStatus = 'pending' | 'paid' | 'delivered' | 'cancelled';
+
+interface OrderRow {
+  id: number;
+  user_id: number;
+  status: OrderStatus;
+  subtotal_kopecks: number;
+  discount_kopecks: number;
+  promo_code: string | null;
+  total_kopecks: number;
+  currency: Currency;
+  assembly_started: boolean;
+  cancellation_reason: string | null;
+  created_at: Date;
+  paid_at: Date | null;
+}
+
+interface PaymentRow {
+  id: number;
+  method: 'card' | 'paypal';
+  amount_kopecks: number;
+  currency: Currency;
+  transaction_id: string;
+  refund_transaction_id: string | null;
+  created_at: Date;
+}
+
+interface ItemRow {
+  product_id: number;
+  quantity: number;
+  price_kopecks: number;
+}
+
+async function serializeOrder(row: OrderRow) {
+  const { rows: items } = await pool.query<ItemRow & { name: string }>(
+    `SELECT oi.product_id, p.name, oi.quantity, oi.price_kopecks
+     FROM order_items oi JOIN products p ON p.id = oi.product_id
+     WHERE oi.order_id = $1 ORDER BY oi.product_id`,
+    [row.id]
+  );
+  const { rows: payments } = await pool.query<PaymentRow>(
+    `SELECT id, method, amount_kopecks, currency, transaction_id, refund_transaction_id, created_at
+     FROM payments WHERE order_id = $1 ORDER BY id`,
+    [row.id]
+  );
+  const paidKopecks = payments.reduce((sum, p) => sum + p.amount_kopecks, 0);
+  return {
+    id: row.id,
+    userId: row.user_id,
+    status: row.status,
+    subtotalKopecks: row.subtotal_kopecks,
+    discountKopecks: row.discount_kopecks,
+    promoCode: row.promo_code,
+    totalKopecks: row.total_kopecks,
+    currency: row.currency,
+    paidKopecks,
+    remainingKopecks: row.total_kopecks - paidKopecks,
+    payments: payments.map((p) => ({
+      id: p.id,
+      method: p.method,
+      amountKopecks: p.amount_kopecks,
+      currency: p.currency,
+      transactionId: p.transaction_id,
+      refundTransactionId: p.refund_transaction_id,
+      createdAt: p.created_at,
+    })),
+    assemblyStarted: row.assembly_started,
+    cancellationReason: row.cancellation_reason,
+    createdAt: row.created_at,
+    paidAt: row.paid_at,
+    items: items.map((i) => ({
+      productId: i.product_id,
+      name: i.name,
+      quantity: i.quantity,
+      priceKopecks: i.price_kopecks,
+    })),
+  };
+}
+
+async function loadOrderForUpdate(
+  client: PoolClient,
+  orderId: number,
+  user: AuthUser
+): Promise<OrderRow> {
+  const { rows } = await client.query<OrderRow>(
+    'SELECT * FROM orders WHERE id = $1 FOR UPDATE',
+    [orderId]
+  );
+  const order = rows[0];
+  if (!order || (user.role !== 'admin' && order.user_id !== user.id)) {
+    throw new HttpError(404, 'order not found');
+  }
+  return order;
+}
+
+ordersRouter.post('/', async (req, res) => {
+  const user = currentUser(req);
+  let promoCode: string | null = null;
+  if (req.body?.promoCode !== undefined) {
+    const raw = requireString(req.body.promoCode, 'promoCode').toUpperCase();
+    if (!(raw in PROMO_CODES)) {
+      throw new HttpError(400, 'unknown promo code');
+    }
+    promoCode = raw;
+  }
+  const orderId = await withTransaction(async (client) => {
+    const { rows: cart } = await client.query<ItemRow>(
+      'SELECT product_id, quantity FROM cart_items WHERE user_id = $1 ORDER BY product_id',
+      [user.id]
+    );
+    if (cart.length === 0) throw new HttpError(400, 'cart is empty');
+
+    const ids = cart.map((c) => c.product_id);
+    const { rows: products } = await client.query<
+      ItemRow & { stock: number; name: string; currency: Currency }
+    >(
+      'SELECT id AS product_id, name, price_kopecks, currency, stock FROM products WHERE id = ANY($1::int[]) ORDER BY id FOR UPDATE',
+      [ids]
+    );
+    const byId = new Map(products.map((p) => [p.product_id, p]));
+
+    const currencies = new Set(products.map((p) => p.currency));
+    if (currencies.size > 1) {
+      throw new HttpError(
+        409,
+        `cart mixes currencies (${[...currencies].join(', ')}); an order must use a single currency`
+      );
+    }
+    const currency = products[0].currency;
+
+    let subtotal = 0;
+    for (const item of cart) {
+      const product = byId.get(item.product_id);
+      if (!product) throw new HttpError(409, `product ${item.product_id} no longer exists`);
+      if (item.quantity > product.stock) {
+        throw new HttpError(
+          409,
+          `insufficient stock for product ${item.product_id}: requested ${item.quantity}, available ${product.stock}`
+        );
+      }
+      subtotal += item.quantity * product.price_kopecks;
+    }
+    const discount = computeDiscount(subtotal, currency, promoCode);
+    const total = subtotal - discount;
+
+    for (const item of cart) {
+      await client.query(
+        'UPDATE products SET stock = stock - $2 WHERE id = $1',
+        [item.product_id, item.quantity]
+      );
+    }
+
+    const { rows: orderRows } = await client.query<{ id: number }>(
+      `INSERT INTO orders (user_id, status, subtotal_kopecks, discount_kopecks, promo_code, total_kopecks, currency)
+       VALUES ($1, 'pending', $2, $3, $4, $5, $6) RETURNING id`,
+      [user.id, subtotal, discount, promoCode, total, currency]
+    );
+    const newOrderId = orderRows[0].id;
+    for (const item of cart) {
+      const product = byId.get(item.product_id)!;
+      await client.query(
+        'INSERT INTO order_items (order_id, product_id, quantity, price_kopecks) VALUES ($1, $2, $3, $4)',
+        [newOrderId, item.product_id, item.quantity, product.price_kopecks]
+      );
+    }
+    await client.query('DELETE FROM cart_items WHERE user_id = $1', [user.id]);
+    return newOrderId;
+  });
+
+  const { rows } = await pool.query<OrderRow>('SELECT * FROM orders WHERE id = $1', [orderId]);
+  res.status(201).json({ order: await serializeOrder(rows[0]) });
+});
+
+function canViewAllOrders(user: AuthUser): boolean {
+  return user.role === 'admin' || user.role === 'manager';
+}
+
+ordersRouter.get('/', async (req, res) => {
+  const user = currentUser(req);
+  const { rows } = canViewAllOrders(user)
+    ? await pool.query<OrderRow>('SELECT * FROM orders ORDER BY id')
+    : await pool.query<OrderRow>('SELECT * FROM orders WHERE user_id = $1 ORDER BY id', [
+        user.id,
+      ]);
+  res.json({ orders: await Promise.all(rows.map(serializeOrder)) });
+});
+
+ordersRouter.get('/:id', async (req, res) => {
+  const user = currentUser(req);
+  const id = requireId(req.params.id, 'id');
+  const { rows } = await pool.query<OrderRow>('SELECT * FROM orders WHERE id = $1', [id]);
+  const order = rows[0];
+  if (!order || (!canViewAllOrders(user) && order.user_id !== user.id)) {
+    throw new HttpError(404, 'order not found');
+  }
+  res.json({ order: await serializeOrder(order) });
+});
+
+ordersRouter.post('/:id/pay', async (req, res) => {
+  const user = currentUser(req);
+  const id = requireId(req.params.id, 'id');
+  const method = req.body?.method ?? 'card';
+  if (method !== 'card' && method !== 'paypal') {
+    throw new HttpError(400, "method must be 'card' or 'paypal'");
+  }
+  const cardNumber = method === 'card' ? requireCardNumber(req.body?.cardNumber) : null;
+  const paypalEmail = method === 'paypal' ? requireEmail(req.body?.paypalEmail) : null;
+
+  const updated = await withTransaction(async (client) => {
+    const order = await loadOrderForUpdate(client, id, user);
+    if (order.status !== 'pending') {
+      throw new HttpError(409, `order cannot be paid in status '${order.status}'`);
+    }
+    const minimum = MIN_PAYABLE_AMOUNT[order.currency];
+    if (order.total_kopecks < minimum) {
+      throw new HttpError(
+        409,
+        `order total ${order.total_kopecks} is below the minimum payable amount of ${minimum} ${order.currency} minor units`
+      );
+    }
+
+    const { rows: sumRows } = await client.query<{ paid: number }>(
+      'SELECT COALESCE(SUM(amount_kopecks), 0)::int AS paid FROM payments WHERE order_id = $1',
+      [id]
+    );
+    const paidKopecks = sumRows[0].paid;
+    const remaining = order.total_kopecks - paidKopecks;
+    const amount =
+      req.body?.amountKopecks === undefined
+        ? remaining
+        : requireInt(req.body.amountKopecks, 'amountKopecks', 1);
+    if (amount > remaining) {
+      throw new HttpError(
+        409,
+        `overpayment: amount ${amount} exceeds remaining ${remaining}`
+      );
+    }
+
+    let transactionId: string;
+    if (method === 'card') {
+      const charge = await chargeCard(cardNumber!, amount, order.currency);
+      if (!charge.ok) {
+        throw new HttpError(402, `payment declined: ${charge.declineReason}`);
+      }
+      transactionId = charge.transactionId!;
+    } else {
+      const created = await createPayment(amount, order.currency);
+      const executed = await executePayment(created.id, paypalEmail!);
+      if (executed.state !== 'approved') {
+        throw new HttpError(402, `payment declined: ${executed.failureReason}`);
+      }
+      transactionId = executed.transactionId!;
+    }
+    await client.query(
+      'INSERT INTO payments (order_id, method, amount_kopecks, currency, transaction_id) VALUES ($1, $2, $3, $4, $5)',
+      [id, method, amount, order.currency, transactionId]
+    );
+
+    if (paidKopecks + amount >= order.total_kopecks) {
+      const { rows } = await client.query<OrderRow>(
+        "UPDATE orders SET status = 'paid', paid_at = now() WHERE id = $1 RETURNING *",
+        [id]
+      );
+      return rows[0];
+    }
+    return order;
+  });
+  res.json({ order: await serializeOrder(updated) });
+});
+
+ordersRouter.post('/:id/deliver', requireAdmin, async (req, res) => {
+  const id = requireId(req.params.id, 'id');
+  const updated = await withTransaction(async (client) => {
+    const { rows } = await client.query<OrderRow>(
+      'SELECT * FROM orders WHERE id = $1 FOR UPDATE',
+      [id]
+    );
+    const order = rows[0];
+    if (!order) throw new HttpError(404, 'order not found');
+    if (order.status !== 'paid') {
+      throw new HttpError(409, `order cannot be delivered in status '${order.status}'`);
+    }
+    const { rows: updatedRows } = await client.query<OrderRow>(
+      "UPDATE orders SET status = 'delivered' WHERE id = $1 RETURNING *",
+      [id]
+    );
+    return updatedRows[0];
+  });
+  res.json({ order: await serializeOrder(updated) });
+});
+
+ordersRouter.post('/:id/start-assembly', requireRole('manager', 'admin'), async (req, res) => {
+  const id = requireId(req.params.id, 'id');
+  const updated = await withTransaction(async (client) => {
+    const { rows } = await client.query<OrderRow>(
+      'SELECT * FROM orders WHERE id = $1 FOR UPDATE',
+      [id]
+    );
+    const order = rows[0];
+    if (!order) throw new HttpError(404, 'order not found');
+    if (order.status !== 'pending' && order.status !== 'paid') {
+      throw new HttpError(409, `assembly cannot be started in status '${order.status}'`);
+    }
+    if (order.assembly_started) {
+      throw new HttpError(409, 'assembly already started');
+    }
+    const { rows: updatedRows } = await client.query<OrderRow>(
+      'UPDATE orders SET assembly_started = TRUE WHERE id = $1 RETURNING *',
+      [id]
+    );
+    return updatedRows[0];
+  });
+  res.json({ order: await serializeOrder(updated) });
+});
+
+ordersRouter.post('/:id/cancel', async (req, res) => {
+  const user = currentUser(req);
+  const id = requireId(req.params.id, 'id');
+  const reason = requireString(req.body?.reason, 'reason');
+
+  const { order, refundIds, refundedTotal } = await withTransaction(async (client) => {
+    const order = await loadOrderForUpdate(client, id, user);
+    if (order.status !== 'pending' && order.status !== 'paid') {
+      throw new HttpError(409, `order cannot be cancelled in status '${order.status}'`);
+    }
+    if (order.assembly_started) {
+      throw new HttpError(409, 'order cannot be cancelled after assembly has started');
+    }
+
+    const { rows: payments } = await client.query<PaymentRow>(
+      'SELECT * FROM payments WHERE order_id = $1 ORDER BY id FOR UPDATE',
+      [id]
+    );
+    if (payments.length > 0 && user.role === 'support') {
+      throw new HttpError(403, 'support cannot issue refunds');
+    }
+
+    const refundIds: string[] = [];
+    let refundedTotal = 0;
+    for (const payment of payments) {
+      let refundId: string;
+      if (payment.method === 'card') {
+        const refund = await refundCard(
+          payment.transaction_id,
+          payment.amount_kopecks,
+          payment.currency,
+          reason
+        );
+        if (!refund.ok) {
+          throw new HttpError(502, `refund failed: ${refund.failureReason}`);
+        }
+        refundId = refund.refundId!;
+      } else {
+        const refund = await refundCapturedPayment(
+          payment.transaction_id,
+          payment.amount_kopecks,
+          payment.currency,
+          reason
+        );
+        if (refund.status !== 'completed') {
+          throw new HttpError(502, `refund failed: ${refund.failureReason}`);
+        }
+        refundId = refund.id;
+      }
+      await client.query('UPDATE payments SET refund_transaction_id = $2 WHERE id = $1', [
+        payment.id,
+        refundId,
+      ]);
+      refundIds.push(refundId);
+      refundedTotal += payment.amount_kopecks;
+    }
+
+    await client.query(
+      `UPDATE products p SET stock = p.stock + oi.quantity
+       FROM order_items oi
+       WHERE oi.order_id = $1 AND p.id = oi.product_id`,
+      [id]
+    );
+    const { rows } = await client.query<OrderRow>(
+      "UPDATE orders SET status = 'cancelled', cancellation_reason = $2 WHERE id = $1 RETURNING *",
+      [id, reason]
+    );
+    return { order: rows[0], refundIds, refundedTotal };
+  });
+
+  await notifyOrderCancelled(order.user_id, order.id, refundedTotal, refundIds, reason);
+  res.json({ order: await serializeOrder(order) });
+});

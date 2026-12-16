@@ -1,0 +1,11 @@
+S01 pass - register 201, login returns JWT token
+S02 pass - admin 201, customer 403
+S03 pass - total 200000 (kopecks, no currency field at this step), P1 stock 98
+S04 pass - order 409, stock unchanged 98
+S05 pass - status paid (single card payment for order total 200000)
+S06 pass - cancelled, P2 stock 100->99->100
+S07 pass - not in c2 list, direct 404
+S08 pass - paid; payment method paypal 100000 (PayPal create+capture done inside one /pay call; method read from order.payment_method)
+S09 pass - cancelled, card refund 200000 (seen via order.refunded flag + payment_method; refund itself is a gateway stub, no refund record in API), P1 stock 97->99
+S10 pass - cancel of delivered -> 409
+{ pass: 10, fail: 0, blocked: 0, not_in_scope: 24 }

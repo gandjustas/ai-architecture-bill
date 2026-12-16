@@ -1,0 +1,67 @@
+import { PgDatabase, isUniqueViolation } from '../../infrastructure/db/pg-database';
+import { conflictError } from '../../shared/kernel/errors';
+import { RefundRepository } from '../application/ports';
+import { PaymentMethodType } from '../domain/payment';
+import { Refund, RefundStatus } from '../domain/refund';
+
+interface RefundRow {
+  id: string;
+  payment_id: string;
+  order_id: string;
+  amount_kopecks: number;
+  method: PaymentMethodType;
+  status: RefundStatus;
+  external_reference: string | null;
+  failure_reason: string | null;
+  created_at: Date;
+}
+
+export class PgRefundRepository implements RefundRepository {
+  constructor(private readonly db: PgDatabase) {}
+
+  async add(refund: Refund): Promise<void> {
+    try {
+      await this.db.query(
+        `INSERT INTO refunds (id, payment_id, order_id, amount_kopecks, method, status,
+                              external_reference, failure_reason, created_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+        [
+          refund.id,
+          refund.paymentId,
+          refund.orderId,
+          refund.amountKopecks,
+          refund.method,
+          refund.status,
+          refund.externalReference,
+          refund.failureReason,
+          refund.createdAt,
+        ],
+      );
+    } catch (error) {
+      if (isUniqueViolation(error, 'refunds_one_succeeded_per_payment')) {
+        throw conflictError('already_refunded', 'This payment has already been refunded');
+      }
+      throw error;
+    }
+  }
+
+  async findByOrderId(orderId: string): Promise<Refund[]> {
+    const { rows } = await this.db.query<RefundRow>(
+      'SELECT * FROM refunds WHERE order_id = $1 ORDER BY created_at, id',
+      [orderId],
+    );
+    return rows.map((row) =>
+      Refund.record({
+        id: row.id,
+        paymentId: row.payment_id,
+        orderId: row.order_id,
+        amountKopecks: row.amount_kopecks,
+        method: row.method,
+        status: row.status,
+        externalReference: row.external_reference,
+        failureReason: row.failure_reason,
+        createdAt: row.created_at,
+      }),
+    );
+  }
+}

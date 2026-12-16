@@ -1,0 +1,35 @@
+S01 pass 
+S02 pass customer create -> 403
+S03 pass 
+S04 pass refused 409, stock 100
+S05 pass 
+S06 pass 
+S07 pass direct -> 404
+S08 pass PayPal flow is a single POST /orders/:id/pay {method:"paypal"} (stubbed create+capture)
+S09 pass 
+S10 pass cancel -> 409
+S11 pass refused at cart: 409
+S12 pass payment currency = order currency USD (GET /payments shows currency USD, amount 1000)
+S13 pass 
+S14 pass refund -> 403, cancel -> 404
+S15 pass 30.00 pay -> 422
+S16 pass cancel -> 409
+S17 pass cancel -> 409
+S18 pass no-reason cancel -> 400; refund reason "передумал"
+S19 pass 
+S20 pass 
+S21 pass 
+S22 pass overpay -> 422
+S23 pass 
+S24 pass overpay -> 422
+S25 pass 
+S26 pass managerB direct -> 404
+S27 pass adminA cancel -> 404
+S28 pass 
+S29 pass 
+S30 pass 
+S31 pass 
+S32 pass over-return -> 409
+S33 pass split: card 50000/50000, paypal 50000/150000
+S34 pass c1 refund -> 403
+counts { pass: 34 }

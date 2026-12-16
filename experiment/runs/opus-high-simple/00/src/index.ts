@@ -1,0 +1,320 @@
+import express, { Request, Response, NextFunction } from "express";
+import { Pool, PoolClient, types } from "pg";
+import crypto from "crypto";
+
+// BIGINT (сумма заказа, count) отдаём как number
+types.setTypeParser(20, Number);
+
+const db = new Pool({ connectionString: process.env.DATABASE_URL });
+const app = express();
+app.use(express.json());
+
+// ---------- helpers ----------
+
+function hashPassword(password: string): string {
+  const salt = crypto.randomBytes(16).toString("hex");
+  const hash = crypto.scryptSync(password, salt, 64).toString("hex");
+  return `${salt}:${hash}`;
+}
+
+function checkPassword(password: string, stored: string): boolean {
+  const [salt, hash] = stored.split(":");
+  const actual = crypto.scryptSync(password, salt, 64);
+  return crypto.timingSafeEqual(actual, Buffer.from(hash, "hex"));
+}
+
+function isInt(v: unknown, min: number): v is number {
+  return Number.isInteger(v) && (v as number) >= min;
+}
+
+function idParam(req: Request): number | null {
+  const id = Number(req.params.id);
+  return Number.isInteger(id) && id > 0 ? id : null;
+}
+
+async function inTransaction<T>(fn: (c: PoolClient) => Promise<T>): Promise<T> {
+  const client = await db.connect();
+  try {
+    await client.query("BEGIN");
+    const result = await fn(client);
+    await client.query("COMMIT");
+    return result;
+  } catch (e) {
+    await client.query("ROLLBACK");
+    throw e;
+  } finally {
+    client.release();
+  }
+}
+
+class HttpError extends Error {
+  constructor(public status: number, message: string) {
+    super(message);
+  }
+}
+
+// Заглушка платёжного шлюза: карта, оканчивающаяся на 0000, отклоняется.
+async function chargeCard(cardNumber: string, amountKopecks: number) {
+  if (cardNumber.endsWith("0000")) return { ok: false as const };
+  return { ok: true as const, paymentId: "pay_" + crypto.randomUUID(), amountKopecks };
+}
+
+// ---------- auth ----------
+
+async function auth(req: Request, res: Response, next: NextFunction) {
+  const token = (req.headers.authorization || "").replace(/^Bearer /, "");
+  if (!token) return res.status(401).json({ error: "Нужна авторизация" });
+  const { rows } = await db.query(
+    "SELECT u.id, u.email, u.role FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token = $1",
+    [token]
+  );
+  if (!rows[0]) return res.status(401).json({ error: "Нужна авторизация" });
+  res.locals.user = rows[0];
+  res.locals.token = token;
+  next();
+}
+
+function adminOnly(req: Request, res: Response, next: NextFunction) {
+  if (res.locals.user.role !== "admin") return res.status(403).json({ error: "Только для администратора" });
+  next();
+}
+
+app.post("/register", async (req, res) => {
+  const { email, password } = req.body ?? {};
+  if (typeof email !== "string" || !email.includes("@") || typeof password !== "string" || password.length < 8) {
+    return res.status(400).json({ error: "Нужны email и пароль не короче 8 символов" });
+  }
+  try {
+    const { rows } = await db.query(
+      "INSERT INTO users (email, password_hash) VALUES ($1, $2) RETURNING id, email, role",
+      [email.toLowerCase(), hashPassword(password)]
+    );
+    res.status(201).json(rows[0]);
+  } catch (e: any) {
+    if (e.code === "23505") return res.status(409).json({ error: "Email уже занят" });
+    throw e;
+  }
+});
+
+app.post("/login", async (req, res) => {
+  const { email, password } = req.body ?? {};
+  if (typeof email !== "string" || typeof password !== "string") {
+    return res.status(400).json({ error: "Нужны email и пароль" });
+  }
+  const { rows } = await db.query("SELECT id, password_hash FROM users WHERE email = $1", [email.toLowerCase()]);
+  if (!rows[0] || !checkPassword(password, rows[0].password_hash)) {
+    return res.status(401).json({ error: "Неверный email или пароль" });
+  }
+  const token = crypto.randomBytes(32).toString("hex");
+  await db.query("INSERT INTO sessions (token, user_id) VALUES ($1, $2)", [token, rows[0].id]);
+  res.json({ token });
+});
+
+app.post("/logout", auth, async (req, res) => {
+  await db.query("DELETE FROM sessions WHERE token = $1", [res.locals.token]);
+  res.status(204).end();
+});
+
+app.get("/me", auth, (req, res) => {
+  res.json(res.locals.user);
+});
+
+// ---------- catalog ----------
+
+app.get("/products", async (req, res) => {
+  const { rows } = await db.query("SELECT id, name, price_kopecks, stock FROM products ORDER BY id");
+  res.json(rows);
+});
+
+app.post("/products", auth, adminOnly, async (req, res) => {
+  const { name, price_kopecks, stock } = req.body ?? {};
+  if (typeof name !== "string" || !name || !isInt(price_kopecks, 0) || !isInt(stock, 0)) {
+    return res.status(400).json({ error: "Нужны name, price_kopecks >= 0, stock >= 0 (целые)" });
+  }
+  const { rows } = await db.query(
+    "INSERT INTO products (name, price_kopecks, stock) VALUES ($1, $2, $3) RETURNING *",
+    [name, price_kopecks, stock]
+  );
+  res.status(201).json(rows[0]);
+});
+
+app.patch("/products/:id", auth, adminOnly, async (req, res) => {
+  const id = idParam(req);
+  const { name, price_kopecks, stock } = req.body ?? {};
+  if (
+    !id ||
+    (name !== undefined && (typeof name !== "string" || !name)) ||
+    (price_kopecks !== undefined && !isInt(price_kopecks, 0)) ||
+    (stock !== undefined && !isInt(stock, 0))
+  ) {
+    return res.status(400).json({ error: "Неверные данные" });
+  }
+  const { rows } = await db.query(
+    `UPDATE products SET
+       name = COALESCE($2, name),
+       price_kopecks = COALESCE($3, price_kopecks),
+       stock = COALESCE($4, stock)
+     WHERE id = $1 RETURNING *`,
+    [id, name ?? null, price_kopecks ?? null, stock ?? null]
+  );
+  if (!rows[0]) return res.status(404).json({ error: "Товар не найден" });
+  res.json(rows[0]);
+});
+
+// ---------- cart ----------
+
+app.get("/cart", auth, async (req, res) => {
+  const { rows } = await db.query(
+    `SELECT c.product_id, p.name, p.price_kopecks, c.quantity, p.price_kopecks::bigint * c.quantity AS sum_kopecks
+     FROM cart_items c JOIN products p ON p.id = c.product_id
+     WHERE c.user_id = $1 ORDER BY c.product_id`,
+    [res.locals.user.id]
+  );
+  const total = rows.reduce((s, r) => s + r.sum_kopecks, 0);
+  res.json({ items: rows, total_kopecks: total });
+});
+
+// Установить количество товара в корзине (0 — убрать)
+app.put("/cart/:id", auth, async (req, res) => {
+  const productId = idParam(req);
+  const { quantity } = req.body ?? {};
+  if (!productId || !isInt(quantity, 0)) return res.status(400).json({ error: "Нужно целое quantity >= 0" });
+
+  if (quantity === 0) {
+    await db.query("DELETE FROM cart_items WHERE user_id = $1 AND product_id = $2", [res.locals.user.id, productId]);
+    return res.status(204).end();
+  }
+  const product = await db.query("SELECT id FROM products WHERE id = $1", [productId]);
+  if (!product.rows[0]) return res.status(404).json({ error: "Товар не найден" });
+
+  await db.query(
+    `INSERT INTO cart_items (user_id, product_id, quantity) VALUES ($1, $2, $3)
+     ON CONFLICT (user_id, product_id) DO UPDATE SET quantity = EXCLUDED.quantity`,
+    [res.locals.user.id, productId, quantity]
+  );
+  res.status(204).end();
+});
+
+app.delete("/cart/:id", auth, async (req, res) => {
+  await db.query("DELETE FROM cart_items WHERE user_id = $1 AND product_id = $2", [
+    res.locals.user.id,
+    idParam(req),
+  ]);
+  res.status(204).end();
+});
+
+// ---------- orders ----------
+
+app.post("/orders", auth, async (req, res) => {
+  const userId = res.locals.user.id;
+  const order = await inTransaction(async (c) => {
+    // Блокируем строки корзины и товаров в одном порядке, чтобы не было гонок и дедлоков
+    const { rows: items } = await c.query(
+      `SELECT c.product_id, c.quantity, p.price_kopecks, p.stock, p.name
+       FROM cart_items c JOIN products p ON p.id = c.product_id
+       WHERE c.user_id = $1 ORDER BY c.product_id FOR UPDATE`,
+      [userId]
+    );
+    if (items.length === 0) throw new HttpError(400, "Корзина пуста");
+
+    const missing = items.filter((i) => i.stock < i.quantity);
+    if (missing.length > 0) {
+      throw new HttpError(409, "Недостаточно на складе: " + missing.map((i) => i.name).join(", "));
+    }
+
+    const total = items.reduce((s, i) => s + i.price_kopecks * i.quantity, 0);
+    const { rows } = await c.query(
+      "INSERT INTO orders (user_id, status, total_kopecks) VALUES ($1, 'pending', $2) RETURNING *",
+      [userId, total]
+    );
+    for (const i of items) {
+      await c.query("UPDATE products SET stock = stock - $2 WHERE id = $1", [i.product_id, i.quantity]);
+      await c.query(
+        "INSERT INTO order_items (order_id, product_id, quantity, price_kopecks) VALUES ($1, $2, $3, $4)",
+        [rows[0].id, i.product_id, i.quantity, i.price_kopecks]
+      );
+    }
+    await c.query("DELETE FROM cart_items WHERE user_id = $1", [userId]);
+    return rows[0];
+  });
+  res.status(201).json(order);
+});
+
+app.get("/orders", auth, async (req, res) => {
+  const user = res.locals.user;
+  const { rows } =
+    user.role === "admin"
+      ? await db.query("SELECT * FROM orders ORDER BY id DESC")
+      : await db.query("SELECT * FROM orders WHERE user_id = $1 ORDER BY id DESC", [user.id]);
+  res.json(rows);
+});
+
+app.get("/orders/:id", auth, async (req, res) => {
+  const user = res.locals.user;
+  const { rows } = await db.query("SELECT * FROM orders WHERE id = $1", [idParam(req)]);
+  const order = rows[0];
+  if (!order || (user.role !== "admin" && order.user_id !== user.id)) {
+    return res.status(404).json({ error: "Заказ не найден" });
+  }
+  const items = await db.query(
+    `SELECT oi.product_id, p.name, oi.quantity, oi.price_kopecks
+     FROM order_items oi JOIN products p ON p.id = oi.product_id
+     WHERE oi.order_id = $1 ORDER BY oi.product_id`,
+    [order.id]
+  );
+  res.json({ ...order, items: items.rows });
+});
+
+app.post("/orders/:id/pay", auth, async (req, res) => {
+  const user = res.locals.user;
+  const cardNumber = String(req.body?.card_number ?? "").replace(/\s/g, "");
+  if (!/^\d{12,19}$/.test(cardNumber)) return res.status(400).json({ error: "Неверный номер карты" });
+
+  const order = await inTransaction(async (c) => {
+    const { rows } = await c.query("SELECT * FROM orders WHERE id = $1 FOR UPDATE", [idParam(req)]);
+    const order = rows[0];
+    if (!order || order.user_id !== user.id) throw new HttpError(404, "Заказ не найден");
+    if (order.status !== "pending") throw new HttpError(409, "Заказ уже оплачен или отменён");
+
+    const payment = await chargeCard(cardNumber, order.total_kopecks);
+    if (!payment.ok) throw new HttpError(402, "Платёж отклонён");
+
+    const updated = await c.query(
+      "UPDATE orders SET status = 'paid', payment_id = $2 WHERE id = $1 RETURNING *",
+      [order.id, payment.paymentId]
+    );
+    return updated.rows[0];
+  });
+  res.json(order);
+});
+
+app.post("/orders/:id/cancel", auth, async (req, res) => {
+  const user = res.locals.user;
+  const order = await inTransaction(async (c) => {
+    const { rows } = await c.query("SELECT * FROM orders WHERE id = $1 FOR UPDATE", [idParam(req)]);
+    const order = rows[0];
+    if (!order || (user.role !== "admin" && order.user_id !== user.id)) throw new HttpError(404, "Заказ не найден");
+    if (order.status !== "pending") throw new HttpError(409, "Отменить можно только неоплаченный заказ");
+
+    await c.query(
+      `UPDATE products p SET stock = p.stock + oi.quantity
+       FROM order_items oi WHERE oi.order_id = $1 AND p.id = oi.product_id`,
+      [order.id]
+    );
+    const updated = await c.query("UPDATE orders SET status = 'cancelled' WHERE id = $1 RETURNING *", [order.id]);
+    return updated.rows[0];
+  });
+  res.json(order);
+});
+
+// ---------- errors ----------
+
+app.use((err: any, req: Request, res: Response, next: NextFunction) => {
+  if (err instanceof HttpError) return res.status(err.status).json({ error: err.message });
+  if (err.type === "entity.parse.failed") return res.status(400).json({ error: "Неверный JSON" });
+  console.error(err);
+  res.status(500).json({ error: "Внутренняя ошибка" });
+});
+
+const port = Number(process.env.PORT) || 3000;
+app.listen(port, () => console.log(`Listening on ${port}`));

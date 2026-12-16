@@ -1,0 +1,25 @@
+
+> shop-orders@1.0.0 test
+> tsx --test test/orders.test.ts
+
+✔ checkout selects one discount and payments and refunds use the saved total (556.8834ms)
+✔ installments reject concurrent overpayment and refund every successful charge (174.472ms)
+✔ authentication, permissions and cart editing (88.8825ms)
+✔ mixed currencies cannot be checked out and the cart and stock are preserved (91.602ms)
+✔ both payment methods enforce the inclusive minimum for the order currency (196.4531ms)
+✔ each gateway charges and refunds in the currency captured at checkout (151.6081ms)
+✔ checkout is atomic and payment finalizes only the owner's order (38.8961ms)
+✔ owner chooses PayPal or card and can switch after a declined capture (124.2693ms)
+✔ concurrent checkout cannot oversell and cancellation restores stock once (16.9085ms)
+✔ staff order visibility, payment access and cancellation authority (271.0557ms)
+✔ staff access follows the delivery address while buyers see their own orders across regions (261.9904ms)
+✔ item returns allocate the saved discount and refund only available payment balances (185.3325ms)
+✔ starting assembly blocks cancellation for both pending and paid orders (110.777ms)
+ℹ tests 13
+ℹ suites 0
+ℹ pass 13
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2633.7809

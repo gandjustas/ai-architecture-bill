@@ -1,0 +1,103 @@
+# Сервис управления заказами интернет-магазина
+
+Node.js + TypeScript + Express + PostgreSQL. Архитектура - гексагональная (ports and adapters).
+Все цены и суммы хранятся и передаются в **копейках** (целые числа).
+
+## Возможности
+
+- регистрация и вход (токен `Authorization: Bearer ...`), роли `customer` и `admin`;
+- каталог товаров с ценой и остатком (чтение публично, изменение - только администратор);
+- корзина покупателя;
+- оформление заказа из корзины со списанием остатков (одна транзакция);
+- оплата картой через платёжный шлюз-заглушку;
+- отмена неоплаченного заказа с возвратом остатков;
+- покупатель видит свои заказы, администратор - все.
+
+## Запуск
+
+```
+npm install
+cp .env.example .env        # задать DATABASE_URL, AUTH_SECRET (и при желании ADMIN_EMAIL / ADMIN_PASSWORD)
+npm run migrate             # применить db/schema.sql
+npm run dev                 # или: npm run build && npm start
+npm run check:arch          # проверка архитектурных границ по импортам
+```
+
+Переменные окружения нужно экспортировать в процесс (сервис сам `.env` не читает; например `node --env-file=.env dist/main.js`).
+Если заданы `ADMIN_EMAIL` и `ADMIN_PASSWORD`, при старте создаётся администратор.
+Публичная регистрация всегда создаёт покупателя.
+
+## HTTP API
+
+| Метод и путь | Доступ | Описание |
+|---|---|---|
+| `POST /auth/register` `{email,name,password}` | все | регистрация покупателя |
+| `POST /auth/login` `{email,password}` | все | вход, ответ `{token,user}` |
+| `GET /auth/me` | авторизованные | текущий пользователь |
+| `GET /products`, `GET /products/:id` | все | каталог |
+| `POST /products` `{name,description?,priceKopecks,stock}` | admin | создать товар |
+| `PATCH /products/:id` `{name?,description?,priceKopecks?,stock?}` | admin | изменить товар |
+| `GET /cart` | авторизованные | корзина с ценами и итогом |
+| `POST /cart/items` `{productId,quantity}` | авторизованные | добавить в корзину |
+| `PUT /cart/items/:productId` `{quantity}` | авторизованные | задать количество (0 - удалить) |
+| `DELETE /cart/items/:productId` | авторизованные | убрать позицию |
+| `POST /orders` | авторизованные | оформить заказ из корзины, списать остатки |
+| `GET /orders`, `GET /orders/:id` | владелец / admin | свои заказы (admin - все) |
+| `POST /orders/:id/cancel` | владелец / admin | отменить неоплаченный заказ, вернуть остатки |
+| `POST /payments` `{orderId, card:{number,expMonth,expYear,cvc}}` | владелец заказа | оплата; отказ - HTTP 402 |
+| `GET /payments/:id` | владелец / admin | платёж |
+
+Тестовые карты заглушки: `4242424242424242` - успех, `4000000000000002` - отказ банка,
+`4000000000009995` - недостаточно средств, `4000000000000119` - сбой шлюза.
+Номер карты проверяется по Луну и нигде не сохраняется (в БД только последние 4 цифры).
+
+Статусы заказа: `PENDING_PAYMENT` -> `PAYMENT_IN_PROGRESS` -> `PAID`; из `PENDING_PAYMENT` возможен `CANCELLED`.
+Пока идёт оплата, отменить заказ нельзя; при отказе платежа заказ возвращается в `PENDING_PAYMENT`.
+
+## Архитектура
+
+```
+src/
+  shared/
+    kernel/          общие порты (Clock, IdGenerator, EventBus, TransactionManager), ошибки, Principal - без внешних библиотек
+    infrastructure/  PgDatabase (пул + транзакции), InMemoryEventBus, Uuid/Clock
+    http/            authenticate / requireRole / errorHandler / валидация тела запроса
+  <context>/         users | catalog | orders | payments
+    domain/          сущности и правила (чистый TypeScript, без express, pg и пакетов)
+    application/     use cases + порты (интерфейсы репозиториев и внешних сервисов)
+    infrastructure/  адаптеры: Pg*Repository, шлюзы к другим контекстам, HTTP-роутеры
+    public-api.ts / public-events.ts   то, что контекст публикует наружу
+  app.ts             сборка Express из роутеров
+  main.ts            composition root: единственное место, где всё соединяется
+```
+
+Как выполнены требования:
+
+1. **Hexagonal.** Слой `domain` и `application` зависят только от своих интерфейсов (порты). Реализации (PostgreSQL, scrypt, HMAC-токены, заглушка шлюза, HTTP) - адаптеры в `infrastructure/`.
+2. **Независимость домена.** `domain/` и `application/` не импортируют ни `express`, ни `pg`, ни другие пакеты, ни `infrastructure/`. Допустим только `shared/kernel`.
+3. **Ограниченные контексты** - четыре независимые папки, у каждой своя модель и свои таблицы без внешних ключей между контекстами.
+4. **Связь контекстов - только через явные контракты:**
+   - `orders -> catalog`: порт `CatalogGateway` (в orders), адаптер `CatalogGatewayAdapter` вызывает `catalog/public-api.ts` (`CatalogApi`);
+   - `payments -> orders`: порт `OrderPaymentPort` (в payments), адаптер `OrderPaymentAdapter` вызывает `orders/public-api.ts` (`OrdersApi.beginPayment`);
+   - `orders <- payments`: события `payments.payment-succeeded` / `payments.payment-failed` (`payments/public-events.ts`), orders обновляет статус заказа;
+   - аутентификация: порт `Authenticator` из `shared/kernel`, реализует users (`AuthenticateToken`).
+5. **Репозиторий - интерфейс** в `application/ports.ts`, реализация `Pg*Repository` в `infrastructure/`.
+6. **Use cases отделены от HTTP:** классы в `application/` ничего не знают про `req/res`.
+7. **Контроллеры не ходят в БД:** роутеры в `infrastructure/http/` получают только use cases.
+   Эти правила проверяет `npm run check:arch`.
+
+### Транзакции и согласованность
+
+- `PgDatabase` реализует порт `TransactionManager` на `AsyncLocalStorage`: репозитории разных контекстов
+  автоматически участвуют в одной транзакции, не передавая клиента друг другу.
+- Оформление заказа (`Checkout`): блокировка строк товаров `FOR UPDATE` (в порядке `id`, без взаимных блокировок),
+  списание остатков, создание заказа и очистка корзины - всё или ничего. Цена в заказе фиксируется в момент списания.
+- Отмена (`CancelOrder`): блокировка заказа, смена статуса и возврат остатков - одна транзакция.
+- Оплата: `beginPayment` блокирует заказ и переводит его в `PAYMENT_IN_PROGRESS` (гонка «оплата / отмена» исключена),
+  вызов шлюза выполняется вне транзакции БД, результат доходит до orders событием.
+
+### Упрощения
+
+- Шина событий - в процессе (`InMemoryEventBus`), синхронная. Для продакшена её нужно заменить на брокер с outbox:
+  сейчас, если процесс упадёт между списанием у шлюза и обработкой события, заказ останется в `PAYMENT_IN_PROGRESS`.
+- Идемпотентность платежей, возвраты, лимиты запросов и миграции с версионированием не реализованы.

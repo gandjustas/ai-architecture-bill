@@ -1,0 +1,43 @@
+CREATE TABLE users (
+  id            SERIAL PRIMARY KEY,
+  email         TEXT NOT NULL UNIQUE,
+  password_hash TEXT NOT NULL,
+  role          TEXT NOT NULL DEFAULT 'customer' CHECK (role IN ('customer', 'admin'))
+);
+
+CREATE TABLE sessions (
+  token      TEXT PRIMARY KEY,
+  user_id    INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE products (
+  id          SERIAL PRIMARY KEY,
+  name        TEXT NOT NULL,
+  price_kopecks INT NOT NULL CHECK (price_kopecks >= 0),
+  stock       INT NOT NULL CHECK (stock >= 0)
+);
+
+CREATE TABLE cart_items (
+  user_id    INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  product_id INT NOT NULL REFERENCES products(id),
+  quantity   INT NOT NULL CHECK (quantity > 0),
+  PRIMARY KEY (user_id, product_id)
+);
+
+CREATE TABLE orders (
+  id            SERIAL PRIMARY KEY,
+  user_id       INT NOT NULL REFERENCES users(id),
+  status        TEXT NOT NULL CHECK (status IN ('pending', 'paid', 'cancelled')),
+  total_kopecks BIGINT NOT NULL,
+  payment_id    TEXT,
+  created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE order_items (
+  order_id      INT NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
+  product_id    INT NOT NULL REFERENCES products(id),
+  quantity      INT NOT NULL CHECK (quantity > 0),
+  price_kopecks INT NOT NULL,
+  PRIMARY KEY (order_id, product_id)
+);

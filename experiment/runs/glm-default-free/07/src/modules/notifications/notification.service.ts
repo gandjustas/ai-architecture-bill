@@ -1,0 +1,87 @@
+import { pool } from '../../db/pool';
+import { Currency, formatAmount } from '../../lib/currency';
+import { PaymentMethod } from '../payments/payment.service';
+
+export type NotificationType = 'order_cancelled';
+
+export interface NotificationRecord {
+  id: number;
+  user_id: number;
+  type: NotificationType;
+  message: string;
+  created_at: Date;
+}
+
+export interface NotificationDto {
+  id: number;
+  userId: number;
+  type: NotificationType;
+  message: string;
+  createdAt: Date;
+}
+
+function toDto(row: NotificationRecord): NotificationDto {
+  return {
+    id: row.id,
+    userId: row.user_id,
+    type: row.type,
+    message: row.message,
+    createdAt: row.created_at,
+  };
+}
+
+/**
+ * Заглушка отправки уведомлений: «отправка» — вывод в консоль, история
+ * сохраняется в БД (в реальном сервисе здесь был бы email/push-провайдер).
+ */
+export async function sendNotification(
+  userId: number,
+  type: NotificationType,
+  message: string,
+): Promise<NotificationDto> {
+  console.log(`[notification] -> user #${userId} (${type}): ${message}`);
+  const { rows } = await pool.query<NotificationRecord>(
+    `INSERT INTO notifications (user_id, type, message) VALUES ($1, $2, $3) RETURNING *`,
+    [userId, type, message],
+  );
+  return toDto(rows[0]);
+}
+
+/** Уведомление об отмене заказа (с возвратом денег или без него). */
+export async function notifyOrderCancelled(params: {
+  userId: number;
+  orderId: number;
+  reason: string;
+  refundAmountMinor: number | null;
+  refundCurrency: Currency | null;
+  refundMethod: PaymentMethod | null;
+}): Promise<void> {
+  const { orderId, reason, refundAmountMinor, refundCurrency, refundMethod } = params;
+  const message =
+    refundAmountMinor === null || refundCurrency === null || refundMethod === null
+      ? `Заказ #${orderId} отменён до оплаты. Причина: ${reason}.`
+      : `Заказ #${orderId} отменён. Причина: ${reason}. Возврат ${formatAmount(
+          refundAmountMinor,
+          refundCurrency,
+        )} оформлен через "${
+          refundMethod === 'paypal' ? 'PayPal' : 'банковскую карту'
+        }".`;
+  await sendNotification(params.userId, 'order_cancelled', message);
+}
+
+export async function listNotifications(
+  userId: number,
+  limit: number,
+  offset: number,
+): Promise<{ items: NotificationDto[]; total: number }> {
+  const { rows } = await pool.query<NotificationRecord>(
+    `SELECT * FROM notifications WHERE user_id = $1 ORDER BY id DESC
+     LIMIT $2 OFFSET $3`,
+    [userId, limit, offset],
+  );
+  const { rows: countRows } = await pool.query<{ total: string }>(
+    'SELECT count(*)::text AS total FROM notifications WHERE user_id = $1',
+    [userId],
+  );
+  return { items: rows.map(toDto), total: Number(countRows[0].total) };
+}

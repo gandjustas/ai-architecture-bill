@@ -1,0 +1,15 @@
+ALTER TABLE products
+  ADD COLUMN IF NOT EXISTS currency TEXT NOT NULL DEFAULT 'RUB'
+    CHECK (currency IN ('RUB', 'USD', 'EUR'));
+
+ALTER TABLE orders
+  ADD COLUMN IF NOT EXISTS currency TEXT NOT NULL DEFAULT 'RUB'
+    CHECK (currency IN ('RUB', 'USD', 'EUR'));
+
+ALTER TABLE payments
+  ADD COLUMN IF NOT EXISTS currency TEXT NOT NULL DEFAULT 'RUB'
+    CHECK (currency IN ('RUB', 'USD', 'EUR'));
+
+ALTER TABLE refunds
+  ADD COLUMN IF NOT EXISTS currency TEXT NOT NULL DEFAULT 'RUB'
+    CHECK (currency IN ('RUB', 'USD', 'EUR'));

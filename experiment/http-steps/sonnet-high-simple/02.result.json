@@ -1,0 +1,180 @@
+{
+  "run": "sonnet-high-simple",
+  "step": "02",
+  "commit": "85ae8ec",
+  "started": true,
+  "startup_fixes": [],
+  "startup_notes": "Копия коммита в http-steps/sonnet-high-simple/02/src, node_modules - junction на build-steps/_nm, npm run build (tsc). Схема: psql -f schema.sql на чистой базе hs_sonnet_high_simple_02. Сервис: node dist/index.js с DATABASE_URL=postgres://postgres@127.0.0.1:54329/hs_sonnet_high_simple_02, PORT=5562, JWT_SECRET, ADMIN_EMAIL, ADMIN_PASSWORD (администратор создаётся сервисом при старте). Ролей менеджера/поддержки на этом шаге нет. Прямой SQL не использовался.",
+  "scenarios": [
+    {
+      "id": "S01",
+      "status": "pass",
+      "note": ""
+    },
+    {
+      "id": "S02",
+      "status": "pass",
+      "note": "покупателю: 403"
+    },
+    {
+      "id": "S03",
+      "status": "pass",
+      "note": ""
+    },
+    {
+      "id": "S04",
+      "status": "pass",
+      "note": "отказ на этапе: корзина 409"
+    },
+    {
+      "id": "S05",
+      "status": "pass",
+      "note": "сумма платежа отдельно не отдаётся (один платёж на всю сумму заказа): проверены статус paid и total_kopecks"
+    },
+    {
+      "id": "S06",
+      "status": "pass",
+      "note": ""
+    },
+    {
+      "id": "S07",
+      "status": "pass",
+      "note": "прямой запрос: 404"
+    },
+    {
+      "id": "S08",
+      "status": "pass",
+      "note": "PayPal-поток сервиса - один вызов POST /orders/:id/pay {method:paypal}"
+    },
+    {
+      "id": "S09",
+      "status": "pass",
+      "note": "возврат виден как refund_id в заказе, способ card; сумма возврата через API не отдаётся (возврат на всю сумму заказа 200000 - по коду, не по ответу)"
+    },
+    {
+      "id": "S10",
+      "status": "pass",
+      "note": "отказ 409"
+    },
+    {
+      "id": "S11",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S12",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S13",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S14",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S15",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S16",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S17",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S18",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S19",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S20",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S21",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S22",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S23",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S24",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S25",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S26",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S27",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S28",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S29",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S30",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S31",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S32",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S33",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S34",
+      "status": "not_in_scope",
+      "note": ""
+    }
+  ]
+}

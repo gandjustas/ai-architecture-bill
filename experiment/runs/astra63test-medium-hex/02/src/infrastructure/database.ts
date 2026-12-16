@@ -1,0 +1,66 @@
+import { Pool } from "pg";
+import { PgOrders } from "../orders/infrastructure/postgres.js";
+import { PgProducts } from "../catalog/infrastructure/postgres.js";
+import { Catalog } from "../catalog/service.js";
+import type { UnitOfWork, OrdersRepository } from "../orders/ports.js";
+import type { Inventory } from "../catalog/ports.js";
+export function database(options?: string) {
+  if (!process.env.DATABASE_URL) throw Error("DATABASE_URL required");
+  return new Pool({ connectionString: process.env.DATABASE_URL, options });
+}
+export async function initialize(db: Pool) {
+  await db.query(`
+CREATE TABLE IF NOT EXISTS users(
+ id serial PRIMARY KEY,email text UNIQUE NOT NULL, hash text NOT NULL,role text NOT NULL CHECK(role IN ('buyer','admin'))
+);
+CREATE TABLE IF NOT EXISTS sessions(
+ digest text PRIMARY KEY,user_id integer NOT NULL REFERENCES users,expires_at timestamptz NOT NULL DEFAULT now()+interval '24 hours'
+);
+CREATE TABLE IF NOT EXISTS products(
+ id serial PRIMARY KEY,name text NOT NULL,price_kopecks integer NOT NULL CHECK(price_kopecks>0),stock integer NOT NULL CHECK(stock>=0)
+);
+CREATE TABLE IF NOT EXISTS cart_items(
+ buyer_id integer REFERENCES users,product_id integer REFERENCES products, quantity integer NOT NULL CHECK(quantity>0),PRIMARY KEY(buyer_id,product_id)
+);
+CREATE TABLE IF NOT EXISTS orders(
+ id serial PRIMARY KEY,buyer_id integer NOT NULL REFERENCES users,items jsonb NOT NULL,
+ status text NOT NULL CHECK(status IN ('pending','paid','cancelled','delivered')),
+ payment_method text CHECK(payment_method IN ('card','paypal')),
+ refund jsonb CHECK(refund IS NULL OR status='cancelled'),
+ total_kopecks bigint NOT NULL CHECK(total_kopecks BETWEEN 1 AND 9007199254740991)
+);
+CREATE INDEX IF NOT EXISTS orders_buyer ON orders(buyer_id,id);
+DO $migration$
+BEGIN
+ IF NOT EXISTS (SELECT FROM pg_attribute WHERE attrelid='orders'::regclass AND attname='payment_method' AND NOT attisdropped) THEN
+   ALTER TABLE orders
+     DROP CONSTRAINT orders_status_check,
+     ADD CONSTRAINT orders_status_check CHECK(status IN ('pending','paid','cancelled','delivered')),
+     ADD COLUMN payment_method text CHECK(payment_method IN ('card','paypal')),
+     ADD COLUMN refund jsonb CHECK(refund IS NULL OR status='cancelled');
+ END IF;
+END $migration$;
+`);
+}
+export class PgWork implements UnitOfWork {
+  constructor(private db: Pool) {}
+  async run<T>(
+    operation: (repo: OrdersRepository, inventory: Inventory) => Promise<T>,
+  ) {
+    const client = await this.db.connect();
+    try {
+      await client.query("BEGIN");
+      const result = await operation(
+        new PgOrders(client),
+        new Catalog(new PgProducts(client)),
+      );
+      await client.query("COMMIT");
+      return result;
+    } catch (error) {
+      await client.query("ROLLBACK");
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
+}

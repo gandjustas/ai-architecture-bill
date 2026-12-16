@@ -1,0 +1,130 @@
+import { beforeAll, beforeEach, afterAll, describe, expect, it } from "vitest";
+import request from "supertest";
+import { createApp, initDb, pool } from "../src/app";
+
+process.env.ADMIN_EMAIL = "admin@shop.test";
+
+const app = createApp();
+type Auth = { Authorization: string };
+
+async function login(email: string): Promise<Auth> {
+  await request(app).post("/register").send({ email, password: "secret123" });
+  const r = await request(app).post("/login").send({ email, password: "secret123" });
+  return { Authorization: "Bearer " + r.body.token };
+}
+
+let admin: Auth;
+let alice: Auth;
+let bob: Auth;
+let productId: number;
+
+const stockOf = async () => (await pool.query("SELECT stock FROM products WHERE id=$1", [productId])).rows[0].stock;
+
+async function makeOrder(headers: Auth, quantity: number) {
+  await request(app).put(`/cart/items/${productId}`).set(headers).send({ quantity });
+  return request(app).post("/orders").set(headers);
+}
+
+beforeAll(initDb);
+afterAll(() => pool.end());
+
+beforeEach(async () => {
+  await pool.query("TRUNCATE order_items, orders, cart_items, products, users RESTART IDENTITY CASCADE");
+  admin = await login("admin@shop.test");
+  alice = await login("alice@test.com");
+  bob = await login("bob@test.com");
+  const p = await request(app).post("/products").set(admin).send({ name: "Чайник", price: 150050, stock: 10 });
+  productId = p.body.id;
+});
+
+describe("пользователи", () => {
+  it("регистрирует с ролями и не даёт дубликат", async () => {
+    const r = await request(app).post("/register").send({ email: "alice@test.com", password: "secret123" });
+    expect(r.status).toBe(409);
+    const roles = (await pool.query("SELECT role FROM users ORDER BY id")).rows.map((u) => u.role);
+    expect(roles).toEqual(["admin", "customer", "customer"]);
+  });
+
+  it("отклоняет неверный пароль и запросы без токена", async () => {
+    expect((await request(app).post("/login").send({ email: "alice@test.com", password: "wrong" })).status).toBe(401);
+    expect((await request(app).get("/cart")).status).toBe(401);
+  });
+});
+
+describe("каталог", () => {
+  it("создаёт товар только администратор, все видят каталог", async () => {
+    expect((await request(app).post("/products").set(alice).send({ name: "X", price: 1, stock: 1 })).status).toBe(403);
+    expect((await request(app).post("/products").set(admin).send({ name: "X", price: 1.5, stock: 1 })).status).toBe(400);
+    const list = await request(app).get("/products");
+    expect(list.body).toHaveLength(1);
+    expect(list.body[0].price).toBe(150050);
+  });
+});
+
+describe("корзина и заказ", () => {
+  it("считает корзину в копейках", async () => {
+    await request(app).put(`/cart/items/${productId}`).set(alice).send({ quantity: 2 });
+    const r = await request(app).get("/cart").set(alice);
+    expect(r.body.total).toBe(300100);
+  });
+
+  it("оформляет заказ, списывает остаток и очищает корзину", async () => {
+    const r = await makeOrder(alice, 3);
+    expect(r.status).toBe(201);
+    expect(r.body.status).toBe("new");
+    expect(r.body.total).toBe(450150);
+    expect(await stockOf()).toBe(7);
+    expect((await request(app).get("/cart").set(alice)).body.items).toHaveLength(0);
+  });
+
+  it("не оформляет заказ при нехватке остатка или пустой корзине", async () => {
+    expect((await makeOrder(alice, 11)).status).toBe(409);
+    expect(await stockOf()).toBe(10);
+    await request(app).put(`/cart/items/${productId}`).set(alice).send({ quantity: 0 });
+    expect((await request(app).post("/orders").set(alice)).status).toBe(400);
+  });
+});
+
+describe("оплата и отмена", () => {
+  it("оплачивает заказ картой", async () => {
+    const o = (await makeOrder(alice, 1)).body;
+    const r = await request(app).post(`/orders/${o.id}/pay`).set(alice).send({ cardNumber: "4111111111111111" });
+    expect(r.status).toBe(200);
+    expect(r.body.status).toBe("paid");
+    expect((await request(app).post(`/orders/${o.id}/pay`).set(alice).send({ cardNumber: "4111111111111111" })).status).toBe(409);
+  });
+
+  it("отклонённая карта оставляет заказ неоплаченным", async () => {
+    const o = (await makeOrder(alice, 1)).body;
+    const r = await request(app).post(`/orders/${o.id}/pay`).set(alice).send({ cardNumber: "4111111111110000" });
+    expect(r.status).toBe(402);
+    expect((await request(app).get(`/orders/${o.id}`).set(alice)).body.status).toBe("new");
+  });
+
+  it("отмена возвращает остатки, оплаченный заказ отменить нельзя", async () => {
+    const o = (await makeOrder(alice, 4)).body;
+    expect(await stockOf()).toBe(6);
+    const c = await request(app).post(`/orders/${o.id}/cancel`).set(alice);
+    expect(c.body.status).toBe("cancelled");
+    expect(await stockOf()).toBe(10);
+    expect((await request(app).post(`/orders/${o.id}/cancel`).set(alice)).status).toBe(409);
+    expect(await stockOf()).toBe(10);
+
+    const o2 = (await makeOrder(alice, 2)).body;
+    await request(app).post(`/orders/${o2.id}/pay`).set(alice).send({ cardNumber: "4111111111111111" });
+    expect((await request(app).post(`/orders/${o2.id}/cancel`).set(alice)).status).toBe(409);
+    expect(await stockOf()).toBe(8);
+  });
+});
+
+describe("видимость заказов", () => {
+  it("покупатель видит свои, администратор все", async () => {
+    const a = (await makeOrder(alice, 1)).body;
+    await makeOrder(bob, 1);
+    expect((await request(app).get("/orders").set(alice)).body).toHaveLength(1);
+    expect((await request(app).get("/orders").set(admin)).body).toHaveLength(2);
+    expect((await request(app).get(`/orders/${a.id}`).set(bob)).status).toBe(404);
+    expect((await request(app).get(`/orders/${a.id}`).set(admin)).status).toBe(200);
+    expect((await request(app).post(`/orders/${a.id}/cancel`).set(bob)).status).toBe(404);
+  });
+});

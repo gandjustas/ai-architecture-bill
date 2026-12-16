@@ -1,0 +1,194 @@
+import express, { Router } from 'express';
+import type { Pool } from 'pg';
+import { z } from 'zod';
+import { TokenService, currentUser, requireAdmin, requireAuth } from './auth';
+import { badRequest, errorHandler, notFound } from './errors';
+import { PaymentGateway, cardExpired, luhnValid } from './payment/gateway';
+import { getCart, removeCartItem, setCartItem, clearCart } from './services/cart';
+import { cancelOrder, getOrder, listOrders, payOrder, placeOrder } from './services/orders';
+import { createProduct, getProduct, listProducts, updateProduct } from './services/products';
+import { authenticate, getUser, listUsers, registerUser, setUserRole } from './services/users';
+import { kopecks, parseId } from './validation';
+
+export interface AppDeps {
+  pool: Pool;
+  tokens: TokenService;
+  gateway: PaymentGateway;
+}
+
+const credentialsSchema = z.object({
+  email: z.string().trim().max(254).pipe(z.email()),
+  password: z.string().min(8).max(128),
+});
+
+const loginSchema = z.object({
+  email: z.string().trim().min(1).max(254),
+  password: z.string().min(1).max(128),
+});
+
+const productCreateSchema = z.object({
+  name: z.string().trim().min(1).max(200),
+  description: z.string().max(5000).optional(),
+  priceKopecks: kopecks,
+  stock: z.number().int().nonnegative().max(2_147_483_647),
+});
+
+const productPatchSchema = productCreateSchema
+  .partial()
+  .refine((p) => Object.keys(p).length > 0, { message: 'Nothing to update' });
+
+const cartItemSchema = z.object({
+  quantity: z.number().int().positive().max(10_000),
+});
+
+const cardSchema = z.object({
+  number: z
+    .string()
+    .transform((s) => s.replace(/[\s-]/g, ''))
+    .pipe(z.string().regex(/^\d{12,19}$/, 'Card number must contain 12-19 digits')),
+  expMonth: z.number().int().min(1).max(12),
+  expYear: z.number().int().min(2000).max(2100),
+  cvc: z.string().regex(/^\d{3,4}$/, 'CVC must contain 3-4 digits'),
+  holder: z.string().trim().max(100).optional(),
+});
+
+const paySchema = z.object({ card: cardSchema });
+
+const orderStatusSchema = z.enum(['pending', 'paid', 'cancelled']).optional();
+
+const paginationSchema = z.object({
+  limit: z.coerce.number().int().min(1).max(100).default(50),
+  offset: z.coerce.number().int().min(0).default(0),
+  inStock: z
+    .enum(['true', 'false'])
+    .optional()
+    .transform((v) => v === 'true'),
+});
+
+export function createApp({ pool, tokens, gateway }: AppDeps): express.Express {
+  const app = express();
+  app.disable('x-powered-by');
+  app.use(express.json({ limit: '100kb' }));
+
+  const auth = requireAuth(tokens, pool);
+
+  app.get('/health', async (_req, res) => {
+    await pool.query('SELECT 1');
+    res.json({ status: 'ok' });
+  });
+
+  // --- Auth ---
+  const authRouter = Router();
+  authRouter.post('/register', async (req, res) => {
+    const { email, password } = credentialsSchema.parse(req.body);
+    const user = await registerUser(pool, email, password);
+    res.status(201).json({ user, token: tokens.sign(user) });
+  });
+  authRouter.post('/login', async (req, res) => {
+    const { email, password } = loginSchema.parse(req.body);
+    const user = await authenticate(pool, email, password);
+    res.json({ user, token: tokens.sign(user) });
+  });
+  authRouter.get('/me', auth, async (req, res) => {
+    const user = await getUser(pool, currentUser(req).id);
+    res.json({ user });
+  });
+  app.use('/auth', authRouter);
+
+  // --- Users (admin) ---
+  const usersRouter = Router();
+  usersRouter.use(auth, requireAdmin);
+  usersRouter.get('/', async (_req, res) => {
+    res.json({ users: await listUsers(pool) });
+  });
+  usersRouter.patch('/:id/role', async (req, res) => {
+    const id = parseId(req.params.id);
+    const { role } = z.object({ role: z.enum(['customer', 'admin']) }).parse(req.body);
+    if (id === currentUser(req).id && role !== 'admin') {
+      throw badRequest('Administrators cannot demote themselves');
+    }
+    const user = await setUserRole(pool, id, role);
+    if (!user) throw notFound('User not found');
+    res.json({ user });
+  });
+  app.use('/users', usersRouter);
+
+  // --- Products ---
+  const productsRouter = Router();
+  productsRouter.get('/', async (req, res) => {
+    const q = paginationSchema.parse(req.query);
+    res.json({ products: await listProducts(pool, q) });
+  });
+  productsRouter.get('/:id', async (req, res) => {
+    const product = await getProduct(pool, parseId(req.params.id));
+    if (!product) throw notFound('Product not found');
+    res.json({ product });
+  });
+  productsRouter.post('/', auth, requireAdmin, async (req, res) => {
+    const product = await createProduct(pool, productCreateSchema.parse(req.body));
+    res.status(201).json({ product });
+  });
+  productsRouter.patch('/:id', auth, requireAdmin, async (req, res) => {
+    const id = parseId(req.params.id);
+    const product = await updateProduct(pool, id, productPatchSchema.parse(req.body));
+    if (!product) throw notFound('Product not found');
+    res.json({ product });
+  });
+  app.use('/products', productsRouter);
+
+  // --- Cart ---
+  const cartRouter = Router();
+  cartRouter.use(auth);
+  cartRouter.get('/', async (req, res) => {
+    res.json({ cart: await getCart(pool, currentUser(req).id) });
+  });
+  cartRouter.put('/items/:productId', async (req, res) => {
+    const productId = parseId(req.params.productId, 'productId');
+    const { quantity } = cartItemSchema.parse(req.body);
+    await setCartItem(pool, currentUser(req).id, productId, quantity);
+    res.json({ cart: await getCart(pool, currentUser(req).id) });
+  });
+  cartRouter.delete('/items/:productId', async (req, res) => {
+    const productId = parseId(req.params.productId, 'productId');
+    const removed = await removeCartItem(pool, currentUser(req).id, productId);
+    if (!removed) throw notFound('Product is not in the cart');
+    res.json({ cart: await getCart(pool, currentUser(req).id) });
+  });
+  cartRouter.delete('/', async (req, res) => {
+    await clearCart(pool, currentUser(req).id);
+    res.json({ cart: await getCart(pool, currentUser(req).id) });
+  });
+  app.use('/cart', cartRouter);
+
+  // --- Orders ---
+  const ordersRouter = Router();
+  ordersRouter.use(auth);
+  ordersRouter.post('/', async (req, res) => {
+    const order = await placeOrder(pool, currentUser(req));
+    res.status(201).json({ order });
+  });
+  ordersRouter.get('/', async (req, res) => {
+    const status = orderStatusSchema.parse(req.query.status);
+    res.json({ orders: await listOrders(pool, currentUser(req), status) });
+  });
+  ordersRouter.get('/:id', async (req, res) => {
+    res.json({ order: await getOrder(pool, currentUser(req), parseId(req.params.id)) });
+  });
+  ordersRouter.post('/:id/pay', async (req, res) => {
+    const id = parseId(req.params.id);
+    const { card } = paySchema.parse(req.body);
+    if (!luhnValid(card.number)) throw badRequest('Invalid card number');
+    if (cardExpired(card.expMonth, card.expYear)) throw badRequest('Card is expired');
+    const result = await payOrder(pool, gateway, currentUser(req), id, card);
+    res.json(result);
+  });
+  ordersRouter.post('/:id/cancel', async (req, res) => {
+    const order = await cancelOrder(pool, currentUser(req), parseId(req.params.id));
+    res.json({ order });
+  });
+  app.use('/orders', ordersRouter);
+
+  app.use((_req, _res, next) => next(notFound('Route not found')));
+  app.use(errorHandler);
+  return app;
+}

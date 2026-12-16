@@ -1,0 +1,178 @@
+{
+  "run": "opus-high-free",
+  "started": true,
+  "startup_fixes": [],
+  "startup_notes": "Created .env in the service folder (PORT=4105, DATABASE_URL, JWT_SECRET, PUBLIC_BASE_URL=http://127.0.0.1:4105, BCRYPT_ROUNDS=4). Schema applied with `node dist/scripts/migrate.js` (README: npm run migrate). Region A = RU-MOW, region B = RU-SPE (seeded by schema.sql). First admins of regions A and B created with the service CLI `node dist/scripts/create-admin.js <email> <pass> <region>` (README: npm run create-admin); adminB was needed only because an admin may assign staff only to his own region. managerA/supportA/managerB/supportB were registered over HTTP and got role/region via PUT /api/users/:id/role and /region by the admin of their region. No direct SQL used. PayPal flow: POST /pay {method:\"paypal\"} -> GET stub approveUrl (decision=approve) -> POST /paypal/capture. Card 4242424242424242.",
+  "scenarios": [
+    {
+      "id": "S01",
+      "status": "pass",
+      "note": "register 201 + login 200 with JWT"
+    },
+    {
+      "id": "S02",
+      "status": "pass",
+      "note": "admin 201; customer 403"
+    },
+    {
+      "id": "S03",
+      "status": "pass",
+      "note": "total 200000 RUB, stock P1 98"
+    },
+    {
+      "id": "S04",
+      "status": "pass",
+      "note": "cart 409 (insufficient_stock); stock 100 unchanged"
+    },
+    {
+      "id": "S05",
+      "status": "pass",
+      "note": "status paid, paidMinor 200000"
+    },
+    {
+      "id": "S06",
+      "status": "pass",
+      "note": "cancelled; stock 100->99->100"
+    },
+    {
+      "id": "S07",
+      "status": "pass",
+      "note": "not in list; GET 404"
+    },
+    {
+      "id": "S08",
+      "status": "pass",
+      "note": "pay(paypal)->202, approve, capture->200; order paid, payment method paypal"
+    },
+    {
+      "id": "S09",
+      "status": "pass",
+      "note": "cancelled; refund 200000 card; stock 97->99"
+    },
+    {
+      "id": "S10",
+      "status": "pass",
+      "note": "cancel 409 order_delivered"
+    },
+    {
+      "id": "S11",
+      "status": "pass",
+      "note": "cart add U1 -> 409 currency_mismatch"
+    },
+    {
+      "id": "S12",
+      "status": "pass",
+      "note": "order USD 1000 cents; card payment USD 1000, paid"
+    },
+    {
+      "id": "S13",
+      "status": "pass",
+      "note": "managerA GET 200 + in list; supportA payments 1"
+    },
+    {
+      "id": "S14",
+      "status": "pass",
+      "note": "cancel 403, return 403; order still paid"
+    },
+    {
+      "id": "S15",
+      "status": "pass",
+      "note": "30.00: card 422 amount_below_minimum, paypal 422; 120.00 paid"
+    },
+    {
+      "id": "S16",
+      "status": "pass",
+      "note": "cancel by c1 409 assembly_started, by managerA 409"
+    },
+    {
+      "id": "S17",
+      "status": "pass",
+      "note": "cancel 409 assembly_started"
+    },
+    {
+      "id": "S18",
+      "status": "pass",
+      "note": "no reason 400, empty 400; refund.reason \"передумал\""
+    },
+    {
+      "id": "S19",
+      "status": "pass",
+      "note": "subtotal 600000, discount 60000 (volume), total 540000"
+    },
+    {
+      "id": "S20",
+      "status": "pass",
+      "note": "total 80000 (promo)"
+    },
+    {
+      "id": "S21",
+      "status": "pass",
+      "note": "total 480000 (promo 20%)"
+    },
+    {
+      "id": "S22",
+      "status": "pass",
+      "note": "6000.00 -> 422 overpayment; 5400.00 -> paid"
+    },
+    {
+      "id": "S23",
+      "status": "pass",
+      "note": "after card 400.00: awaiting_payment paid 40000; after paypal 600.00: paid"
+    },
+    {
+      "id": "S24",
+      "status": "pass",
+      "note": "700.00 ok; 400.00 -> 422 overpayment; paid 70000"
+    },
+    {
+      "id": "S25",
+      "status": "pass",
+      "note": "cancelled; refunds card 40000, paypal 60000"
+    },
+    {
+      "id": "S26",
+      "status": "pass",
+      "note": "managerB: not in list, GET 404; managerA: in list, GET 200"
+    },
+    {
+      "id": "S27",
+      "status": "pass",
+      "note": "adminA cancel 404 not_found; order untouched"
+    },
+    {
+      "id": "S28",
+      "status": "pass",
+      "note": "supportB: list empty, GET 404; supportA: list 1, GET 200"
+    },
+    {
+      "id": "S29",
+      "status": "pass",
+      "note": "c1 sees region B and A orders (list + GET 200)"
+    },
+    {
+      "id": "S30",
+      "status": "pass",
+      "note": "return 1000.00 succeeded, order paid, stock P1 95->96"
+    },
+    {
+      "id": "S31",
+      "status": "pass",
+      "note": "refund 270000"
+    },
+    {
+      "id": "S32",
+      "status": "pass",
+      "note": "2nd return 1000.00, total refunded 200000; 2xP1 -> 422 return_quantity_exceeded"
+    },
+    {
+      "id": "S33",
+      "status": "pass",
+      "note": "refunds: paypal 100000 (sum 100000)"
+    },
+    {
+      "id": "S34",
+      "status": "pass",
+      "note": "customer return -> 403"
+    }
+  ]
+}

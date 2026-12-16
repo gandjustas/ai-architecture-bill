@@ -1,0 +1,28 @@
+import { Pool } from 'pg';
+import { appFor } from './http/app';
+import { Users } from './users/application';
+import { PgUsers } from './users/infrastructure/postgres';
+import { NodeSecrets } from './users/infrastructure/secrets';
+import { Catalog } from './catalog/application';
+import { PgProducts } from './catalog/infrastructure/postgres';
+import { Orders } from './orders/application';
+import { PgOrders } from './orders/infrastructure/postgres';
+import { Payments } from './payments/application';
+import { MockGateway, PgPayments } from './payments/infrastructure/adapters';
+import { PgTransactions } from './infrastructure/transactions';
+
+const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+const gateway = new MockGateway();
+const transactions = new PgTransactions(pool, client => ({
+  repo: new PgOrders(client),
+  inventory: new Catalog(new PgProducts(client)),
+  payments: new Payments(gateway, new PgPayments(client))
+}));
+const users = new Users(new PgUsers(pool), new NodeSecrets());
+const catalog = new Catalog(new PgProducts(pool));
+const server = appFor(users, catalog, new Orders(transactions)).listen(Number(process.env.PORT ?? 3000));
+function shutdown() {
+  server.close(() => { void pool.end(); });
+}
+process.once('SIGINT', shutdown);
+process.once('SIGTERM', shutdown);

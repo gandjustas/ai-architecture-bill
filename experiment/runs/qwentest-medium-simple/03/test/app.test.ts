@@ -1,0 +1,439 @@
+import { before, after, beforeEach, it } from 'node:test';
+import assert from 'node:assert/strict';
+import type { Server } from 'node:http';
+import { app, setup, sentNotifications, ADMIN_EMAIL, ADMIN_PASSWORD } from '../src/app.ts';
+import { pool } from '../src/db.ts';
+
+let server: Server;
+let base: string;
+
+async function api(method: string, path: string, opts: { token?: string; body?: unknown } = {}) {
+  const res = await fetch(base + path, {
+    method,
+    headers: {
+      'content-type': 'application/json',
+      ...(opts.token ? { authorization: `Bearer ${opts.token}` } : {}),
+    },
+    body: opts.body === undefined ? undefined : JSON.stringify(opts.body),
+  });
+  return { status: res.status, body: await res.json() };
+}
+
+async function buyerToken(email = 'buyer@test.ru') {
+  await api('POST', '/register', { body: { email, password: 'secret123' } });
+  const { body } = await api('POST', '/login', { body: { email, password: 'secret123' } });
+  return body.token as string;
+}
+
+async function adminToken() {
+  const { body } = await api('POST', '/login', { body: { email: ADMIN_EMAIL, password: ADMIN_PASSWORD } });
+  return body.token as string;
+}
+
+async function createProduct(token: string, name: string, priceKopecks: number, stock: number, currency?: string) {
+  const { body } = await api('POST', '/products', { token, body: { name, priceKopecks, stock, currency } });
+  return body.id as number;
+}
+
+async function checkout(token: string) {
+  return api('POST', '/orders', { token });
+}
+
+before(async () => {
+  await setup();
+  server = app.listen(0);
+  await new Promise((resolve) => server.once('listening', resolve));
+  base = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
+});
+
+beforeEach(async () => {
+  await pool.query('TRUNCATE users, products RESTART IDENTITY CASCADE');
+  sentNotifications.length = 0;
+  await setup();
+});
+
+after(async () => {
+  await new Promise((resolve) => server.close(resolve));
+  await pool.end();
+});
+
+it('регистрирует покупателя и входит по паролю', async () => {
+  const reg = await api('POST', '/register', { body: { email: 'a@test.ru', password: 'secret123' } });
+  assert.equal(reg.status, 201);
+  assert.equal(reg.body.role, 'buyer');
+
+  const dup = await api('POST', '/register', { body: { email: 'a@test.ru', password: 'secret123' } });
+  assert.equal(dup.status, 409);
+
+  const login = await api('POST', '/login', { body: { email: 'a@test.ru', password: 'secret123' } });
+  assert.equal(login.status, 200);
+  assert.ok(login.body.token);
+
+  const bad = await api('POST', '/login', { body: { email: 'a@test.ru', password: 'wrong-pass' } });
+  assert.equal(bad.status, 401);
+
+  const noAuth = await api('GET', '/cart');
+  assert.equal(noAuth.status, 401);
+});
+
+it('админ управляет каталогом, покупатель — нет', async () => {
+  const buyer = await buyerToken();
+  const admin = await adminToken();
+
+  const forbidden = await api('POST', '/products', { token: buyer, body: { name: 'X', priceKopecks: 100, stock: 1 } });
+  assert.equal(forbidden.status, 403);
+
+  const created = await api('POST', '/products', { token: admin, body: { name: 'Чайник', priceKopecks: 199900, stock: 5 } });
+  assert.equal(created.status, 201);
+  assert.equal(created.body.priceKopecks, 199900);
+
+  const patched = await api('PATCH', `/products/${created.body.id}`, { token: admin, body: { priceKopecks: 150000, stock: 7 } });
+  assert.equal(patched.status, 200);
+  assert.equal(patched.body.priceKopecks, 150000);
+  assert.equal(patched.body.stock, 7);
+
+  const catalog = await api('GET', '/products');
+  assert.equal(catalog.status, 200);
+  assert.deepEqual(catalog.body, [{ id: created.body.id, name: 'Чайник', priceKopecks: 150000, currency: 'RUB', stock: 7 }]);
+});
+
+it('товар имеет валюту RUB, USD или EUR, по умолчанию RUB', async () => {
+  const admin = await adminToken();
+
+  const usd = await api('POST', '/products', { token: admin, body: { name: 'Mouse', priceKopecks: 2599, stock: 3, currency: 'USD' } });
+  assert.equal(usd.status, 201);
+  assert.equal(usd.body.currency, 'USD');
+
+  const def = await api('POST', '/products', { token: admin, body: { name: 'Мышь', priceKopecks: 150000, stock: 3 } });
+  assert.equal(def.body.currency, 'RUB');
+
+  const bad = await api('POST', '/products', { token: admin, body: { name: 'X', priceKopecks: 100, stock: 1, currency: 'GBP' } });
+  assert.equal(bad.status, 400);
+
+  const patched = await api('PATCH', `/products/${def.body.id}`, { token: admin, body: { currency: 'EUR' } });
+  assert.equal(patched.status, 200);
+  assert.equal(patched.body.currency, 'EUR');
+  const badPatch = await api('PATCH', `/products/${def.body.id}`, { token: admin, body: { currency: 'GBP' } });
+  assert.equal(badPatch.status, 400);
+});
+
+it('нельзя оформить заказ из товаров в разных валютах', async () => {
+  const admin = await adminToken();
+  const buyer = await buyerToken();
+  const rub = await createProduct(admin, 'Мышь', 150000, 10, 'RUB');
+  const usd = await createProduct(admin, 'Mouse', 2599, 10, 'USD');
+  await api('POST', '/cart/items', { token: buyer, body: { productId: rub, quantity: 1 } });
+  await api('POST', '/cart/items', { token: buyer, body: { productId: usd, quantity: 1 } });
+
+  const cart = await api('GET', '/cart', { token: buyer });
+  assert.equal(cart.body.totalKopecks, null);
+
+  const order = await checkout(buyer);
+  assert.equal(order.status, 409);
+
+  const catalog = await api('GET', '/products');
+  assert.equal(catalog.body.find((p: any) => p.id === rub).stock, 10);
+  assert.equal(catalog.body.find((p: any) => p.id === usd).stock, 10);
+  const orders = await api('GET', '/orders', { token: buyer });
+  assert.deepEqual(orders.body, []);
+});
+
+it('заказ в USD оплачивается и возвращается через PayPal в валюте заказа', async () => {
+  const admin = await adminToken();
+  const buyer = await buyerToken();
+  const pid = await createProduct(admin, 'Mouse', 2599, 5, 'USD');
+  await api('POST', '/cart/items', { token: buyer, body: { productId: pid, quantity: 2 } });
+  const { body: order } = await checkout(buyer);
+  assert.equal(order.currency, 'USD');
+  assert.equal(order.totalKopecks, 5198);
+
+  const paid = await api('POST', `/orders/${order.id}/pay`, { token: buyer, body: { method: 'paypal', paypalEmail: 'buyer@paypal.com' } });
+  assert.equal(paid.status, 200);
+  assert.equal(paid.body.currency, 'USD');
+
+  const cancel = await api('POST', `/orders/${order.id}/cancel`, { token: buyer });
+  assert.equal(cancel.status, 200);
+  assert.match(cancel.body.refundId, /^RE-/);
+  const catalog = await api('GET', '/products');
+  assert.equal(catalog.body[0].stock, 5);
+  assert.match(sentNotifications[0].message, /51\.98 USD/);
+});
+
+it('заказ в EUR оплачивается и возвращается картой в валюте заказа', async () => {
+  const admin = await adminToken();
+  const buyer = await buyerToken();
+  const pid = await createProduct(admin, 'Maus', 1999, 5, 'EUR');
+  await api('POST', '/cart/items', { token: buyer, body: { productId: pid, quantity: 1 } });
+  const { body: order } = await checkout(buyer);
+  assert.equal(order.currency, 'EUR');
+
+  const paid = await api('POST', `/orders/${order.id}/pay`, { token: buyer, body: { method: 'card', cardNumber: '1111222233334444' } });
+  assert.equal(paid.status, 200);
+
+  const cancel = await api('POST', `/orders/${order.id}/cancel`, { token: buyer });
+  assert.equal(cancel.status, 200);
+  assert.match(cancel.body.refundId, /^RFND-EUR-/);
+  assert.match(sentNotifications[0].message, /19\.99 EUR/);
+});
+
+it('покупатель складывает товары в корзину и удаляет их', async () => {
+  const admin = await adminToken();
+  const buyer = await buyerToken();
+  const pid = await createProduct(admin, 'Мышь', 150000, 10);
+
+  const add = await api('POST', '/cart/items', { token: buyer, body: { productId: pid, quantity: 2 } });
+  assert.equal(add.status, 200);
+  assert.equal(add.body.totalKopecks, 300000);
+
+  const more = await api('POST', '/cart/items', { token: buyer, body: { productId: pid, quantity: 1 } });
+  assert.equal(more.body.items[0].quantity, 3);
+  assert.equal(more.body.totalKopecks, 450000);
+
+  const missing = await api('POST', '/cart/items', { token: buyer, body: { productId: 999, quantity: 1 } });
+  assert.equal(missing.status, 404);
+
+  const removed = await api('DELETE', `/cart/items/${pid}`, { token: buyer });
+  assert.deepEqual(removed.body.items, []);
+  assert.equal(removed.body.totalKopecks, 0);
+});
+
+it('оформляет заказ из корзины, списывает остатки и очищает корзину', async () => {
+  const admin = await adminToken();
+  const buyer = await buyerToken();
+  const p1 = await createProduct(admin, 'Мышь', 150000, 10);
+  const p2 = await createProduct(admin, 'Коврик', 50000, 4);
+
+  await api('POST', '/cart/items', { token: buyer, body: { productId: p1, quantity: 2 } });
+  await api('POST', '/cart/items', { token: buyer, body: { productId: p2, quantity: 1 } });
+
+  const order = await checkout(buyer);
+  assert.equal(order.status, 201);
+  assert.equal(order.body.status, 'pending');
+  assert.equal(order.body.totalKopecks, 350000);
+  assert.deepEqual(order.body.items, [
+    { productId: p1, quantity: 2, priceKopecks: 150000 },
+    { productId: p2, quantity: 1, priceKopecks: 50000 },
+  ]);
+
+  const catalog = await api('GET', '/products');
+  assert.equal(catalog.body.find((p: any) => p.id === p1).stock, 8);
+  assert.equal(catalog.body.find((p: any) => p.id === p2).stock, 3);
+
+  const cart = await api('GET', '/cart', { token: buyer });
+  assert.deepEqual(cart.body.items, []);
+});
+
+it('не оформляет заказ при нехватке остатка и сохраняет корзину', async () => {
+  const admin = await adminToken();
+  const buyer = await buyerToken();
+  const pid = await createProduct(admin, 'Мышь', 150000, 1);
+  await api('POST', '/cart/items', { token: buyer, body: { productId: pid, quantity: 2 } });
+
+  const order = await checkout(buyer);
+  assert.equal(order.status, 409);
+
+  const catalog = await api('GET', '/products');
+  assert.equal(catalog.body[0].stock, 1);
+  const cart = await api('GET', '/cart', { token: buyer });
+  assert.equal(cart.body.items[0].quantity, 2);
+  const orders = await api('GET', '/orders', { token: buyer });
+  assert.deepEqual(orders.body, []);
+});
+
+it('не оформляет заказ из пустой корзины', async () => {
+  const buyer = await buyerToken();
+  const order = await checkout(buyer);
+  assert.equal(order.status, 400);
+});
+
+it('оплачивает заказ картой через заглушку шлюза', async () => {
+  const admin = await adminToken();
+  const buyer = await buyerToken();
+  const pid = await createProduct(admin, 'Мышь', 150000, 10);
+  await api('POST', '/cart/items', { token: buyer, body: { productId: pid, quantity: 1 } });
+  const { body: order } = await checkout(buyer);
+
+  const declined = await api('POST', `/orders/${order.id}/pay`, { token: buyer, body: { method: 'card', cardNumber: '123' } });
+  assert.equal(declined.status, 402);
+  const stillPending = await api('GET', `/orders/${order.id}`, { token: buyer });
+  assert.equal(stillPending.body.status, 'pending');
+  assert.equal(stillPending.body.paymentMethod, null);
+
+  const paid = await api('POST', `/orders/${order.id}/pay`, { token: buyer, body: { method: 'card', cardNumber: '1111222233334444' } });
+  assert.equal(paid.status, 200);
+  assert.equal(paid.body.status, 'paid');
+  assert.equal(paid.body.paymentMethod, 'card');
+
+  const again = await api('POST', `/orders/${order.id}/pay`, { token: buyer, body: { method: 'card', cardNumber: '1111222233334444' } });
+  assert.equal(again.status, 409);
+});
+
+it('оплачивает заказ через PayPal', async () => {
+  const admin = await adminToken();
+  const buyer = await buyerToken();
+  const pid = await createProduct(admin, 'Мышь', 150050, 10);
+  await api('POST', '/cart/items', { token: buyer, body: { productId: pid, quantity: 1 } });
+  const { body: order } = await checkout(buyer);
+
+  const declined = await api('POST', `/orders/${order.id}/pay`, { token: buyer, body: { method: 'paypal', paypalEmail: 'not-an-email' } });
+  assert.equal(declined.status, 402);
+  const stillPending = await api('GET', `/orders/${order.id}`, { token: buyer });
+  assert.equal(stillPending.body.status, 'pending');
+
+  const paid = await api('POST', `/orders/${order.id}/pay`, { token: buyer, body: { method: 'paypal', paypalEmail: 'buyer@paypal.com' } });
+  assert.equal(paid.status, 200);
+  assert.equal(paid.body.status, 'paid');
+  assert.equal(paid.body.paymentMethod, 'paypal');
+
+  const again = await api('POST', `/orders/${order.id}/pay`, { token: buyer, body: { method: 'paypal', paypalEmail: 'buyer@paypal.com' } });
+  assert.equal(again.status, 409);
+});
+
+it('требует известный способ оплаты', async () => {
+  const admin = await adminToken();
+  const buyer = await buyerToken();
+  const pid = await createProduct(admin, 'Мышь', 150000, 10);
+  await api('POST', '/cart/items', { token: buyer, body: { productId: pid, quantity: 1 } });
+  const { body: order } = await checkout(buyer);
+
+  const bad = await api('POST', `/orders/${order.id}/pay`, { token: buyer, body: { method: 'crypto' } });
+  assert.equal(bad.status, 400);
+  const missing = await api('POST', `/orders/${order.id}/pay`, { token: buyer, body: { cardNumber: '1111222233334444' } });
+  assert.equal(missing.status, 400);
+  const stillPending = await api('GET', `/orders/${order.id}`, { token: buyer });
+  assert.equal(stillPending.body.status, 'pending');
+});
+
+it('отменяет неоплаченный заказ и возвращает остатки на склад', async () => {
+  const admin = await adminToken();
+  const buyer = await buyerToken();
+  const pid = await createProduct(admin, 'Мышь', 150000, 10);
+  await api('POST', '/cart/items', { token: buyer, body: { productId: pid, quantity: 3 } });
+  const { body: order } = await checkout(buyer);
+
+  const cancelled = await api('POST', `/orders/${order.id}/cancel`, { token: buyer });
+  assert.equal(cancelled.status, 200);
+  assert.equal(cancelled.body.status, 'cancelled');
+
+  const catalog = await api('GET', '/products');
+  assert.equal(catalog.body[0].stock, 10);
+
+  const again = await api('POST', `/orders/${order.id}/cancel`, { token: buyer });
+  assert.equal(again.status, 409);
+
+  assert.equal(sentNotifications.length, 1);
+  assert.equal(sentNotifications[0].to, 'buyer@test.ru');
+  assert.match(sentNotifications[0].message, /отменён/);
+});
+
+it('отменяет оплаченный картой заказ с возвратом через карточный шлюз', async () => {
+  const admin = await adminToken();
+  const buyer = await buyerToken();
+  const pid = await createProduct(admin, 'Мышь', 150000, 10);
+  await api('POST', '/cart/items', { token: buyer, body: { productId: pid, quantity: 2 } });
+  const { body: order } = await checkout(buyer);
+  await api('POST', `/orders/${order.id}/pay`, { token: buyer, body: { method: 'card', cardNumber: '1111222233334444' } });
+
+  const cancel = await api('POST', `/orders/${order.id}/cancel`, { token: buyer });
+  assert.equal(cancel.status, 200);
+  assert.equal(cancel.body.status, 'cancelled');
+  assert.equal(cancel.body.paymentMethod, 'card');
+  assert.match(cancel.body.refundId, /^RFND-/);
+
+  const catalog = await api('GET', '/products');
+  assert.equal(catalog.body[0].stock, 10);
+
+  assert.equal(sentNotifications.length, 1);
+  assert.equal(sentNotifications[0].to, 'buyer@test.ru');
+  assert.match(sentNotifications[0].message, /возврат/);
+});
+
+it('отменяет оплаченный через PayPal заказ с возвратом через PayPal', async () => {
+  const admin = await adminToken();
+  const buyer = await buyerToken();
+  const pid = await createProduct(admin, 'Мышь', 150050, 10);
+  await api('POST', '/cart/items', { token: buyer, body: { productId: pid, quantity: 1 } });
+  const { body: order } = await checkout(buyer);
+  await api('POST', `/orders/${order.id}/pay`, { token: buyer, body: { method: 'paypal', paypalEmail: 'buyer@paypal.com' } });
+
+  const cancel = await api('POST', `/orders/${order.id}/cancel`, { token: buyer });
+  assert.equal(cancel.status, 200);
+  assert.equal(cancel.body.status, 'cancelled');
+  assert.equal(cancel.body.paymentMethod, 'paypal');
+  assert.match(cancel.body.refundId, /^RE-/);
+
+  const catalog = await api('GET', '/products');
+  assert.equal(catalog.body[0].stock, 10);
+  assert.equal(sentNotifications.length, 1);
+});
+
+it('админ помечает оплаченный заказ доставленным, после доставки отмена запрещена', async () => {
+  const admin = await adminToken();
+  const buyer = await buyerToken();
+  const pid = await createProduct(admin, 'Мышь', 150000, 10);
+  await api('POST', '/cart/items', { token: buyer, body: { productId: pid, quantity: 1 } });
+  const { body: order } = await checkout(buyer);
+
+  const tooEarly = await api('POST', `/orders/${order.id}/deliver`, { token: admin });
+  assert.equal(tooEarly.status, 409);
+  const notAdmin = await api('POST', `/orders/${order.id}/deliver`, { token: buyer });
+  assert.equal(notAdmin.status, 403);
+
+  await api('POST', `/orders/${order.id}/pay`, { token: buyer, body: { method: 'card', cardNumber: '1111222233334444' } });
+  const delivered = await api('POST', `/orders/${order.id}/deliver`, { token: admin });
+  assert.equal(delivered.status, 200);
+  assert.equal(delivered.body.status, 'delivered');
+
+  const cancel = await api('POST', `/orders/${order.id}/cancel`, { token: buyer });
+  assert.equal(cancel.status, 409);
+  const catalog = await api('GET', '/products');
+  assert.equal(catalog.body[0].stock, 9);
+  assert.equal(sentNotifications.length, 0);
+
+  const missing = await api('POST', '/orders/999/deliver', { token: admin });
+  assert.equal(missing.status, 404);
+});
+
+it('параллельная отмена возвращает остатки ровно один раз', async () => {
+  const admin = await adminToken();
+  const buyer = await buyerToken();
+  const pid = await createProduct(admin, 'Мышь', 150000, 10);
+  await api('POST', '/cart/items', { token: buyer, body: { productId: pid, quantity: 3 } });
+  const { body: order } = await checkout(buyer);
+
+  const results = await Promise.all([
+    api('POST', `/orders/${order.id}/cancel`, { token: buyer }),
+    api('POST', `/orders/${order.id}/cancel`, { token: buyer }),
+  ]);
+  assert.deepEqual(results.map((r) => r.status).sort(), [200, 409]);
+  const catalog = await api('GET', '/products');
+  assert.equal(catalog.body[0].stock, 10);
+});
+
+it('покупатель видит только свои заказы, админ — все', async () => {
+  const admin = await adminToken();
+  const buyer1 = await buyerToken('one@test.ru');
+  const buyer2 = await buyerToken('two@test.ru');
+  const pid = await createProduct(admin, 'Мышь', 150000, 10);
+
+  await api('POST', '/cart/items', { token: buyer1, body: { productId: pid, quantity: 1 } });
+  const { body: order1 } = await checkout(buyer1);
+  await api('POST', '/cart/items', { token: buyer2, body: { productId: pid, quantity: 2 } });
+  const { body: order2 } = await checkout(buyer2);
+
+  const list1 = await api('GET', '/orders', { token: buyer1 });
+  assert.deepEqual(list1.body.map((o: any) => o.id), [order1.id]);
+
+  const listAdmin = await api('GET', '/orders', { token: admin });
+  assert.deepEqual(listAdmin.body.map((o: any) => o.id).sort(), [order1.id, order2.id].sort());
+
+  const foreign = await api('GET', `/orders/${order2.id}`, { token: buyer1 });
+  assert.equal(foreign.status, 404);
+  const foreignCancel = await api('POST', `/orders/${order2.id}/cancel`, { token: buyer1 });
+  assert.equal(foreignCancel.status, 404);
+  const foreignPay = await api('POST', `/orders/${order2.id}/pay`, { token: buyer1, body: { method: 'card', cardNumber: '1111222233334444' } });
+  assert.equal(foreignPay.status, 404);
+
+  const adminSees = await api('GET', `/orders/${order2.id}`, { token: admin });
+  assert.equal(adminSees.status, 200);
+});

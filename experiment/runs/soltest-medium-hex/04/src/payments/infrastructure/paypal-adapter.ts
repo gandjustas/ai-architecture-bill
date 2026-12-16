@@ -1,0 +1,30 @@
+import { AppError } from '../../shared/errors';
+import type { GatewayRefund, PayPalCapture, PayPalGateway } from '../ports';
+import type { PayPalApi } from './stub-paypal-api';
+
+export class PayPalAdapter implements PayPalGateway {
+  constructor(private readonly api: PayPalApi) {}
+
+  async capture(input: PayPalCapture): Promise<string | null> {
+    const { checkoutId } = await this.api.createCheckout({
+      invoiceNumber: input.orderId,
+      purchaseTotal: { currencyCode: input.currency, minorUnits: input.amountMinorUnits },
+    });
+    const receipt = await this.api.captureCheckout(checkoutId, { approvalId: input.approvalId });
+    switch (receipt.status) {
+      case 'COMPLETED':
+        return receipt.captureId;
+      case 'DECLINED':
+        return null;
+      case 'INVALID_APPROVAL':
+        throw new AppError('INVALID_INPUT', 'Use a supported PayPal test approval ID');
+    }
+  }
+
+  async refund({ paymentReference, amountMinorUnits, currency }: GatewayRefund): Promise<string> {
+    const { refundId } = await this.api.refundCapture(paymentReference, {
+      amount: { currencyCode: currency, minorUnits: amountMinorUnits },
+    });
+    return refundId;
+  }
+}

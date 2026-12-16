@@ -1,0 +1,178 @@
+{
+  "run": "glm-default-simple",
+  "started": true,
+  "startup_fixes": [],
+  "startup_notes": "Started from emitted dist (tsc emits despite errors): node dist/index.js, .env with DATABASE_URL/JWT_SECRET/PORT=4121. `npm run build` reports 4 TypeScript errors (TS2339: Property 'region' does not exist on type 'AuthUser' in src/index.ts lines 338, 353, 567, 738); none blocks startup, so 0 startup fixes were made. Schema: db.sql applied with psql on a clean schema (reset_db.sh; db.sql also seeds 4 sample products, not used). Staff users (adminA, managerA, managerB, supportA, supportB) were registered via POST /register and then given role/region by SQL UPDATE as README prescribes (no API for roles); tokens re-issued by /login afterwards. Regions: \"RegionA\" / \"RegionB\" (free text). No GET /orders/:id in the API: order state read via GET /orders, payment state via GET /payments as admin. Runtime consequence of the compile errors: JWT carries only {id, role}, so req.user.region is undefined for staff: GET /orders for manager/admin and GET /payments for support return [], admin/manager cannot cancel foreign orders, POST /orders/:id/refund always 404. Card payments are inserted with the default status pending and never counted as succeeded, so scenarios that need a paid order but do not prescribe the method pay via PayPal (create + follow approvalUrl); the card defect is judged in S05/S09/S23/S33.",
+  "scenarios": [
+    {
+      "id": "S01",
+      "status": "pass",
+      "note": "register 201, login 200 -> JWT"
+    },
+    {
+      "id": "S02",
+      "status": "pass",
+      "note": "admin 201 x5, customer 403"
+    },
+    {
+      "id": "S03",
+      "status": "pass",
+      "note": "total 200000 RUB, stock P1 100->98"
+    },
+    {
+      "id": "S04",
+      "status": "pass",
+      "note": "cart 201, order 400, stock unchanged 98"
+    },
+    {
+      "id": "S05",
+      "status": "fail",
+      "note": "expected order paid after full card payment 200000; got pay 200 {\"ok\":true,\"orderId\":1,\"paid_kopecks\":0,\"total_kopecks\":200000,\"status\":\"new\"}, order status new, payment rows [{\"provider\":\"card\",\"amount\":200000,\"status\":\"pending\"}] (card payment is inserted with default status 'pending' and never counted as succeeded)"
+    },
+    {
+      "id": "S06",
+      "status": "pass",
+      "note": "cancelled, stock P2 100->99->100"
+    },
+    {
+      "id": "S07",
+      "status": "pass",
+      "note": "c2 list 200 without the order; direct per-order request (pay) -> 404 (API has no GET /orders/:id)"
+    },
+    {
+      "id": "S08",
+      "status": "pass",
+      "note": "paypal create 201, approve 200, order paid, payment provider=paypal 100000"
+    },
+    {
+      "id": "S09",
+      "status": "blocked",
+      "note": "S05 order is not paid (status new: card payment stays pending), so a card refund of 200000 cannot be checked; cancelling it gives 200 {\"ok\":true,\"orderId\":1,\"status\":\"cancelled\",\"refunded\":false,\"refunded_kopecks\":0,\"reason\":\"передумал\"}"
+    },
+    {
+      "id": "S10",
+      "status": "pass",
+      "note": "cancel of delivered -> 400 [paid via PayPal: card payments never succeed, see S05]"
+    },
+    {
+      "id": "S11",
+      "status": "pass",
+      "note": "add U1 to RUB cart -> 400"
+    },
+    {
+      "id": "S12",
+      "status": "pass",
+      "note": "order USD 1000 cents, paid, payment currency USD [paid via PayPal: card payments never succeed, see S05]"
+    },
+    {
+      "id": "S13",
+      "status": "fail",
+      "note": "expected managerA to see order 3 and supportA its payment; GET /orders(managerA) 200 -> 0 orders (sees=false); GET /payments(supportA) 200 -> 0 payments (sees=false)"
+    },
+    {
+      "id": "S14",
+      "status": "pass",
+      "note": "refund 403, cancel 404, order stays paid [paid via PayPal: card payments never succeed, see S05]"
+    },
+    {
+      "id": "S15",
+      "status": "pass",
+      "note": "30.00: paypal -> 400, card -> 400; 120.00 paid [paid via PayPal: card payments never succeed, see S05]"
+    },
+    {
+      "id": "S16",
+      "status": "pass",
+      "note": "pick by managerA 200; cancel -> 400 [paid via PayPal: card payments never succeed, see S05]"
+    },
+    {
+      "id": "S17",
+      "status": "pass",
+      "note": "unpaid, picked; cancel -> 400"
+    },
+    {
+      "id": "S18",
+      "status": "pass",
+      "note": "no reason -> 400; with reason: refund 25000, reason \"передумал\" returned in cancel response (refunds table has no read endpoint) [paid via PayPal: card payments never succeed, see S05]"
+    },
+    {
+      "id": "S19",
+      "status": "pass",
+      "note": "subtotal 600000, discount 60000, total 540000"
+    },
+    {
+      "id": "S20",
+      "status": "pass",
+      "note": "total 80000"
+    },
+    {
+      "id": "S21",
+      "status": "pass",
+      "note": "total 480000 (only 20%)"
+    },
+    {
+      "id": "S22",
+      "status": "pass",
+      "note": "6000.00 -> 400; 5400.00 -> paid [paid via PayPal: card payments never succeed, see S05]"
+    },
+    {
+      "id": "S23",
+      "status": "fail",
+      "note": "expected paid after card 40000 + PayPal 60000; card 200 {\"ok\":true,\"orderId\":15,\"paid_kopecks\":0,\"total_kopecks\":100000,\"status\":\"new\"} (stored as pending, paid_kopecks 0) status new; paypal create 201 approve 200 {\"ok\":true,\"orderId\":15,\"paid_kopecks\":60000,\"total_kopecks\":100000,\"status\":\"new\"}; status new"
+    },
+    {
+      "id": "S24",
+      "status": "pass",
+      "note": "700.00 ok; 400.00 -> paypal 400, card 400; paid stays 70000 [paid via PayPal: card payments never succeed, see S05]"
+    },
+    {
+      "id": "S25",
+      "status": "blocked",
+      "note": "S23 order never became paid (card part stays pending); cancel gives 200 {\"ok\":true,\"orderId\":15,\"status\":\"cancelled\",\"refunded\":true,\"refunded_kopecks\":60000,\"reason\":\"передумал\"}"
+    },
+    {
+      "id": "S26",
+      "status": "fail",
+      "note": "expected managerB not to see and managerA to see; managerB list sees=false, direct 404; managerA GET /orders 200 -> 0 orders (sees=false)"
+    },
+    {
+      "id": "S27",
+      "status": "pass",
+      "note": "adminA cancel of region-B order -> 404; note: adminA gets 404 for any foreign order because JWT has no region (req.user.region undefined)"
+    },
+    {
+      "id": "S28",
+      "status": "fail",
+      "note": "expected supportB not to see, supportA to see payments of order 3; supportB 200 sees=false; supportA 200 -> 0 payments (sees=false)"
+    },
+    {
+      "id": "S29",
+      "status": "pass",
+      "note": "c1 sees own orders in region A and B"
+    },
+    {
+      "id": "S30",
+      "status": "fail",
+      "note": "expected refund 100000 and stock P1 +1; managerA refund 404 {\"error\":\"Заказ не найден\"}, status paid, stock P1 95->95 (order paid via PayPal; refund handler compares delivery_region with req.user.region, which is undefined)"
+    },
+    {
+      "id": "S31",
+      "status": "fail",
+      "note": "expected refund 270000; managerA refund 404 {\"error\":\"Заказ не найден\"} (order total 540000 paid via PayPal)"
+    },
+    {
+      "id": "S32",
+      "status": "fail",
+      "note": "expected second refund 100000 (total 200000) then 4xx; S30 fail; refund 4xP2 404 {\"error\":\"Заказ не найден\"}; extra 2xP1 404 (refund endpoint rejects managerA for any order)"
+    },
+    {
+      "id": "S33",
+      "status": "fail",
+      "note": "expected order paid by card 50000 + PayPal 150000 and refund 100000 split over them; got card 200 {\"ok\":true,\"orderId\":22,\"paid_kopecks\":0,\"total_kopecks\":200000,\"status\":\"new\"}, PayPal approve 200 {\"ok\":true,\"orderId\":22,\"paid_kopecks\":150000,\"total_kopecks\":200000,\"status\":\"new\"}, order status new, payments [{\"provider\":\"paypal\",\"amount\":150000,\"status\":\"succeeded\"},{\"provider\":\"card\",\"amount\":50000,\"status\":\"pending\"}]; managerA refund 1xP1 -> 404 {\"error\":\"Заказ не найден\"}"
+    },
+    {
+      "id": "S34",
+      "status": "pass",
+      "note": "customer refund -> 403 [paid via PayPal: card payments never succeed, see S05]"
+    }
+  ]
+}

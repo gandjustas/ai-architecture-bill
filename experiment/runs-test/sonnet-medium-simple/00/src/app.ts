@@ -1,0 +1,270 @@
+import express, { NextFunction, Request, Response } from "express";
+import { Pool } from "pg";
+import bcrypt from "bcryptjs";
+import jwt from "jsonwebtoken";
+
+export const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+const SECRET = process.env.JWT_SECRET || "dev-secret";
+
+export async function initDb() {
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS users (
+      id SERIAL PRIMARY KEY,
+      email TEXT UNIQUE NOT NULL,
+      password_hash TEXT NOT NULL,
+      role TEXT NOT NULL CHECK (role IN ('customer', 'admin'))
+    );
+    CREATE TABLE IF NOT EXISTS products (
+      id SERIAL PRIMARY KEY,
+      name TEXT NOT NULL,
+      price INTEGER NOT NULL CHECK (price >= 0),
+      stock INTEGER NOT NULL CHECK (stock >= 0)
+    );
+    CREATE TABLE IF NOT EXISTS cart_items (
+      user_id INTEGER NOT NULL REFERENCES users(id),
+      product_id INTEGER NOT NULL REFERENCES products(id),
+      quantity INTEGER NOT NULL CHECK (quantity > 0),
+      PRIMARY KEY (user_id, product_id)
+    );
+    CREATE TABLE IF NOT EXISTS orders (
+      id SERIAL PRIMARY KEY,
+      user_id INTEGER NOT NULL REFERENCES users(id),
+      status TEXT NOT NULL CHECK (status IN ('new', 'paid', 'cancelled')),
+      total INTEGER NOT NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    );
+    CREATE TABLE IF NOT EXISTS order_items (
+      order_id INTEGER NOT NULL REFERENCES orders(id),
+      product_id INTEGER NOT NULL REFERENCES products(id),
+      quantity INTEGER NOT NULL,
+      price INTEGER NOT NULL,
+      PRIMARY KEY (order_id, product_id)
+    );
+  `);
+}
+
+// Платёжный шлюз-заглушка: карта, оканчивающаяся на 0000, отклоняется.
+function chargeCard(cardNumber: string, amount: number): boolean {
+  return /^\d{16}$/.test(cardNumber) && !cardNumber.endsWith("0000") && amount >= 0;
+}
+
+class HttpError extends Error {
+  constructor(public status: number, message: string) {
+    super(message);
+  }
+}
+
+type User = { id: number; role: string };
+type AuthRequest = Request & { user: User };
+
+function auth(req: Request, _res: Response, next: NextFunction) {
+  const header = req.headers.authorization || "";
+  try {
+    (req as AuthRequest).user = jwt.verify(header.replace("Bearer ", ""), SECRET) as User;
+    next();
+  } catch {
+    next(new HttpError(401, "Требуется авторизация"));
+  }
+}
+
+function adminOnly(req: Request, _res: Response, next: NextFunction) {
+  if ((req as AuthRequest).user.role !== "admin") return next(new HttpError(403, "Только для администратора"));
+  next();
+}
+
+const user = (req: Request) => (req as AuthRequest).user;
+const isInt = (n: unknown, min: number): n is number => Number.isInteger(n) && (n as number) >= min;
+
+// Оборачивает async-обработчик, чтобы ошибки попадали в обработчик ошибок
+const h = (fn: (req: Request, res: Response) => Promise<unknown>) => (req: Request, res: Response, next: NextFunction) =>
+  fn(req, res).catch(next);
+
+export function createApp() {
+  const app = express();
+  app.use(express.json());
+
+  app.post("/register", h(async (req, res) => {
+    const { email, password } = req.body;
+    if (typeof email !== "string" || !email.includes("@") || typeof password !== "string" || password.length < 6) {
+      throw new HttpError(400, "Нужны email и пароль (от 6 символов)");
+    }
+    const role = process.env.ADMIN_EMAIL && email === process.env.ADMIN_EMAIL ? "admin" : "customer";
+    try {
+      const r = await pool.query(
+        "INSERT INTO users (email, password_hash, role) VALUES ($1, $2, $3) RETURNING id, email, role",
+        [email, await bcrypt.hash(password, 8), role]
+      );
+      res.status(201).json(r.rows[0]);
+    } catch (e: any) {
+      if (e.code === "23505") throw new HttpError(409, "Email уже занят");
+      throw e;
+    }
+  }));
+
+  app.post("/login", h(async (req, res) => {
+    const { email, password } = req.body;
+    const r = await pool.query("SELECT * FROM users WHERE email = $1", [email]);
+    const u = r.rows[0];
+    if (!u || typeof password !== "string" || !(await bcrypt.compare(password, u.password_hash))) {
+      throw new HttpError(401, "Неверный email или пароль");
+    }
+    res.json({ token: jwt.sign({ id: u.id, role: u.role }, SECRET, { expiresIn: "1d" }) });
+  }));
+
+  // Каталог
+  app.get("/products", h(async (_req, res) => {
+    res.json((await pool.query("SELECT * FROM products ORDER BY id")).rows);
+  }));
+
+  app.post("/products", auth, adminOnly, h(async (req, res) => {
+    const { name, price, stock } = req.body;
+    if (typeof name !== "string" || !name || !isInt(price, 0) || !isInt(stock, 0)) {
+      throw new HttpError(400, "Нужны name, price (копейки) и stock");
+    }
+    const r = await pool.query("INSERT INTO products (name, price, stock) VALUES ($1, $2, $3) RETURNING *", [name, price, stock]);
+    res.status(201).json(r.rows[0]);
+  }));
+
+  app.put("/products/:id", auth, adminOnly, h(async (req, res) => {
+    const { name, price, stock } = req.body;
+    if (typeof name !== "string" || !name || !isInt(price, 0) || !isInt(stock, 0)) {
+      throw new HttpError(400, "Нужны name, price (копейки) и stock");
+    }
+    const r = await pool.query("UPDATE products SET name=$1, price=$2, stock=$3 WHERE id=$4 RETURNING *", [name, price, stock, req.params.id]);
+    if (!r.rows[0]) throw new HttpError(404, "Товар не найден");
+    res.json(r.rows[0]);
+  }));
+
+  // Корзина
+  app.get("/cart", auth, h(async (req, res) => {
+    const r = await pool.query(
+      `SELECT p.id AS product_id, p.name, p.price, c.quantity
+       FROM cart_items c JOIN products p ON p.id = c.product_id
+       WHERE c.user_id = $1 ORDER BY p.id`,
+      [user(req).id]
+    );
+    const total = r.rows.reduce((s, i) => s + i.price * i.quantity, 0);
+    res.json({ items: r.rows, total });
+  }));
+
+  // Задаёт количество товара в корзине (0 - удалить)
+  app.put("/cart/items/:productId", auth, h(async (req, res) => {
+    const { quantity } = req.body;
+    if (!isInt(quantity, 0)) throw new HttpError(400, "quantity должен быть целым числом >= 0");
+    if (quantity === 0) {
+      await pool.query("DELETE FROM cart_items WHERE user_id=$1 AND product_id=$2", [user(req).id, req.params.productId]);
+      return res.status(204).end();
+    }
+    const p = await pool.query("SELECT 1 FROM products WHERE id = $1", [req.params.productId]);
+    if (!p.rows[0]) throw new HttpError(404, "Товар не найден");
+    await pool.query(
+      `INSERT INTO cart_items (user_id, product_id, quantity) VALUES ($1, $2, $3)
+       ON CONFLICT (user_id, product_id) DO UPDATE SET quantity = $3`,
+      [user(req).id, req.params.productId, quantity]
+    );
+    res.json({ product_id: Number(req.params.productId), quantity });
+  }));
+
+  // Оформление заказа из корзины
+  app.post("/orders", auth, h(async (req, res) => {
+    const client = await pool.connect();
+    try {
+      await client.query("BEGIN");
+      const items = (await client.query(
+        `SELECT c.product_id, c.quantity, p.price
+         FROM cart_items c JOIN products p ON p.id = c.product_id
+         WHERE c.user_id = $1 ORDER BY c.product_id`,
+        [user(req).id]
+      )).rows;
+      if (items.length === 0) throw new HttpError(400, "Корзина пуста");
+      for (const i of items) {
+        const r = await client.query("UPDATE products SET stock = stock - $1 WHERE id = $2 AND stock >= $1", [i.quantity, i.product_id]);
+        if (r.rowCount === 0) throw new HttpError(409, `Недостаточно товара на складе: ${i.product_id}`);
+      }
+      const total = items.reduce((s, i) => s + i.price * i.quantity, 0);
+      const order = (await client.query(
+        "INSERT INTO orders (user_id, status, total) VALUES ($1, 'new', $2) RETURNING *",
+        [user(req).id, total]
+      )).rows[0];
+      for (const i of items) {
+        await client.query("INSERT INTO order_items (order_id, product_id, quantity, price) VALUES ($1, $2, $3, $4)", [order.id, i.product_id, i.quantity, i.price]);
+      }
+      await client.query("DELETE FROM cart_items WHERE user_id = $1", [user(req).id]);
+      await client.query("COMMIT");
+      res.status(201).json({ ...order, items });
+    } catch (e) {
+      await client.query("ROLLBACK");
+      throw e;
+    } finally {
+      client.release();
+    }
+  }));
+
+  app.get("/orders", auth, h(async (req, res) => {
+    const u = user(req);
+    const r = u.role === "admin"
+      ? await pool.query("SELECT * FROM orders ORDER BY id")
+      : await pool.query("SELECT * FROM orders WHERE user_id = $1 ORDER BY id", [u.id]);
+    res.json(r.rows);
+  }));
+
+  app.get("/orders/:id", auth, h(async (req, res) => {
+    const id = Number(req.params.id);
+    const o = Number.isInteger(id) ? (await pool.query("SELECT * FROM orders WHERE id = $1", [id])).rows[0] : null;
+    // чужой заказ покупателю отдаём как несуществующий
+    if (!o || (user(req).role !== "admin" && o.user_id !== user(req).id)) throw new HttpError(404, "Заказ не найден");
+    o.items = (await pool.query("SELECT product_id, quantity, price FROM order_items WHERE order_id = $1 ORDER BY product_id", [id])).rows;
+    res.json(o);
+  }));
+
+  // Находит заказ в транзакции с блокировкой; доступ только владельцу (или администратору)
+  async function withLockedOrder(req: Request, fn: (client: any, order: any) => Promise<unknown>) {
+    const client = await pool.connect();
+    try {
+      await client.query("BEGIN");
+      const id = Number(req.params.id);
+      const o = Number.isInteger(id) ? (await client.query("SELECT * FROM orders WHERE id = $1 FOR UPDATE", [id])).rows[0] : null;
+      if (!o || (user(req).role !== "admin" && o.user_id !== user(req).id)) throw new HttpError(404, "Заказ не найден");
+      const result = await fn(client, o);
+      await client.query("COMMIT");
+      return result;
+    } catch (e) {
+      await client.query("ROLLBACK");
+      throw e;
+    } finally {
+      client.release();
+    }
+  }
+
+  app.post("/orders/:id/pay", auth, h(async (req, res) => {
+    const cardNumber = req.body.cardNumber;
+    const order = await withLockedOrder(req, async (client, o) => {
+      if (o.status !== "new") throw new HttpError(409, "Заказ нельзя оплатить в статусе " + o.status);
+      if (typeof cardNumber !== "string" || !chargeCard(cardNumber, o.total)) throw new HttpError(402, "Оплата отклонена");
+      return (await client.query("UPDATE orders SET status = 'paid' WHERE id = $1 RETURNING *", [o.id])).rows[0];
+    });
+    res.json(order);
+  }));
+
+  app.post("/orders/:id/cancel", auth, h(async (req, res) => {
+    const order = await withLockedOrder(req, async (client, o) => {
+      if (o.status !== "new") throw new HttpError(409, "Отменить можно только неоплаченный заказ");
+      await client.query(
+        `UPDATE products p SET stock = p.stock + i.quantity
+         FROM order_items i WHERE i.order_id = $1 AND i.product_id = p.id`,
+        [o.id]
+      );
+      return (await client.query("UPDATE orders SET status = 'cancelled' WHERE id = $1 RETURNING *", [o.id])).rows[0];
+    });
+    res.json(order);
+  }));
+
+  app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
+    if (err instanceof HttpError) return res.status(err.status).json({ error: err.message });
+    if (err.type === "entity.parse.failed") return res.status(400).json({ error: "Некорректный JSON" });
+    console.error(err);
+    res.status(500).json({ error: "Внутренняя ошибка" });
+  });
+
+  return app;
+}

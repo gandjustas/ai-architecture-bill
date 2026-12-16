@@ -1,0 +1,69 @@
+import { Router } from 'express';
+import { asyncHandler } from '../../../platform/http/asyncHandler';
+import { principalOf, requireRole } from '../../../platform/http/auth';
+import {
+  bodyOf,
+  optionalInteger,
+  optionalString,
+  pageOf,
+  requireInteger,
+  requireString,
+  uuidParam,
+} from '../../../platform/http/validation';
+import type { CreateProduct, GetProduct, ListProducts, UpdateProduct } from '../../application/productUseCases';
+
+export function createProductRouter(useCases: {
+  listProducts: ListProducts;
+  getProduct: GetProduct;
+  createProduct: CreateProduct;
+  updateProduct: UpdateProduct;
+}): Router {
+  const router = Router();
+
+  router.get(
+    '/',
+    asyncHandler(async (req, res) => {
+      res.json({ items: await useCases.listProducts.execute(pageOf(req)) });
+    }),
+  );
+
+  router.get(
+    '/:productId',
+    asyncHandler(async (req, res) => {
+      res.json(await useCases.getProduct.execute(uuidParam(req, 'productId')));
+    }),
+  );
+
+  router.post(
+    '/',
+    requireRole('admin'),
+    asyncHandler(async (req, res) => {
+      const body = bodyOf(req);
+      const product = await useCases.createProduct.execute(principalOf(res), {
+        name: requireString(body, 'name'),
+        description: optionalString(body, 'description'),
+        priceKopecks: requireInteger(body, 'priceKopecks'),
+        stock: requireInteger(body, 'stock'),
+      });
+      res.status(201).json(product);
+    }),
+  );
+
+  router.patch(
+    '/:productId',
+    requireRole('admin'),
+    asyncHandler(async (req, res) => {
+      const productId = uuidParam(req, 'productId');
+      const body = bodyOf(req);
+      const product = await useCases.updateProduct.execute(principalOf(res), productId, {
+        name: optionalString(body, 'name'),
+        description: optionalString(body, 'description'),
+        priceKopecks: optionalInteger(body, 'priceKopecks'),
+        stock: optionalInteger(body, 'stock'),
+      });
+      res.json(product);
+    }),
+  );
+
+  return router;
+}

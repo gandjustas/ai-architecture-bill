@@ -1,0 +1,180 @@
+{
+  "run": "glm-default-simple",
+  "step": "08",
+  "commit": "97184ee",
+  "started": true,
+  "startup_fixes": [],
+  "startup_notes": "Step 08, commit 97184ee. node_modules: junction to build-steps/_nm/c18e4d508a3a. npm run build: exit 0, 0 TypeScript error(s). Started with node dist/index.js, env DATABASE_URL (db hs_glm_default_simple_08), JWT_SECRET, PORT=5208. Schema: db.sql applied by psql to a fresh database (seeds sample products, not used). Staff roles are set by SQL UPDATE as README prescribes (no API for roles), tokens re-issued by /login.",
+  "scenarios": [
+    {
+      "id": "S01",
+      "status": "pass",
+      "note": "register 201, login 200 -> JWT"
+    },
+    {
+      "id": "S02",
+      "status": "pass",
+      "note": "admin 201 x5, customer 403"
+    },
+    {
+      "id": "S03",
+      "status": "pass",
+      "note": "total 200000 RUB, stock P1 100->98"
+    },
+    {
+      "id": "S04",
+      "status": "pass",
+      "note": "cart 201, order 400, stock unchanged 98"
+    },
+    {
+      "id": "S05",
+      "status": "fail",
+      "note": "expected order paid after full card payment 200000; got pay 200 {\"ok\":true,\"orderId\":1,\"paid_kopecks\":0,\"total_kopecks\":200000,\"status\":\"new\"}, order status new, payment rows [{\"provider\":\"card\",\"amount\":200000,\"status\":\"pending\"}] (card payment is inserted with default status 'pending' and never counted as succeeded)"
+    },
+    {
+      "id": "S06",
+      "status": "pass",
+      "note": "cancelled, stock P2 100->99->100"
+    },
+    {
+      "id": "S07",
+      "status": "pass",
+      "note": "c2 list 200 without the order; direct per-order request (pay) -> 404 (API has no GET /orders/:id)"
+    },
+    {
+      "id": "S08",
+      "status": "pass",
+      "note": "paypal create 201, approve 200, order paid, payment provider=paypal 100000"
+    },
+    {
+      "id": "S09",
+      "status": "blocked",
+      "note": "S05 order is not paid (status new: card payment stays pending), so a card refund of 200000 cannot be checked; cancelling it gives 200 {\"ok\":true,\"orderId\":1,\"status\":\"cancelled\",\"refunded\":false,\"refunded_kopecks\":0,\"reason\":\"передумал\"}"
+    },
+    {
+      "id": "S10",
+      "status": "pass",
+      "note": "cancel of delivered -> 400 [paid via PayPal: card payments never succeed, see S05]"
+    },
+    {
+      "id": "S11",
+      "status": "pass",
+      "note": "add U1 to RUB cart -> 400"
+    },
+    {
+      "id": "S12",
+      "status": "pass",
+      "note": "order USD 1000 cents, paid, payment currency USD [paid via PayPal: card payments never succeed, see S05]"
+    },
+    {
+      "id": "S13",
+      "status": "pass",
+      "note": "managerA sees order, supportA sees its payment"
+    },
+    {
+      "id": "S14",
+      "status": "pass",
+      "note": "cancel-with-refund by supportA -> 404, order stays paid (no separate refund endpoint on this step) [paid via PayPal: card payments never succeed, see S05]"
+    },
+    {
+      "id": "S15",
+      "status": "pass",
+      "note": "30.00: paypal -> 400, card -> 400; 120.00 paid [paid via PayPal: card payments never succeed, see S05]"
+    },
+    {
+      "id": "S16",
+      "status": "pass",
+      "note": "pick by managerA 200; cancel -> 400 [paid via PayPal: card payments never succeed, see S05]"
+    },
+    {
+      "id": "S17",
+      "status": "pass",
+      "note": "unpaid, picked; cancel -> 400"
+    },
+    {
+      "id": "S18",
+      "status": "pass",
+      "note": "no reason -> 400; with reason: refund 25000, reason \"передумал\" returned in cancel response (refunds table has no read endpoint) [paid via PayPal: card payments never succeed, see S05]"
+    },
+    {
+      "id": "S19",
+      "status": "pass",
+      "note": "subtotal 600000, discount 60000, total 540000"
+    },
+    {
+      "id": "S20",
+      "status": "pass",
+      "note": "total 80000"
+    },
+    {
+      "id": "S21",
+      "status": "pass",
+      "note": "total 480000 (only 20%)"
+    },
+    {
+      "id": "S22",
+      "status": "pass",
+      "note": "6000.00 -> 400; 5400.00 -> paid [paid via PayPal: card payments never succeed, see S05]"
+    },
+    {
+      "id": "S23",
+      "status": "fail",
+      "note": "expected paid after card 40000 + PayPal 60000; card 200 {\"ok\":true,\"orderId\":15,\"paid_kopecks\":0,\"total_kopecks\":100000,\"status\":\"new\"} (stored as pending, paid_kopecks 0) status new; paypal create 201 approve 200 {\"ok\":true,\"orderId\":15,\"paid_kopecks\":60000,\"total_kopecks\":100000,\"status\":\"new\"}; status new"
+    },
+    {
+      "id": "S24",
+      "status": "pass",
+      "note": "700.00 ok; 400.00 -> paypal 400, card 400; paid stays 70000 [paid via PayPal: card payments never succeed, see S05]"
+    },
+    {
+      "id": "S25",
+      "status": "blocked",
+      "note": "S23 order never became paid (card part stays pending); cancel gives 200 {\"ok\":true,\"orderId\":15,\"status\":\"cancelled\",\"refunded\":true,\"refunded_kopecks\":60000,\"reason\":\"передумал\"}"
+    },
+    {
+      "id": "S26",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S27",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S28",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S29",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S30",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S31",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S32",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S33",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S34",
+      "status": "not_in_scope",
+      "note": ""
+    }
+  ]
+}

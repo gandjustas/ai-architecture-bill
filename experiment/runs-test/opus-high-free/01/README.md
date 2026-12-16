@@ -1,0 +1,90 @@
+# Order service
+
+Order management for an online shop: Node.js, TypeScript, Express, PostgreSQL. Prices are stored in kopecks (integer).
+
+## Running
+
+```
+npm install
+npm run build
+DATABASE_URL=postgres://... JWT_SECRET=... npm start
+```
+
+Environment: `DATABASE_URL` (required), `JWT_SECRET` (required), `PORT` (default 4205),
+`JWT_EXPIRES_IN` (default `12h`), `ADMIN_EMAIL` + `ADMIN_PASSWORD` (bootstrap administrator).
+A local `.env` file is read as a fallback; real environment variables take precedence.
+The schema is created on startup (`npm run migrate` does it separately).
+
+Tests: `npm test` (uses `DATABASE_URL`; **drops and recreates the `public` schema** of that database).
+
+## API
+
+All bodies are JSON. Authenticated routes need `Authorization: Bearer <token>`.
+
+| Method | Path | Who | Description |
+|---|---|---|---|
+| POST | /auth/register | anyone | `{email, password}` → customer account + token |
+| POST | /auth/login | anyone | `{email, password}` → token |
+| GET | /auth/me | user | current user |
+| GET | /users | admin | list users |
+| PATCH | /users/:id/role | admin | `{role: "customer" \| "admin"}` |
+| GET | /products | anyone | `?limit&offset&inStock=true` |
+| GET | /products/:id | anyone | product |
+| POST | /products | admin | `{name, description?, priceKopecks, stock}` |
+| PATCH | /products/:id | admin | partial update |
+| GET | /cart | user | cart with totals |
+| PUT | /cart/items/:productId | user | `{quantity}` set quantity |
+| DELETE | /cart/items/:productId | user | remove line |
+| DELETE | /cart | user | clear cart |
+| POST | /orders | user | place order from cart (stock is reserved) |
+| GET | /orders | user | own orders; admin sees all; `?status=` |
+| GET | /orders/:id | owner/admin | order with items and payment attempts |
+| POST | /orders/:id/pay | owner | card: `{method: "card", card: {number, expMonth, expYear, cvc}}`; PayPal: `{method: "paypal", returnUrl?, cancelUrl?}` |
+| POST | /orders/:id/paypal/capture | owner | complete a PayPal payment the buyer approved |
+| POST | /orders/:id/cancel | owner/admin | cancel unpaid order, return stock |
+
+Order statuses: `pending` → `paid` or `pending` → `cancelled`.
+
+Errors: `{error: {code, message, details?}}`. Notable codes: `insufficient_stock` (409),
+`order_already_paid` / `order_cancelled` (409), `payment_declined` (402), `email_taken` (409),
+`payment_not_approved` / `no_pending_paypal_payment` (409), `payment_provider_error` (502).
+
+## Payment methods
+
+The buyer chooses the method in `POST /orders/:id/pay`. A body with only `card` (the original API)
+still means a card payment.
+
+- **Card**: one step. The gateway answers at once; the order becomes `paid` or the attempt is `declined`.
+- **PayPal**: two steps, following the PayPal Orders API. `pay` creates a PayPal checkout and returns
+  `action.url` where the buyer approves the payment; the order stays `pending` and the payment is
+  `pending`. Asking again returns the same checkout. After approval the client calls
+  `POST /orders/:id/paypal/capture`. Capturing before approval gives `payment_not_approved`.
+
+Paying by card or cancelling the order voids an unfinished PayPal checkout (payment status `voided`),
+so it can no longer be captured. Amounts go to PayPal as decimal roubles (`"39.98"` RUB); the captured
+amount is checked against the order total. Capture retries are idempotent (request key per PayPal order).
+
+Code layout: `src/payment/gateway.ts` (card API + stub), `src/payment/paypal.ts` (PayPal API + stub),
+`src/payment/providers.ts` (adapters that turn both APIs into the shop's own outcomes),
+`src/services/payments.ts` (payment flows on top of orders).
+
+### PayPal stub
+
+`StubPayPalClient` keeps checkouts in memory. The approve link points to
+`GET /paypal-sandbox/checkoutnow?token=...&payer=...`, which plays the buyer approving on PayPal.
+Payer `declined@paypal.test` makes the capture fail with `instrument_declined`.
+Set `PUBLIC_URL` if the service is not reachable at `http://localhost:PORT`.
+
+## Card gateway stub
+
+`StubPaymentGateway` approves any valid card except the test numbers
+`4000000000000002` (card_declined) and `4000000000009995` (insufficient_funds).
+Card numbers are checked with Luhn and expiry before charging; only the last 4 digits are stored.
+A declined attempt is recorded and the order stays `pending`, so it can be retried.
+
+## Consistency
+
+- Checkout locks the user's cart lines and the product rows (in id order) in one transaction,
+  so concurrent checkouts never oversell and one cart cannot become two orders.
+- Pay and cancel lock the order row, so an order cannot be paid twice, or paid and cancelled at once;
+  a unique partial index also allows only one successful payment per order.

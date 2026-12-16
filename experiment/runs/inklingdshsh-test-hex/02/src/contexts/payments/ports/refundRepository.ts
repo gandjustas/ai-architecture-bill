@@ -1,0 +1,19 @@
+import type { Refund, RefundStatus } from '../domain/refund.js';
+import type { PaymentMethod } from '../domain/payment.js';
+import type { TransactionHandle } from '../../../shared/transaction.js';
+
+/** Persistence port for refunds. */
+export interface RefundsRepository {
+  create(
+    input: {
+      orderId: string;
+      paymentId: string;
+      method: PaymentMethod;
+      amountKopecks: number;
+      status?: RefundStatus;
+      providerRef?: string | null;
+    },
+    exec?: TransactionHandle,
+  ): Promise<Refund>;
+  findByOrderId(orderId: string, exec?: TransactionHandle): Promise<Refund[]>;
+}

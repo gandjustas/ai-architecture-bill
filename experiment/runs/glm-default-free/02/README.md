@@ -1,0 +1,192 @@
+# Сервис заказов интернет-магазина
+
+REST API для управления заказами: пользователи с ролями, каталог товаров,
+корзина, оформление заказа со списанием остатков, оплата картой или через
+PayPal (шлюзы-заглушки), доставка, отмена заказа с возвратом остатков и
+денег, уведомления покупателю.
+
+**Стек:** Node.js, TypeScript, Express, PostgreSQL. Все цены — целые числа в
+копейках (`BIGINT` в БД), чтобы избежать ошибок округления.
+
+## Структура
+
+```
+db/schema.sql              — схема БД (идемпотентная, применяется при старте)
+src/
+  config.ts                — конфигурация из переменных окружения
+  app.ts                   — сборка Express-приложения
+  server.ts                — точка входа
+  db/                      — пул подключений, инициализация схемы
+  lib/                     — ошибки, валидация, хеширование паролей (scrypt)
+  middleware/              — JWT-аутентификация, обработчик ошибок
+  modules/
+    auth/                  — регистрация, вход, профиль
+    products/              — каталог (чтение всем, изменение — админу)
+    cart/                  — корзина покупателя
+    orders/                — заказы: оформление, оплата, доставка, отмена, списки
+    payments/              — заглушки платёжных шлюзов (карта, PayPal) и возвраты
+    notifications/         — уведомления покупателю (отправка — заглушка)
+  scripts/createAdmin.ts   — создание первого администратора
+```
+
+## Запуск
+
+```bash
+npm install
+cp .env.example .env      # при необходимости поправьте PG* и JWT_SECRET
+npm run dev               # разработка (tsx watch)
+# или
+npm run build && npm start
+```
+
+Схема БД применяется автоматически при старте (`INIT_DB=true` в `.env`).
+Первого администратора создаёт seed-скрипт (публичная регистрация всегда
+даёт роль `customer`):
+
+```bash
+npm run seed -- admin@example.com admin12345 "Администратор"
+```
+
+## Модель данных и правила
+
+- **Роли:** `customer` (покупатель) и `admin`. Покупатель видит только свои
+  заказы, администратор — все (плюс фильтры `?status=` и `?userId=`).
+- **Статусы заказа:** `pending_payment` → `paid` → `delivered`; отмена
+  возможна из `pending_payment` и `paid` → `cancelled`. Доставленный заказ
+  нельзя отменить, повторная оплата отклоняется. Доставку отмечает
+  администратор (`POST /api/orders/:id/deliver`).
+- **Отмена и возвраты:**
+  - неоплаченный (`pending_payment`) — просто отменяется, остатки возвращаются
+    на склад, покупателю приходит уведомление;
+  - оплаченный (`paid`) — отменяется с **возвратом денег** через того же
+    провайдера, которым был оплачен заказ (карта → карточный шлюз, PayPal →
+    PayPal refund); факт возврата пишется в таблицу `refunds`, остатки
+    возвращаются на склад, покупателю приходит уведомление. Если шлюз
+    отклонил возврат (`502`), транзакция откатывается целиком — заказ
+    остаётся оплаченным;
+  - доставленный (`delivered`) — отмена запрещена (`409`).
+- **Уведомления (отправка — заглушка):** «отправка» — вывод в консоль, история
+  сохраняется в таблице `notifications`; покупатель может посмотреть свои
+  уведомления через `GET /api/notifications`.
+- **Остатки:** при оформлении заказа остатки списываются атомарно
+  (`SELECT ... FOR UPDATE` в транзакции), при отмене — возвращаются на склад.
+- **Платёж (заглушка), способ выбирает покупатель:**
+  - **Карта** (`POST /api/orders/:id/pay`) — одношаговый шлюз: успех для любой
+    валидной карты, кроме номера, оканчивающегося на `0000` (имитация
+    «недостаточно средств»). Хранятся только последние 4 цифры.
+  - **PayPal** (`POST /api/orders/:id/paypal`) — redirect-флоу из трёх шагов,
+    как у реального PayPal API:
+    1. `create` — сервис возвращает `paymentId` и `approvalUrl`;
+    2. покупатель открывает `approvalUrl` («страница PayPal»,
+       `GET /api/paypal/mock/:token`) и подтверждает (`?decision=approve`)
+       или отклоняет (`?decision=cancel`) платёж;
+    3. `capture` (`POST /api/orders/:id/paypal/capture`) — списание и перевод
+       заказа в `paid`. Capture отклоняется для сумм > 500 000 ₽ (лимит
+       тестового шлюза).
+    Каждая попытка пишется в таблицу `payments` с `method = 'card' | 'paypal'`
+    и статусами `pending → approved → succeeded | cancelled`. Новая сессия
+    PayPal замещает предыдущую незавершённую; оплата другим способом или
+    отмена заказа автоматически закрывает висячие сессии.
+- **Корзина:** уникальна на пользователя, позиции с указанием количества;
+  при добавлении проверяется остаток с учётом уже лежащего в корзине.
+
+## API
+
+Авторизация: `Authorization: Bearer <token>` (кроме `/health`, каталога и
+`auth/register` / `auth/login`).
+
+| Метод | Путь | Описание |
+|---|---|---|
+| POST | `/api/auth/register` | Регистрация покупателя → `{user, token}` |
+| POST | `/api/auth/login` | Вход → `{user, token}` |
+| GET | `/api/auth/me` | Текущий профиль |
+| GET | `/api/products?search=&limit=&offset=` | Каталог (публичный) |
+| GET | `/api/products/:id` | Товар (публичный) |
+| POST | `/api/products` | Создать товар (админ) |
+| PATCH | `/api/products/:id` | Обновить товар/остаток (админ) |
+| GET | `/api/cart` | Корзина |
+| POST | `/api/cart/items` | Добавить `{productId, quantity}` |
+| PATCH | `/api/cart/items/:productId` | Изменить количество `{quantity}` |
+| DELETE | `/api/cart/items/:productId` | Убрать позицию |
+| DELETE | `/api/cart` | Очистить корзину |
+| POST | `/api/orders` | Оформить заказ из корзины |
+| GET | `/api/orders?status=&limit=&offset=` | Список заказов (админ: `?userId=`) |
+| GET | `/api/orders/:id` | Заказ со позициями |
+| POST | `/api/orders/:id/pay` | Оплатить картой `{number, holder, expiry, cvc}` |
+| POST | `/api/orders/:id/paypal` | PayPal, шаг 1: создать платёж → `{payment, approvalUrl}` |
+| GET | `/api/paypal/mock/:token` | «Страница PayPal»: HTML без `decision`, JSON при `?decision=approve\|cancel` |
+| POST | `/api/orders/:id/paypal/capture` | PayPal, шаг 3: завершить подтверждённый платёж |
+| POST | `/api/orders/:id/cancel` | Отменить заказ (неоплаченный / оплаченный с refund; доставленный нельзя) |
+| POST | `/api/orders/:id/deliver` | Отметить доставку (админ): `paid` → `delivered` |
+| GET | `/api/notifications?limit=&offset=` | Свои уведомления |
+
+## Пример сценария (curl)
+
+```bash
+# 1. Регистрация покупателя
+curl -s -X POST localhost:3000/api/auth/register \
+  -H 'Content-Type: application/json' \
+  -d '{"email":"buyer@example.com","password":"password123","name":"Иван"}'
+# => {"user":{...},"token":"..."}
+
+TOKEN=...  # токен из ответа
+
+# 2. Товары (создаёт админ)
+curl -s -X POST localhost:3000/api/products \
+  -H "Authorization: Bearer $ADMIN_TOKEN" -H 'Content-Type: application/json' \
+  -d '{"name":"Кофемолка","description":"100 Вт","priceKopecks":299900,"stock":10}'
+
+# 3. Корзина
+curl -s -X POST localhost:3000/api/cart/items \
+  -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -d '{"productId":1,"quantity":2}'
+
+# 4. Оформление заказа (остатки списываются, корзина очищается)
+curl -s -X POST localhost:3000/api/orders -H "Authorization: Bearer $TOKEN"
+
+# 5a. Оплата картой (карта на ...0000 будет отклонена шлюзом-заглушкой)
+curl -s -X POST localhost:3000/api/orders/1/pay \
+  -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -d '{"number":"4111111111111111","holder":"IVAN IVANOV","expiry":"12/29","cvc":"123"}'
+
+# 5b. Оплата через PayPal (redirect-флоу из трёх шагов)
+# Шаг 1: создать платёж
+curl -s -X POST localhost:3000/api/orders/1/paypal \
+  -H "Authorization: Bearer $TOKEN"
+# => {"payment":{...,"status":"pending"},"approvalUrl":"/api/paypal/mock/<token>"}
+
+# Шаг 2: покупатель открывает approvalUrl и подтверждает (в браузере или curl)
+curl -s "localhost:3000/api/paypal/mock/<token>?decision=approve"
+
+# Шаг 3: capture — списание и перевод заказа в paid
+curl -s -X POST localhost:3000/api/orders/1/paypal/capture \
+  -H "Authorization: Bearer $TOKEN"
+
+# 6. Отмена неоплаченного заказа (остатки вернутся на склад, придёт уведомление)
+curl -s -X POST localhost:3000/api/orders/2/cancel -H "Authorization: Bearer $TOKEN"
+
+# 7. Доставка оплаченного заказа (только админ) -> статус delivered
+curl -s -X POST localhost:3000/api/orders/1/deliver -H "Authorization: Bearer $ADMIN_TOKEN"
+
+# 8. Отмена ОПЛАЧЕННОГО заказа: refund через провайдера исходного платежа,
+#    остатки на склад, уведомление покупателю
+curl -s -X POST localhost:3000/api/orders/1/cancel -H "Authorization: Bearer $TOKEN"
+# => {"status":"cancelled","refunds":[{"method":"card","amountKopecks":599800,...}],...}
+# (попытка отменить доставленный заказ вернёт 409)
+
+# 9. Уведомления покупателя
+curl -s localhost:3000/api/notifications -H "Authorization: Bearer $TOKEN"
+
+# 10. Свои заказы / все заказы (админ)
+curl -s "localhost:3000/api/orders" -H "Authorization: Bearer $TOKEN"
+curl -s "localhost:3000/api/orders?status=pending_payment" -H "Authorization: Bearer $ADMIN_TOKEN"
+```
+
+## Обработка ошибок
+
+Ошибки возвращаются в формате `{"error": "сообщение", "details": {...}}`:
+`400` — некорректные данные, `401` — нет/просрочен токен, `403` — нет прав,
+`404` — не найдено, `409` — конфликт (пустая корзина, нехватка остатка,
+повторная оплата, отмена доставленного, доставка неоплаченного), `402` —
+платёж отклонён шлюзом, `502` — шлюз отклонил возврат средств (транзакция
+отката, заказ остаётся оплаченным), `500` — внутренняя ошибка.

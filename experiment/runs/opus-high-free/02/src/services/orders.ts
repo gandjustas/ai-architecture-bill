@@ -1,0 +1,274 @@
+import { AuthUser } from '../auth';
+import { pool, Queryable, withTransaction } from '../db';
+import { AppError, conflict, notFound } from '../errors';
+
+export type OrderStatus =
+  | 'awaiting_payment'
+  | 'payment_processing'
+  | 'paid'
+  | 'refund_processing'
+  | 'delivered'
+  | 'cancelled';
+
+export const ORDER_STATUSES = [
+  'awaiting_payment',
+  'payment_processing',
+  'paid',
+  'refund_processing',
+  'delivered',
+  'cancelled',
+] as const satisfies readonly OrderStatus[];
+
+export interface OrderItem {
+  productId: number;
+  name: string;
+  unitPriceKopecks: number;
+  quantity: number;
+  lineTotalKopecks: number;
+}
+
+export type PaymentMethod = 'card' | 'paypal';
+
+export interface PaymentAttempt {
+  id: number;
+  method: PaymentMethod;
+  status: 'pending' | 'succeeded' | 'declined' | 'error' | 'cancelled';
+  amountKopecks: number;
+  cardLast4: string | null;
+  /** PayPal only, while the payment waits for the buyer's approval. */
+  approveUrl: string | null;
+  failureReason: string | null;
+  createdAt: string;
+}
+
+export interface Refund {
+  id: number;
+  paymentId: number;
+  status: 'pending' | 'succeeded' | 'failed';
+  amountKopecks: number;
+  failureReason: string | null;
+  createdAt: string;
+}
+
+export interface Order {
+  id: number;
+  userId: number;
+  userEmail: string;
+  status: OrderStatus;
+  totalKopecks: number;
+  createdAt: Date;
+  updatedAt: Date;
+  paidAt: Date | null;
+  deliveredAt: Date | null;
+  cancelledAt: Date | null;
+  items: OrderItem[];
+  payments: PaymentAttempt[];
+  refunds: Refund[];
+}
+
+const ORDER_SELECT = `
+  SELECT o.id,
+         o.user_id       AS "userId",
+         u.email         AS "userEmail",
+         o.status,
+         o.total_kopecks AS "totalKopecks",
+         o.created_at    AS "createdAt",
+         o.updated_at    AS "updatedAt",
+         o.paid_at       AS "paidAt",
+         o.delivered_at  AS "deliveredAt",
+         o.cancelled_at  AS "cancelledAt",
+         COALESCE((
+           SELECT json_agg(json_build_object(
+                    'productId',        oi.product_id,
+                    'name',             oi.product_name,
+                    'unitPriceKopecks', oi.unit_price_kopecks,
+                    'quantity',         oi.quantity,
+                    'lineTotalKopecks', oi.unit_price_kopecks * oi.quantity
+                  ) ORDER BY oi.product_id)
+             FROM order_items oi
+            WHERE oi.order_id = o.id
+         ), '[]'::json) AS items,
+         COALESCE((
+           SELECT json_agg(json_build_object(
+                    'id',            p.id,
+                    'method',        p.method,
+                    'status',        p.status,
+                    'amountKopecks', p.amount_kopecks,
+                    'cardLast4',     p.card_last4,
+                    'approveUrl',    CASE WHEN p.status = 'pending' THEN p.approve_url END,
+                    'failureReason', p.failure_reason,
+                    'createdAt',     p.created_at
+                  ) ORDER BY p.id)
+             FROM payments p
+            WHERE p.order_id = o.id
+         ), '[]'::json) AS payments,
+         COALESCE((
+           SELECT json_agg(json_build_object(
+                    'id',            r.id,
+                    'paymentId',     r.payment_id,
+                    'status',        r.status,
+                    'amountKopecks', r.amount_kopecks,
+                    'failureReason', r.failure_reason,
+                    'createdAt',     r.created_at
+                  ) ORDER BY r.id)
+             FROM refunds r
+            WHERE r.order_id = o.id
+         ), '[]'::json) AS refunds
+    FROM orders o
+    JOIN users u ON u.id = o.user_id`;
+
+/** Customers only see their own orders; for anyone else the order "does not exist". */
+export function canAccess(order: { userId: number }, actor: AuthUser): boolean {
+  return actor.role === 'admin' || order.userId === actor.id;
+}
+
+export async function fetchOrder(db: Queryable, orderId: number): Promise<Order | undefined> {
+  const { rows } = await db.query<Order>(`${ORDER_SELECT} WHERE o.id = $1`, [orderId]);
+  return rows[0];
+}
+
+export async function getOrder(orderId: number, actor: AuthUser): Promise<Order> {
+  const order = await fetchOrder(pool, orderId);
+  if (!order || !canAccess(order, actor)) throw notFound('Order not found');
+  return order;
+}
+
+export interface ListOrdersFilter {
+  status?: OrderStatus;
+  userId?: number;
+  limit: number;
+  offset: number;
+}
+
+export async function listOrders(actor: AuthUser, filter: ListOrdersFilter): Promise<Order[]> {
+  // A customer is always restricted to their own orders, whatever filter they pass.
+  const userId = actor.role === 'admin' ? filter.userId ?? null : actor.id;
+  const { rows } = await pool.query<Order>(
+    `${ORDER_SELECT}
+      WHERE ($1::bigint IS NULL OR o.user_id = $1)
+        AND ($2::text IS NULL OR o.status = $2)
+      ORDER BY o.id DESC
+      LIMIT $3 OFFSET $4`,
+    [userId, filter.status ?? null, filter.limit, filter.offset],
+  );
+  return rows;
+}
+
+interface CartLine {
+  product_id: number;
+  quantity: number;
+  name: string;
+  price_kopecks: number;
+  stock: number;
+  is_active: boolean;
+}
+
+/**
+ * Turns the user's cart into an order and reserves stock, atomically.
+ * Product rows are locked in id order (same order everywhere) to avoid deadlocks
+ * and to make concurrent checkouts of the last items serialize correctly.
+ */
+export async function checkout(user: AuthUser): Promise<Order> {
+  return withTransaction(async (client) => {
+    const { rows: lines } = await client.query<CartLine>(
+      `SELECT ci.product_id, ci.quantity, p.name, p.price_kopecks, p.stock, p.is_active
+         FROM cart_items ci
+         JOIN products p ON p.id = ci.product_id
+        WHERE ci.user_id = $1
+        ORDER BY p.id
+          FOR UPDATE`,
+      [user.id],
+    );
+
+    if (lines.length === 0) {
+      throw conflict('cart_empty', 'Cart is empty');
+    }
+
+    const problems = lines
+      .filter((l) => !l.is_active || l.stock < l.quantity)
+      .map((l) => ({
+        productId: l.product_id,
+        name: l.name,
+        requested: l.quantity,
+        available: l.is_active ? l.stock : 0,
+      }));
+    if (problems.length > 0) {
+      throw conflict('insufficient_stock', 'Some items are not available in the requested quantity', problems);
+    }
+
+    const total = lines.reduce((sum, l) => sum + l.price_kopecks * l.quantity, 0);
+    if (!Number.isSafeInteger(total)) {
+      throw new AppError(422, 'order_too_large', 'Order total is too large');
+    }
+
+    const { rows: orderRows } = await client.query<{ id: number }>(
+      `INSERT INTO orders (user_id, status, total_kopecks)
+       VALUES ($1, 'awaiting_payment', $2)
+       RETURNING id`,
+      [user.id, total],
+    );
+    const orderId = orderRows[0].id;
+
+    const productIds = lines.map((l) => l.product_id);
+    const quantities = lines.map((l) => l.quantity);
+
+    await client.query(
+      `INSERT INTO order_items (order_id, product_id, product_name, unit_price_kopecks, quantity)
+       SELECT $1, t.product_id, t.name, t.price, t.quantity
+         FROM unnest($2::bigint[], $3::text[], $4::bigint[], $5::int[])
+              AS t(product_id, name, price, quantity)`,
+      [orderId, productIds, lines.map((l) => l.name), lines.map((l) => l.price_kopecks), quantities],
+    );
+
+    await client.query(
+      `UPDATE products p
+          SET stock = p.stock - v.quantity,
+              updated_at = now()
+         FROM unnest($1::bigint[], $2::int[]) AS v(product_id, quantity)
+        WHERE p.id = v.product_id`,
+      [productIds, quantities],
+    );
+
+    await client.query('DELETE FROM cart_items WHERE user_id = $1', [user.id]);
+
+    return (await fetchOrder(client, orderId))!;
+  });
+}
+
+export function statusConflict(status: OrderStatus): AppError {
+  switch (status) {
+    case 'paid':
+      return conflict('order_already_paid', 'Order is already paid');
+    case 'cancelled':
+      return conflict('order_cancelled', 'Order is cancelled');
+    case 'payment_processing':
+      return conflict('payment_in_progress', 'A payment for this order is in progress');
+    case 'refund_processing':
+      return conflict('refund_in_progress', 'The order is being cancelled and refunded');
+    case 'delivered':
+      return conflict('order_delivered', 'Order has already been delivered');
+    default:
+      return conflict('invalid_order_state', `Order is in state ${status}`);
+  }
+}
+
+/** Admin marks a paid order as delivered. After that it can no longer be cancelled. */
+export async function markDelivered(orderId: number): Promise<Order> {
+  return withTransaction(async (client) => {
+    const { rowCount } = await client.query(
+      `UPDATE orders
+          SET status = 'delivered', delivered_at = now(), updated_at = now()
+        WHERE id = $1 AND status = 'paid'`,
+      [orderId],
+    );
+    if (!rowCount) {
+      const { rows } = await client.query<{ status: OrderStatus }>('SELECT status FROM orders WHERE id = $1', [orderId]);
+      if (!rows[0]) throw notFound('Order not found');
+      if (rows[0].status === 'awaiting_payment') {
+        throw conflict('order_not_paid', 'Only paid orders can be delivered');
+      }
+      throw statusConflict(rows[0].status);
+    }
+    return (await fetchOrder(client, orderId))!;
+  });
+}

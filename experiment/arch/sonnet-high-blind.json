@@ -1,0 +1,575 @@
+{
+ "group": "sonnet-high-blind",
+ "runs": {
+  "simple": {
+   "00": {
+    "scores": [
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     1
+    ],
+    "files": 1,
+    "loc": 317,
+    "touched_arch": true,
+    "change": "Весь сервис в одном src/index.ts: глобальный pool, SQL и правила прямо в обработчиках Express, заглушка chargeCard в том же файле, один HttpError."
+   },
+   "01": {
+    "scores": [
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     1
+    ],
+    "files": 1,
+    "loc": 337,
+    "touched_arch": false,
+    "change": "Добавлена функция payWithPayPal рядом с chargeCard, выбор провайдера тернарником по method прямо в обработчике /orders/:id/pay."
+   },
+   "02": {
+    "scores": [
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     1
+    ],
+    "files": 1,
+    "loc": 383,
+    "touched_arch": false,
+    "change": "В тот же файл добавлены refundCard/refundPayPal и notifyBuyer, правило отмены оплаченного заказа и выбор провайдера возврата написаны в обработчике /cancel."
+   },
+   "03": {
+    "scores": [
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     1
+    ],
+    "files": 1,
+    "loc": 424,
+    "touched_arch": false,
+    "change": "Валюта протащена по всем SQL-запросам и сигнатурам заглушек, проверка единой валюты корзины и заказа вписана в обработчики."
+   },
+   "04": {
+    "scores": [
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     1
+    ],
+    "files": 1,
+    "loc": 462,
+    "touched_arch": false,
+    "change": "Роли через массив ROLES и auth(...roles), правила доступа (seesAllOrders, запрет возврата поддержке) прямо в обработчиках, новые маршруты /payments и /users/:id/role."
+   },
+   "05": {
+    "scores": [
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     1
+    ],
+    "files": 1,
+    "loc": 468,
+    "touched_arch": false,
+    "change": "Минимальная сумма оплаты: словарь MIN_PAYMENT и одна проверка внутри обработчика оплаты."
+   },
+   "06": {
+    "scores": [
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     1
+    ],
+    "files": 1,
+    "loc": 490,
+    "touched_arch": false,
+    "change": "Новый маршрут start-assembly и проверка assembly_started в обработчике отмены, причина отмены передаётся в заглушки возврата."
+   },
+   "07": {
+    "scores": [
+     0,
+     0,
+     1,
+     0,
+     1,
+     0,
+     0,
+     1
+    ],
+    "files": 1,
+    "loc": 513,
+    "touched_arch": true,
+    "change": "Расчёт скидки впервые вынесен в чистую функцию calcDiscount и parsePromoCode, но вызывается из обработчика вперемешку с SQL."
+   },
+   "08": {
+    "scores": [
+     0,
+     0,
+     1,
+     0,
+     1,
+     0,
+     0,
+     1
+    ],
+    "files": 1,
+    "loc": 535,
+    "touched_arch": false,
+    "change": "Частичная оплата: новая таблица payments, расчёт остатка и запрет переплаты прямо в обработчике /pay, цикл возвратов по платежам в /cancel."
+   },
+   "09": {
+    "scores": [
+     0,
+     0,
+     1,
+     0,
+     1,
+     0,
+     0,
+     1
+    ],
+    "files": 1,
+    "loc": 573,
+    "touched_arch": false,
+    "change": "Региональный доступ: хелперы sameRegion/isStaffOfRegion/canSeeOrder, условия по региону дописаны в SQL каждого обработчика."
+   },
+   "10": {
+    "scores": [
+     0,
+     0,
+     1,
+     0,
+     1,
+     0,
+     0,
+     1
+    ],
+    "files": 1,
+    "loc": 685,
+    "touched_arch": true,
+    "change": "Частичный возврат: выделены хелперы paymentSums и refundOrderPayments (SQL плюс выбор провайдера тернарником), новый большой обработчик /orders/:id/refund, файл вырос до 685 строк."
+   }
+  },
+  "free": {
+   "00": {
+    "scores": [
+     2,
+     1,
+     1,
+     1,
+     2,
+     2,
+     1,
+     2
+    ],
+    "files": 15,
+    "loc": 1118,
+    "touched_arch": true,
+    "change": "Модули по техническому признаку: routes/*, services/orders.ts (логика заказа с SQL), services/paymentGateway.ts (заглушка карты), errors.ts с HttpError и zod-схемы; корзина и каталог держат SQL прямо в роутерах."
+   },
+   "01": {
+    "scores": [
+     2,
+     1,
+     1,
+     1,
+     2,
+     2,
+     1,
+     2
+    ],
+    "files": 17,
+    "loc": 1487,
+    "touched_arch": true,
+    "change": "Добавлен отдельный модуль services/paypalGateway.ts со своим API и routes/paypalStub.ts, в services/orders.ts появились payOrderByCard, startPayPalPayment и capturePayPalPayment без общего интерфейса провайдера."
+   },
+   "02": {
+    "scores": [
+     2,
+     1,
+     1,
+     1,
+     2,
+     2,
+     1,
+     2
+    ],
+    "files": 19,
+    "loc": 1933,
+    "touched_arch": true,
+    "change": "Новый модуль services/notifications.ts (очередь уведомлений в БД), в services/orders.ts трёхфазная отмена с возвратом и refundWithProvider с if по способу оплаты; файл вырос до 689 строк."
+   },
+   "03": {
+    "scores": [
+     2,
+     1,
+     1,
+     1,
+     2,
+     2,
+     1,
+     2
+    ],
+    "files": 20,
+    "loc": 2077,
+    "touched_arch": true,
+    "change": "Появился currency.ts с типом Currency и formatMoney, проверка единой валюты корзины дописана в routes/cart.ts, валюта протащена через сервис и оба шлюза."
+   },
+   "04": {
+    "scores": [
+     2,
+     1,
+     1,
+     1,
+     2,
+     2,
+     1,
+     2
+    ],
+    "files": 24,
+    "loc": 2393,
+    "touched_arch": true,
+    "change": "Добавлены permissions.ts (таблица прав по ролям и функция can), services/payments.ts и routes/users.ts с SQL в обработчиках; проверки прав внутри services/orders.ts переведены на can."
+   },
+   "05": {
+    "scores": [
+     2,
+     1,
+     1,
+     1,
+     2,
+     2,
+     1,
+     2
+    ],
+    "files": 24,
+    "loc": 2415,
+    "touched_arch": false,
+    "change": "Константа MIN_PAYMENT_MINOR в currency.ts и проверка внутри lockPayableOrder в services/orders.ts."
+   },
+   "06": {
+    "scores": [
+     2,
+     1,
+     1,
+     1,
+     2,
+     2,
+     1,
+     2
+    ],
+    "files": 24,
+    "loc": 2520,
+    "touched_arch": false,
+    "change": "Новая функция startAssembly и проверка сборки в cancelOrder, всё внутри services/orders.ts (855 строк)."
+   },
+   "07": {
+    "scores": [
+     2,
+     2,
+     1,
+     1,
+     2,
+     2,
+     1,
+     2
+    ],
+    "files": 25,
+    "loc": 2653,
+    "touched_arch": true,
+    "change": "Вынесен чистый модуль pricing.ts (calculatePricing, normalizePromoCode) с правилами скидки, первый модуль правил без SQL, но он бросает HttpError."
+   },
+   "08": {
+    "scores": [
+     2,
+     2,
+     1,
+     1,
+     2,
+     2,
+     1,
+     2
+    ],
+    "files": 25,
+    "loc": 2850,
+    "touched_arch": true,
+    "change": "Частичная оплата переписана внутри services/orders.ts (+184 строки, 1068 строк): расчёт остатка, markPaidIfCovered и возврат по нескольким платежам смешаны с SQL."
+   },
+   "09": {
+    "scores": [
+     2,
+     2,
+     1,
+     1,
+     2,
+     2,
+     1,
+     2
+    ],
+    "files": 26,
+    "loc": 3009,
+    "touched_arch": true,
+    "change": "Добавлен regions.ts (нормализация региона, inUserRegion), регион протянут через auth.ts, permissions.ts, routes/users.ts и все функции services/orders.ts."
+   },
+   "10": {
+    "scores": [
+     2,
+     2,
+     1,
+     1,
+     2,
+     2,
+     1,
+     2
+    ],
+    "files": 26,
+    "loc": 3558,
+    "touched_arch": true,
+    "change": "Частичный возврат реализован внутри services/orders.ts (refundItems, retryReturn, loadRefundPlans, callProviders), файл стал god-модулем на 1545 строк с 44 SQL-запросами."
+   }
+  },
+  "hex": {
+   "00": {
+    "scores": [
+     4,
+     4,
+     4,
+     4,
+     4,
+     4,
+     4,
+     3
+    ],
+    "files": 47,
+    "loc": 2547,
+    "touched_arch": true,
+    "change": "Ограниченные контексты catalog/orders/payments/users со слоями domain/application/infrastructure, богатые сущности Order/Payment/Cart, порты репозиториев и CardPaymentGateway, класс на каждый use case, composition root в main.ts."
+   },
+   "01": {
+    "scores": [
+     4,
+     4,
+     4,
+     4,
+     4,
+     4,
+     4,
+     3
+    ],
+    "files": 51,
+    "loc": 2748,
+    "touched_arch": true,
+    "change": "Порт CardPaymentGateway заменён общим портом PaymentProcessor с реестром по method в PayOrder, PayPal добавлен адаптером PayPalProcessor, способ оплаты стал доменным PaymentInstrument."
+   },
+   "02": {
+    "scores": [
+     4,
+     4,
+     4,
+     4,
+     4,
+     4,
+     4,
+     3
+    ],
+    "files": 61,
+    "loc": 3449,
+    "touched_arch": true,
+    "change": "Появился контекст notifications, сущность Refund и use case RefundOrderPayment, отмена оплаченного заказа идёт через состояние REFUND_IN_PROGRESS и события между контекстами."
+   },
+   "03": {
+    "scores": [
+     4,
+     4,
+     4,
+     4,
+     4,
+     4,
+     4,
+     3
+    ],
+    "files": 62,
+    "loc": 3617,
+    "touched_arch": true,
+    "change": "В shared/kernel добавлен money.ts с Currency, правило единой валюты стало инвариантом Order.place и проверкой в cartUseCases."
+   },
+   "04": {
+    "scores": [
+     4,
+     4,
+     4,
+     4,
+     4,
+     4,
+     4,
+     3
+    ],
+    "files": 62,
+    "loc": 3737,
+    "touched_arch": true,
+    "change": "Права ролей вынесены в shared/kernel/principal.ts (таблица ROLE_PERMISSIONS, can/assertCan), use cases переведены на проверку прав, добавлен ListPayments."
+   },
+   "05": {
+    "scores": [
+     4,
+     4,
+     4,
+     4,
+     4,
+     4,
+     4,
+     3
+    ],
+    "files": 63,
+    "loc": 3777,
+    "touched_arch": false,
+    "change": "Правило минимальной суммы стало доменным: paymentRules.ts и проверка в Order.startPayment с собственной ошибкой OrderBelowMinimumAmountError."
+   },
+   "06": {
+    "scores": [
+     4,
+     4,
+     4,
+     4,
+     4,
+     4,
+     4,
+     3
+    ],
+    "files": 63,
+    "loc": 3925,
+    "touched_arch": false,
+    "change": "Сборка заказа добавлена как переход состояния в Order и новый use case, причина отмены протянута через событие в Refund и адаптеры провайдеров."
+   },
+   "07": {
+    "scores": [
+     4,
+     4,
+     4,
+     4,
+     4,
+     4,
+     4,
+     3
+    ],
+    "files": 64,
+    "loc": 4096,
+    "touched_arch": false,
+    "change": "Скидка реализована доменным модулем orders/domain/pricing.ts, расчёт вызывается из Order.place, use case только передаёт промокод."
+   },
+   "08": {
+    "scores": [
+     4,
+     4,
+     4,
+     4,
+     4,
+     4,
+     4,
+     3
+    ],
+    "files": 64,
+    "loc": 4296,
+    "touched_arch": false,
+    "change": "Частичная оплата стала учётом paid/pending внутри агрегата Order (startPayment(amount)), контракт beginPayment между контекстами получил сумму, RefundOrderPayment возвращает все платежи."
+   },
+   "09": {
+    "scores": [
+     4,
+     4,
+     4,
+     4,
+     4,
+     4,
+     4,
+     3
+    ],
+    "files": 66,
+    "loc": 4568,
+    "touched_arch": true,
+    "change": "Регион стал понятием shared/kernel (region.ts, canInRegion), DeliveryAddress объектом-значением, проверки региона добавлены в use cases orders и payments."
+   },
+   "10": {
+    "scores": [
+     4,
+     4,
+     4,
+     4,
+     4,
+     4,
+     4,
+     3
+    ],
+    "files": 66,
+    "loc": 5210,
+    "touched_arch": true,
+    "change": "Частичный возврат реализован методами агрегата Order (requestItemRefund, completeItemRefund) и новым use case RefundOrderItems с событием; Order.ts вырос до 680 строк, RefundOrderPayment распределяет сумму по платежам."
+   }
+  }
+ },
+ "steps": {
+  "00": {
+   "key_differences": "simple это один файл index.ts на 317 строк, где SQL, правила и HTTP перемешаны в обработчиках; free разнесён по 15 техническим модулям с сервисом services/orders.ts, zod-валидацией и кодами ошибок, но корзина и каталог держат SQL в роутерах; hex сразу построен как модульный монолит с портами, сущностями и use case-классами (47 файлов). Разрыв по средней оценке 0.25 / 1.5 / 3.9."
+  },
+  "01": {
+   "key_differences": "Второй провайдер: в simple добавлена функция payWithPayPal и тернарник в обработчике (1 файл); в free появился отдельный модуль paypalGateway.ts и три новые функции оплаты в services/orders.ts без общего интерфейса (6 файлов); в hex общий порт PaymentProcessor с реестром, PayPal подключён адаптером без изменения логики use case (12 файлов, в основном новые адаптер и доменный PaymentInstrument)."
+  },
+  "02": {
+   "key_differences": "Отмена с возвратом: simple дописал ветку в обработчик /cancel и тернарник по способу оплаты; free построил трёхфазную идемпотентную отмену и refundWithProvider с if по method внутри services/orders.ts плюс модуль уведомлений (7 файлов); hex ввёл сущность Refund, состояние REFUND_IN_PROGRESS, события между контекстами и новый контекст notifications (26 файлов). В hex изменение самое широкое по числу файлов, но каждое место узкое."
+  },
+  "03": {
+   "key_differences": "Мультивалютность во всех трёх вариантах протаскивается по всем слоям: в simple это правки почти всех SQL-запросов в index.ts, в free правки 7 файлов включая новый currency.ts и проверку в routes/cart.ts, в hex 27 файлов, а правило единой валюты стало инвариантом Order.place. Структурно варианты не сблизились."
+  },
+  "04": {
+   "key_differences": "Роли: simple расширил middleware auth и рассыпал проверки ролей по обработчикам; free и hex независимо пришли к одинаковой идее таблицы прав по ролям с функцией can (permissions.ts и shared/kernel/principal.ts), но в free рядом появились routes/users.ts с SQL в обработчиках. Тронуто 1 / 11 / 10 файлов."
+  },
+  "05": {
+   "key_differences": "Минимальная сумма оплаты локальна во всех вариантах: в simple словарь и проверка в обработчике, в free константа в currency.ts и проверка в сервисе (2 файла), в hex доменный paymentRules.ts и проверка в Order.startPayment (3 файла). Разница в том, где живёт правило: обработчик, сервис с SQL или сущность."
+  },
+  "06": {
+   "key_differences": "Изменение правила отмены: в simple новый маршрут и проверка флага в обработчике, в free новая функция startAssembly и ветка в cancelOrder внутри растущего services/orders.ts (5 файлов), в hex новый переход состояния в Order и проброс причины через события и адаптеры (17 файлов)."
+  },
+  "07": {
+   "key_differences": "Скидка впервые дала структуру простым вариантам: simple вынес calcDiscount в отдельную функцию, free создал чистый модуль pricing.ts; hex положил расчёт в orders/domain/pricing.ts и вызывает его из Order.place. Здесь free сделал шаг в сторону hex, но pricing.ts всё ещё бросает HttpError."
+  },
+  "08": {
+   "key_differences": "Частичная оплата: simple добавил таблицу payments и расчёт остатка прямо в обработчике; free переписал оплату внутри services/orders.ts (2 файла, файл перевалил за 1000 строк); hex перенёс учёт оплаченного в агрегат Order и поменял контракт beginPayment между контекстами (12 файлов). Различие расширяется: в free растёт один модуль, в hex растёт модель."
+  },
+  "09": {
+   "key_differences": "Региональный доступ сквозной для всех: simple дописал условие по региону в SQL каждого обработчика, free протянул регион через 11 файлов и добавил regions.ts, hex добавил region.ts и canInRegion в shared/kernel и объект-значение DeliveryAddress (22 файла). Во всех вариантах правило доступа оказалось размазано по местам вызова, в hex по use case-классам."
+  },
+  "10": {
+   "key_differences": "Частичный возврат самый тяжёлый шаг: simple вырос на 112 строк и впервые выделил хелперы refundOrderPayments и paymentSums; free добавил около 440 строк в services/orders.ts, который стал god-модулем на 1545 строк; hex реализовал возврат методами агрегата Order (680 строк) и новым use case RefundOrderItems с событием. Границы hex сохранились, но агрегат Order заметно распух."
+  }
+ },
+ "summary": "Разрыв между вариантами задан на шаге 00 и за десять шагов почти не менялся: simple держится около 0.3, free около 1.5-1.6, hex около 3.9 из 4. simple остался одним файлом index.ts (317 -> 685 строк), каждое требование дописывалось в обработчики, и лишь на шагах 07 и 10 появились первые вынесенные функции calcDiscount и refundOrderPayments. free с самого начала был ближе к simple, чем к hex: технические модули, сервисные функции с SQL внутри, выбор провайдера через if по method, и ни одной абстракции провайдера или репозитория так и не появилось. Его структура росла в основном за счёт новых плоских модулей правил (permissions.ts, currency.ts, pricing.ts, regions.ts), а основная тяжесть копилась в services/orders.ts, который вырос с 300 до 1545 строк и стал god-модулем. hex не деградировал по осям рубрики: домен не импортирует Express и pg, новые провайдеры и правила ложатся в порты, сущности и use case-классы, но цена этого в числе затронутых файлов (до 26-27 на шаг) и в разбухании агрегата Order до 680 строк. Сближения не произошло: варианты расходились по объёму кода (685 / 3558 / 5210 строк), а по архитектурным оценкам оставались на своих уровнях, только free немного подтянул доменную модель за счёт pricing.ts."
+}

@@ -1,0 +1,35 @@
+import type { Request, Response } from 'express';
+import type { PlaceOrder } from '../../contexts/orders/application/placeOrder.js';
+import type { CancelOrder } from '../../contexts/orders/application/cancelOrder.js';
+import type { GetOrder, ListOrders } from '../../contexts/orders/application/listOrders.js';
+
+export interface OrdersControllerDeps {
+  placeOrder: PlaceOrder;
+  listOrders: ListOrders;
+  getOrder: GetOrder;
+  cancelOrder: CancelOrder;
+}
+
+export function createOrdersController(deps: OrdersControllerDeps) {
+  return {
+    async place(req: Request, res: Response): Promise<void> {
+      const order = await deps.placeOrder.execute(req.user!.id);
+      res.status(201).json({ order });
+    },
+
+    async list(req: Request, res: Response): Promise<void> {
+      const orders = await deps.listOrders.execute(req.user!.id, req.user!.role);
+      res.json({ orders });
+    },
+
+    async get(req: Request, res: Response): Promise<void> {
+      const order = await deps.getOrder.execute(String(req.params.id), req.user!.id, req.user!.role);
+      res.json({ order });
+    },
+
+    async cancel(req: Request, res: Response): Promise<void> {
+      const order = await deps.cancelOrder.execute(String(req.params.id), req.user!.id, req.user!.role);
+      res.json({ order });
+    },
+  };
+}

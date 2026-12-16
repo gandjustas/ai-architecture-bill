@@ -1,0 +1,345 @@
+import dotenv from 'dotenv';
+import express from 'express';
+import { pool, initDb } from './db';
+import { hashPassword, checkPassword, signToken, auth, adminOnly, AuthRequest } from './auth';
+import { paypalCreateOrder, paypalCaptureOrder, paypalRefund } from './paypal';
+import { sendEmail } from './notify';
+
+dotenv.config();
+
+const currencies = ['RUB', 'USD', 'EUR'];
+
+const app = express();
+app.use(express.json());
+
+// --- auth ---
+
+app.post('/auth/register', async (req, res) => {
+  try {
+    const { email, password } = req.body;
+    if (!email || !password || typeof email !== 'string' || typeof password !== 'string') {
+      return res.status(400).json({ error: 'email and password required' });
+    }
+    const exists = await pool.query('SELECT id FROM users WHERE email=$1', [email]);
+    if (exists.rowCount) return res.status(409).json({ error: 'email already taken' });
+    const r = await pool.query(
+      'INSERT INTO users(email, password_hash, role) VALUES ($1,$2,$3) RETURNING id, email, role',
+      [email, hashPassword(password), 'buyer']
+    );
+    const user = r.rows[0];
+    res.status(201).json({ token: signToken(user), user });
+  } catch (e) {
+    res.status(500).json({ error: 'server error' });
+  }
+});
+
+app.post('/auth/login', async (req, res) => {
+  try {
+    const { email, password } = req.body;
+    const r = await pool.query('SELECT * FROM users WHERE email=$1', [email]);
+    const user = r.rows[0];
+    if (!user || !checkPassword(password || '', user.password_hash)) {
+      return res.status(401).json({ error: 'invalid credentials' });
+    }
+    res.json({ token: signToken(user), user: { id: user.id, email: user.email, role: user.role } });
+  } catch (e) {
+    res.status(500).json({ error: 'server error' });
+  }
+});
+
+// --- products ---
+
+app.get('/products', async (req, res) => {
+  try {
+    const r = await pool.query('SELECT id, name, price_kopecks, stock, currency FROM products ORDER BY id');
+    res.json(r.rows);
+  } catch (e) {
+    res.status(500).json({ error: 'server error' });
+  }
+});
+
+app.post('/products', auth, adminOnly, async (req, res) => {
+  try {
+    const { name, price_kopecks, stock, currency } = req.body;
+    if (!name || typeof price_kopecks !== 'number' || !Number.isInteger(price_kopecks) || price_kopecks < 0) {
+      return res.status(400).json({ error: 'name and price_kopecks (integer >= 0) required' });
+    }
+    const cur = currency ?? 'RUB';
+    if (!currencies.includes(cur)) {
+      return res.status(400).json({ error: 'currency must be RUB, USD or EUR' });
+    }
+    const r = await pool.query(
+      'INSERT INTO products(name, price_kopecks, stock, currency) VALUES ($1,$2,$3,$4) RETURNING *',
+      [name, price_kopecks, stock ?? 0, cur]
+    );
+    res.status(201).json(r.rows[0]);
+  } catch (e) {
+    res.status(500).json({ error: 'server error' });
+  }
+});
+
+// --- cart ---
+
+app.get('/cart', auth, async (req: AuthRequest, res) => {
+  try {
+    const r = await pool.query(
+      `SELECT ci.id, ci.qty, p.id AS product_id, p.name, p.price_kopecks, p.stock, p.currency
+       FROM cart_items ci JOIN products p ON p.id = ci.product_id
+       WHERE ci.user_id = $1 ORDER BY ci.id`,
+      [req.user!.id]
+    );
+    res.json(r.rows);
+  } catch (e) {
+    res.status(500).json({ error: 'server error' });
+  }
+});
+
+app.post('/cart', auth, async (req: AuthRequest, res) => {
+  try {
+    const { product_id, qty } = req.body;
+    if (!product_id || !Number.isInteger(qty) || qty <= 0) {
+      return res.status(400).json({ error: 'product_id and qty (positive integer) required' });
+    }
+    const exists = await pool.query('SELECT id FROM products WHERE id=$1', [product_id]);
+    if (!exists.rowCount) return res.status(404).json({ error: 'product not found' });
+    const item = await pool.query('SELECT id, qty FROM cart_items WHERE user_id=$1 AND product_id=$2', [req.user!.id, product_id]);
+    if (item.rowCount) {
+      await pool.query('UPDATE cart_items SET qty = qty + $1 WHERE id=$2', [qty, item.rows[0].id]);
+    } else {
+      await pool.query('INSERT INTO cart_items(user_id, product_id, qty) VALUES ($1,$2,$3)', [req.user!.id, product_id, qty]);
+    }
+    res.status(201).json({ ok: true });
+  } catch (e) {
+    res.status(500).json({ error: 'server error' });
+  }
+});
+
+app.delete('/cart/:id', auth, async (req: AuthRequest, res) => {
+  try {
+    await pool.query('DELETE FROM cart_items WHERE id=$1 AND user_id=$2', [req.params.id, req.user!.id]);
+    res.json({ ok: true });
+  } catch (e) {
+    res.status(500).json({ error: 'server error' });
+  }
+});
+
+// --- orders ---
+
+app.post('/orders', auth, async (req: AuthRequest, res) => {
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const items = await client.query(
+      `SELECT ci.qty, p.id AS product_id, p.price_kopecks, p.stock, p.currency
+       FROM cart_items ci JOIN products p ON p.id = ci.product_id
+       WHERE ci.user_id = $1`,
+      [req.user!.id]
+    );
+    if (!items.rowCount) {
+      await client.query('ROLLBACK');
+      return res.status(400).json({ error: 'cart is empty' });
+    }
+    const cartCurrencies = new Set(items.rows.map((it) => it.currency));
+    if (cartCurrencies.size > 1) {
+      await client.query('ROLLBACK');
+      return res.status(400).json({ error: 'cart mixes currencies, one currency per order' });
+    }
+    const currency = items.rows[0].currency;
+    for (const it of items.rows) {
+      if (it.stock < it.qty) {
+        await client.query('ROLLBACK');
+        return res.status(400).json({ error: `not enough stock for product ${it.product_id}` });
+      }
+    }
+    await client.query(
+      `UPDATE products p SET stock = p.stock - ci.qty
+       FROM cart_items ci WHERE p.id = ci.product_id AND ci.user_id = $1`,
+      [req.user!.id]
+    );
+    const total = items.rows.reduce((sum, it) => sum + it.price_kopecks * it.qty, 0);
+    const order = await client.query(
+      'INSERT INTO orders(user_id, status, total_kopecks, currency) VALUES ($1,$2,$3,$4) RETURNING *',
+      [req.user!.id, 'pending', total, currency]
+    );
+    const orderId = order.rows[0].id;
+    for (const it of items.rows) {
+      await client.query(
+        'INSERT INTO order_items(order_id, product_id, qty, price_kopecks) VALUES ($1,$2,$3,$4)',
+        [orderId, it.product_id, it.qty, it.price_kopecks]
+      );
+    }
+    await client.query('DELETE FROM cart_items WHERE user_id=$1', [req.user!.id]);
+    await client.query('COMMIT');
+    res.status(201).json(order.rows[0]);
+  } catch (e) {
+    await client.query('ROLLBACK');
+    res.status(500).json({ error: 'server error' });
+  } finally {
+    client.release();
+  }
+});
+
+// payment gateway stub: accepts any card, always succeeds
+function chargeCard(cardNumber: string, amountKopecks: number, currency: string = 'RUB') {
+  return { payment_id: 'stub-' + Date.now(), status: 'succeeded', card_last4: cardNumber.slice(-4), amount_kopecks: amountKopecks, currency };
+}
+
+// refund stub: always succeeds
+function refundCard(paymentId: string, amountKopecks: number, currency: string = 'RUB') {
+  return { refund_id: 'refund-' + Date.now(), status: 'succeeded', amount_kopecks: amountKopecks, currency, payment_id: paymentId };
+}
+
+app.post('/orders/:id/pay', auth, async (req: AuthRequest, res) => {
+  try {
+    const { method, card_number, paypal_email } = req.body;
+    if (method !== 'card' && method !== 'paypal') {
+      return res.status(400).json({ error: "method must be 'card' or 'paypal'" });
+    }
+    if (method === 'card' && !card_number) {
+      return res.status(400).json({ error: 'card_number required for card payment' });
+    }
+    if (method === 'paypal' && !paypal_email) {
+      return res.status(400).json({ error: 'paypal_email required for paypal payment' });
+    }
+    const r = await pool.query('SELECT * FROM orders WHERE id=$1', [req.params.id]);
+    const order = r.rows[0];
+    if (!order) return res.status(404).json({ error: 'order not found' });
+    if (order.user_id !== req.user!.id && req.user!.role !== 'admin') {
+      return res.status(403).json({ error: 'forbidden' });
+    }
+    if (order.status !== 'pending') return res.status(400).json({ error: 'order is not pending' });
+
+    let payment;
+    let paymentId: string;
+    if (method === 'card') {
+      payment = chargeCard(card_number, order.total_kopecks, order.currency);
+      paymentId = payment.payment_id;
+    } else {
+      // PayPal stub: own API flow (create -> capture), unlike the card gateway
+      const created = paypalCreateOrder(paypal_email, order.total_kopecks, order.currency);
+      payment = paypalCaptureOrder(created);
+      paymentId = payment.id;
+    }
+
+    await pool.query("UPDATE orders SET status='paid', payment_method=$1, payment_id=$2 WHERE id=$3", [method, paymentId, order.id]);
+    res.json({ id: order.id, status: 'paid', payment_method: method, payment });
+  } catch (e) {
+    res.status(500).json({ error: 'server error' });
+  }
+});
+
+app.post('/orders/:id/deliver', auth, adminOnly, async (req: AuthRequest, res) => {
+  try {
+    const r = await pool.query('SELECT * FROM orders WHERE id=$1', [req.params.id]);
+    const order = r.rows[0];
+    if (!order) return res.status(404).json({ error: 'order not found' });
+    if (order.status !== 'paid') return res.status(400).json({ error: 'only paid orders can be delivered' });
+    await pool.query("UPDATE orders SET status='delivered' WHERE id=$1", [order.id]);
+    res.json({ id: order.id, status: 'delivered' });
+  } catch (e) {
+    res.status(500).json({ error: 'server error' });
+  }
+});
+
+app.post('/orders/:id/cancel', auth, async (req: AuthRequest, res) => {
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const r = await client.query(
+      'SELECT o.*, u.email AS buyer_email FROM orders o JOIN users u ON u.id = o.user_id WHERE o.id=$1',
+      [req.params.id]
+    );
+    const order = r.rows[0];
+    if (!order) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ error: 'order not found' });
+    }
+    if (order.user_id !== req.user!.id && req.user!.role !== 'admin') {
+      await client.query('ROLLBACK');
+      return res.status(403).json({ error: 'forbidden' });
+    }
+    if (order.status === 'delivered') {
+      await client.query('ROLLBACK');
+      return res.status(400).json({ error: 'delivered orders cannot be cancelled' });
+    }
+    if (order.status === 'cancelled') {
+      await client.query('ROLLBACK');
+      return res.status(400).json({ error: 'order is already cancelled' });
+    }
+    const items = await client.query('SELECT product_id, qty FROM order_items WHERE order_id=$1', [order.id]);
+    for (const it of items.rows) {
+      await client.query('UPDATE products SET stock = stock + $1 WHERE id=$2', [it.qty, it.product_id]);
+    }
+    let refund: any = null;
+    if (order.status === 'paid') {
+      // refund via the same provider used for payment
+      if (order.payment_method === 'paypal') {
+        refund = paypalRefund(order.payment_id, order.total_kopecks, order.currency);
+      } else {
+        refund = refundCard(order.payment_id, order.total_kopecks, order.currency);
+      }
+    }
+    await client.query("UPDATE orders SET status='cancelled' WHERE id=$1", [order.id]);
+    await client.query('COMMIT');
+
+    // buyer notification stub (sent after commit)
+    const refundId = refund ? (refund.id || refund.refund_id) : null;
+    const notification = sendEmail(
+      order.buyer_email,
+      `Order #${order.id} cancelled`,
+      refund ? `Order #${order.id} was cancelled. Refund ${refundId} was processed.` : `Order #${order.id} was cancelled.`
+    );
+
+    res.json({ id: order.id, status: 'cancelled', refund, notification });
+  } catch (e) {
+    await client.query('ROLLBACK');
+    res.status(500).json({ error: 'server error' });
+  } finally {
+    client.release();
+  }
+});
+
+app.get('/orders', auth, async (req: AuthRequest, res) => {
+  try {
+    const isAdmin = req.user!.role === 'admin';
+    const r = isAdmin
+      ? await pool.query('SELECT * FROM orders ORDER BY id DESC')
+      : await pool.query('SELECT * FROM orders WHERE user_id=$1 ORDER BY id DESC', [req.user!.id]);
+    res.json(r.rows);
+  } catch (e) {
+    res.status(500).json({ error: 'server error' });
+  }
+});
+
+app.get('/orders/:id', auth, async (req: AuthRequest, res) => {
+  try {
+    const r = await pool.query('SELECT * FROM orders WHERE id=$1', [req.params.id]);
+    const order = r.rows[0];
+    if (!order) return res.status(404).json({ error: 'order not found' });
+    if (order.user_id !== req.user!.id && req.user!.role !== 'admin') {
+      return res.status(403).json({ error: 'forbidden' });
+    }
+    const items = await pool.query(
+      `SELECT oi.qty, oi.price_kopecks, p.name
+       FROM order_items oi JOIN products p ON p.id = oi.product_id
+       WHERE oi.order_id=$1`,
+      [order.id]
+    );
+    res.json({ ...order, items: items.rows });
+  } catch (e) {
+    res.status(500).json({ error: 'server error' });
+  }
+});
+
+// --- start ---
+
+const port = process.env.PORT || 3000;
+
+initDb()
+  .then(() => {
+    app.listen(port, () => console.log(`server on port ${port}`));
+  })
+  .catch((e) => {
+    console.error('failed to init db', e);
+    process.exit(1);
+  });

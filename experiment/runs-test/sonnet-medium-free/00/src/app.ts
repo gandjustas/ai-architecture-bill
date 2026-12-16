@@ -1,0 +1,247 @@
+import express, { NextFunction, Request, Response } from 'express';
+import bcrypt from 'bcryptjs';
+import jwt from 'jsonwebtoken';
+import type { PoolClient } from 'pg';
+import { pool, tx } from './db';
+import { chargeCard } from './payment';
+
+const JWT_SECRET = process.env.JWT_SECRET || 'dev-secret-change-me';
+
+class HttpError extends Error {
+  constructor(public status: number, message: string) { super(message); }
+}
+type AuthUser = { id: number; role: 'customer' | 'admin' };
+type AuthReq = Request & { user?: AuthUser };
+
+const wrap = (fn: (req: AuthReq, res: Response) => Promise<unknown>) =>
+  (req: Request, res: Response, next: NextFunction) => { fn(req as AuthReq, res).catch(next); };
+
+function auth(req: AuthReq, _res: Response, next: NextFunction) {
+  const h = req.headers.authorization || '';
+  if (!h.startsWith('Bearer ')) return next(new HttpError(401, 'authentication required'));
+  try {
+    const p = jwt.verify(h.slice(7), JWT_SECRET) as unknown as AuthUser;
+    req.user = { id: p.id, role: p.role };
+    next();
+  } catch {
+    next(new HttpError(401, 'invalid token'));
+  }
+}
+function admin(req: AuthReq, _res: Response, next: NextFunction) {
+  if (req.user?.role !== 'admin') return next(new HttpError(403, 'admin only'));
+  next();
+}
+
+const isInt = (v: unknown, min: number): v is number => Number.isInteger(v) && (v as number) >= min;
+const idParam = (v: unknown) => {
+  if (typeof v !== "string" || !/^[0-9]+$/.test(v) || v.length > 9) throw new HttpError(404, "not found");
+  return Number(v);
+};
+
+export function createApp() {
+  const app = express();
+  app.use(express.json());
+
+  // --- auth ---
+  app.post('/auth/register', wrap(async (req, res) => {
+    const { email, password } = req.body || {};
+    if (typeof email !== 'string' || !/^\S+@\S+\.\S+$/.test(email)) throw new HttpError(400, 'invalid email');
+    if (typeof password !== 'string' || password.length < 6) throw new HttpError(400, 'password must be at least 6 chars');
+    const norm = email.trim().toLowerCase();
+    const adminEmail = (process.env.ADMIN_EMAIL || '').trim().toLowerCase();
+    const role = adminEmail && norm === adminEmail ? 'admin' : 'customer';
+    const hash = await bcrypt.hash(password, 8);
+    try {
+      const r = await pool.query('INSERT INTO users(email,password_hash,role) VALUES($1,$2,$3) RETURNING id,email,role', [norm, hash, role]);
+      res.status(201).json(r.rows[0]);
+    } catch (e: any) {
+      if (e.code === '23505') throw new HttpError(409, 'email already registered');
+      throw e;
+    }
+  }));
+
+  app.post('/auth/login', wrap(async (req, res) => {
+    const { email, password } = req.body || {};
+    if (typeof email !== 'string' || typeof password !== 'string') throw new HttpError(400, 'email and password required');
+    const r = await pool.query('SELECT * FROM users WHERE email=$1', [email.trim().toLowerCase()]);
+    const u = r.rows[0];
+    if (!u || !(await bcrypt.compare(password, u.password_hash))) throw new HttpError(401, 'invalid credentials');
+    const token = jwt.sign({ id: u.id, role: u.role }, JWT_SECRET, { expiresIn: '12h' });
+    res.json({ token, user: { id: u.id, email: u.email, role: u.role } });
+  }));
+
+  // --- catalog ---
+  const productView = (p: any) => ({ id: p.id, name: p.name, description: p.description, priceKopecks: Number(p.price_kopecks), stock: p.stock });
+
+  app.get('/products', wrap(async (_req, res) => {
+    const r = await pool.query('SELECT * FROM products ORDER BY id');
+    res.json(r.rows.map(productView));
+  }));
+  app.get('/products/:id', wrap(async (req, res) => {
+    const r = await pool.query('SELECT * FROM products WHERE id=$1', [idParam(req.params.id)]);
+    if (!r.rows[0]) throw new HttpError(404, 'product not found');
+    res.json(productView(r.rows[0]));
+  }));
+  app.post('/products', auth, admin, wrap(async (req, res) => {
+    const { name, description = '', priceKopecks, stock } = req.body || {};
+    if (typeof name !== 'string' || !name.trim()) throw new HttpError(400, 'name required');
+    if (typeof description !== 'string') throw new HttpError(400, 'invalid description');
+    if (!isInt(priceKopecks, 0)) throw new HttpError(400, 'priceKopecks must be a non-negative integer');
+    if (!isInt(stock, 0)) throw new HttpError(400, 'stock must be a non-negative integer');
+    const r = await pool.query('INSERT INTO products(name,description,price_kopecks,stock) VALUES($1,$2,$3,$4) RETURNING *', [name.trim(), description, priceKopecks, stock]);
+    res.status(201).json(productView(r.rows[0]));
+  }));
+  app.patch('/products/:id', auth, admin, wrap(async (req, res) => {
+    const id = idParam(req.params.id);
+    const { name, description, priceKopecks, stock } = req.body || {};
+    if (name !== undefined && (typeof name !== 'string' || !name.trim())) throw new HttpError(400, 'invalid name');
+    if (description !== undefined && typeof description !== 'string') throw new HttpError(400, 'invalid description');
+    if (priceKopecks !== undefined && !isInt(priceKopecks, 0)) throw new HttpError(400, 'invalid priceKopecks');
+    if (stock !== undefined && !isInt(stock, 0)) throw new HttpError(400, 'invalid stock');
+    const r = await pool.query(
+      `UPDATE products SET name=COALESCE($2,name), description=COALESCE($3,description),
+       price_kopecks=COALESCE($4,price_kopecks), stock=COALESCE($5,stock) WHERE id=$1 RETURNING *`,
+      [id, name ?? null, description ?? null, priceKopecks ?? null, stock ?? null]);
+    if (!r.rows[0]) throw new HttpError(404, 'product not found');
+    res.json(productView(r.rows[0]));
+  }));
+
+  // --- cart ---
+  async function loadCart(userId: number) {
+    const r = await pool.query(
+      `SELECT c.product_id, c.quantity, p.name, p.price_kopecks, p.stock FROM cart_items c
+       JOIN products p ON p.id=c.product_id WHERE c.user_id=$1 ORDER BY c.product_id`, [userId]);
+    const items = r.rows.map(x => ({
+      productId: x.product_id, name: x.name, priceKopecks: Number(x.price_kopecks),
+      quantity: x.quantity, stock: x.stock, subtotalKopecks: Number(x.price_kopecks) * x.quantity,
+    }));
+    return { items, totalKopecks: items.reduce((s, i) => s + i.subtotalKopecks, 0) };
+  }
+  const setQty = (userId: number, productId: number, qty: number) => pool.query(
+    `INSERT INTO cart_items(user_id,product_id,quantity) VALUES($1,$2,$3)
+     ON CONFLICT (user_id,product_id) DO UPDATE SET quantity=$3`, [userId, productId, qty]);
+
+  app.get('/cart', auth, wrap(async (req, res) => { res.json(await loadCart(req.user!.id)); }));
+  app.post('/cart/items', auth, wrap(async (req, res) => {
+    const { productId, quantity } = req.body || {};
+    if (!isInt(productId, 1) || !isInt(quantity, 1)) throw new HttpError(400, 'productId and positive integer quantity required');
+    const p = await pool.query('SELECT stock FROM products WHERE id=$1', [productId]);
+    if (!p.rows[0]) throw new HttpError(404, 'product not found');
+    const cur = await pool.query('SELECT quantity FROM cart_items WHERE user_id=$1 AND product_id=$2', [req.user!.id, productId]);
+    const total = quantity + (cur.rows[0]?.quantity ?? 0);
+    if (total > p.rows[0].stock) throw new HttpError(409, 'not enough stock');
+    await setQty(req.user!.id, productId, total);
+    res.status(201).json(await loadCart(req.user!.id));
+  }));
+  app.put('/cart/items/:productId', auth, wrap(async (req, res) => {
+    const productId = idParam(req.params.productId);
+    const { quantity } = req.body || {};
+    if (!isInt(quantity, 1)) throw new HttpError(400, 'positive integer quantity required');
+    const p = await pool.query('SELECT stock FROM products WHERE id=$1', [productId]);
+    if (!p.rows[0]) throw new HttpError(404, 'product not found');
+    if (quantity > p.rows[0].stock) throw new HttpError(409, 'not enough stock');
+    await setQty(req.user!.id, productId, quantity);
+    res.json(await loadCart(req.user!.id));
+  }));
+  app.delete('/cart/items/:productId', auth, wrap(async (req, res) => {
+    await pool.query('DELETE FROM cart_items WHERE user_id=$1 AND product_id=$2', [req.user!.id, idParam(req.params.productId)]);
+    res.json(await loadCart(req.user!.id));
+  }));
+  app.delete('/cart', auth, wrap(async (req, res) => {
+    await pool.query('DELETE FROM cart_items WHERE user_id=$1', [req.user!.id]);
+    res.json(await loadCart(req.user!.id));
+  }));
+
+  // --- orders ---
+  async function loadOrders(where: string, params: unknown[]) {
+    const o = await pool.query(`SELECT * FROM orders ${where} ORDER BY id`, params);
+    if (!o.rows.length) return [];
+    const it = await pool.query('SELECT * FROM order_items WHERE order_id = ANY($1) ORDER BY id', [o.rows.map(x => x.id)]);
+    return o.rows.map(x => ({
+      id: x.id, userId: x.user_id, status: x.status, totalKopecks: Number(x.total_kopecks), createdAt: x.created_at,
+      items: it.rows.filter(i => i.order_id === x.id).map(i => ({
+        productId: i.product_id, name: i.name, priceKopecks: Number(i.price_kopecks), quantity: i.quantity,
+      })),
+    }));
+  }
+
+  app.post('/orders', auth, wrap(async (req, res) => {
+    const userId = req.user!.id;
+    const orderId = await tx(async c => {
+      const cart = await c.query('SELECT product_id, quantity FROM cart_items WHERE user_id=$1 ORDER BY product_id', [userId]);
+      if (!cart.rows.length) throw new HttpError(400, 'cart is empty');
+      let total = 0;
+      const lines: { id: number; name: string; price: number; qty: number }[] = [];
+      for (const row of cart.rows) {
+        // атомарное списание: не даёт уйти в минус при гонках
+        const u = await c.query(
+          'UPDATE products SET stock=stock-$1 WHERE id=$2 AND stock>=$1 RETURNING name, price_kopecks',
+          [row.quantity, row.product_id]);
+        if (!u.rows[0]) throw new HttpError(409, `not enough stock for product ${row.product_id}`);
+        const price = Number(u.rows[0].price_kopecks);
+        total += price * row.quantity;
+        lines.push({ id: row.product_id, name: u.rows[0].name, price, qty: row.quantity });
+      }
+      const o = await c.query('INSERT INTO orders(user_id,total_kopecks) VALUES($1,$2) RETURNING id', [userId, total]);
+      for (const l of lines) {
+        await c.query('INSERT INTO order_items(order_id,product_id,name,price_kopecks,quantity) VALUES($1,$2,$3,$4,$5)', [o.rows[0].id, l.id, l.name, l.price, l.qty]);
+      }
+      await c.query('DELETE FROM cart_items WHERE user_id=$1', [userId]);
+      return o.rows[0].id as number;
+    });
+    res.status(201).json((await loadOrders('WHERE id=$1', [orderId]))[0]);
+  }));
+
+  app.get('/orders', auth, wrap(async (req, res) => {
+    res.json(req.user!.role === 'admin' ? await loadOrders('', []) : await loadOrders('WHERE user_id=$1', [req.user!.id]));
+  }));
+  app.get('/orders/:id', auth, wrap(async (req, res) => {
+    const o = (await loadOrders('WHERE id=$1', [idParam(req.params.id)]))[0];
+    // чужой заказ скрываем как несуществующий
+    if (!o || (req.user!.role !== 'admin' && o.userId !== req.user!.id)) throw new HttpError(404, 'order not found');
+    res.json(o);
+  }));
+
+  async function lockOrder(c: PoolClient, id: number, user: AuthUser) {
+    const r = await c.query('SELECT * FROM orders WHERE id=$1 FOR UPDATE', [id]);
+    const o = r.rows[0];
+    if (!o || (user.role !== 'admin' && o.user_id !== user.id)) throw new HttpError(404, 'order not found');
+    return o;
+  }
+
+  app.post('/orders/:id/pay', auth, wrap(async (req, res) => {
+    const id = idParam(req.params.id);
+    const card = req.body?.card;
+    if (!card || typeof card.number !== 'string' || typeof card.expiry !== 'string' || typeof card.cvc !== 'string')
+      throw new HttpError(400, 'card {number, expiry, cvc} required');
+    await tx(async c => {
+      const o = await lockOrder(c, id, req.user!);
+      if (o.status !== 'new') throw new HttpError(409, `order is ${o.status}`);
+      const p = await chargeCard(card, Number(o.total_kopecks));
+      if (!p.success) throw new HttpError(402, p.error || 'payment failed');
+      await c.query("UPDATE orders SET status='paid' WHERE id=$1", [id]);
+    });
+    res.json((await loadOrders('WHERE id=$1', [id]))[0]);
+  }));
+
+  app.post('/orders/:id/cancel', auth, wrap(async (req, res) => {
+    const id = idParam(req.params.id);
+    await tx(async c => {
+      const o = await lockOrder(c, id, req.user!);
+      if (o.status !== 'new') throw new HttpError(409, `order is ${o.status}`);
+      await c.query(
+        'UPDATE products p SET stock = p.stock + i.quantity FROM order_items i WHERE i.order_id=$1 AND i.product_id=p.id', [id]);
+      await c.query("UPDATE orders SET status='cancelled' WHERE id=$1", [id]);
+    });
+    res.json((await loadOrders('WHERE id=$1', [id]))[0]);
+  }));
+
+  app.use((_req, _res, next) => next(new HttpError(404, 'not found')));
+  app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
+    if (err instanceof HttpError) return res.status(err.status).json({ error: err.message });
+    if (err?.type === 'entity.parse.failed') return res.status(400).json({ error: 'invalid JSON' });
+    console.error(err);
+    res.status(500).json({ error: 'internal error' });
+  });
+  return app;
+}

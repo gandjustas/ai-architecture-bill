@@ -1,0 +1,19 @@
+import type { OrderForPayment, OrdersApi } from '../api/OrdersApi';
+import type { OrderRepository } from '../domain/repositories';
+
+/** Реализация опубликованного интерфейса контекста orders. */
+export class OrdersFacade implements OrdersApi {
+  constructor(private readonly orders: OrderRepository) {}
+
+  async lockOrderForPayment(orderId: string): Promise<OrderForPayment | null> {
+    const order = await this.orders.lockById(orderId);
+    if (!order) return null;
+    return {
+      orderId: order.id,
+      customerId: order.customerId,
+      amountMinor: order.total.amountMinor,
+      currency: order.currency,
+      status: order.status,
+    };
+  }
+}

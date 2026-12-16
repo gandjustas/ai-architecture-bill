@@ -1,0 +1,52 @@
+export type Role = 'customer' | 'admin';
+
+export type OrderStatus = 'pending_payment' | 'paid' | 'cancelled';
+
+export interface UserRow {
+  id: number;
+  email: string;
+  password_hash: string;
+  role: Role;
+  created_at: Date;
+}
+
+export interface ProductRow {
+  id: number;
+  name: string;
+  description: string;
+  price_kopecks: number;
+  stock: number;
+  created_at: Date;
+}
+
+export interface OrderRow {
+  id: number;
+  user_id: number;
+  status: OrderStatus;
+  total_kopecks: number;
+  created_at: Date;
+  paid_at: Date | null;
+  cancelled_at: Date | null;
+}
+
+export interface OrderItemRow {
+  id: number;
+  order_id: number;
+  product_id: number;
+  product_name: string;
+  price_kopecks: number;
+  quantity: number;
+}
+
+export interface AuthUser {
+  id: number;
+  role: Role;
+}
+
+declare global {
+  namespace Express {
+    interface Request {
+      user?: AuthUser;
+    }
+  }
+}

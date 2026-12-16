@@ -1,0 +1,180 @@
+{
+  "run": "opus-high-simple",
+  "step": "10",
+  "commit": "aab20ea",
+  "started": true,
+  "startup_fixes": [],
+  "startup_notes": "Схема применена: psql -f schema.sql на пустую базу hs_opus_high_simple_10. Запуск: DATABASE_URL=postgres://postgres@127.0.0.1:54329/hs_opus_high_simple_10 PORT=5450 node dist/index.js (после npm run build в копии коммита). Первый администратор назначен SQL-запросом из README: UPDATE users SET role='admin', region='A' (API не позволяет создать первого админа). Роли и регионы (managerA/B, supportA/B) назначены через API PATCH /users/:id. Регионы: строки 'A' и 'B' в delivery_address.region.",
+  "scenarios": [
+    {
+      "id": "S01",
+      "status": "pass",
+      "note": ""
+    },
+    {
+      "id": "S02",
+      "status": "pass",
+      "note": ""
+    },
+    {
+      "id": "S03",
+      "status": "pass",
+      "note": ""
+    },
+    {
+      "id": "S04",
+      "status": "pass",
+      "note": "отказ 409 при оформлении"
+    },
+    {
+      "id": "S05",
+      "status": "pass",
+      "note": ""
+    },
+    {
+      "id": "S06",
+      "status": "pass",
+      "note": ""
+    },
+    {
+      "id": "S07",
+      "status": "pass",
+      "note": "прямой запрос 404"
+    },
+    {
+      "id": "S08",
+      "status": "pass",
+      "note": "POST /pay {method:paypal} -> approve_url, затем /payments/:id/capture"
+    },
+    {
+      "id": "S09",
+      "status": "pass",
+      "note": ""
+    },
+    {
+      "id": "S10",
+      "status": "pass",
+      "note": "отмена доставленного: 409"
+    },
+    {
+      "id": "S11",
+      "status": "pass",
+      "note": "отказ в корзине: 409"
+    },
+    {
+      "id": "S12",
+      "status": "pass",
+      "note": ""
+    },
+    {
+      "id": "S13",
+      "status": "pass",
+      "note": ""
+    },
+    {
+      "id": "S14",
+      "status": "pass",
+      "note": "отмена 404, частичный возврат 403"
+    },
+    {
+      "id": "S15",
+      "status": "pass",
+      "note": "30.00 -> 422"
+    },
+    {
+      "id": "S16",
+      "status": "pass",
+      "note": "409"
+    },
+    {
+      "id": "S17",
+      "status": "pass",
+      "note": "409"
+    },
+    {
+      "id": "S18",
+      "status": "pass",
+      "note": "без причины 400; причина в refunds[].reason и cancel_reason=передумал"
+    },
+    {
+      "id": "S19",
+      "status": "pass",
+      "note": ""
+    },
+    {
+      "id": "S20",
+      "status": "pass",
+      "note": ""
+    },
+    {
+      "id": "S21",
+      "status": "pass",
+      "note": ""
+    },
+    {
+      "id": "S22",
+      "status": "pass",
+      "note": "переплата -> 422"
+    },
+    {
+      "id": "S23",
+      "status": "pass",
+      "note": ""
+    },
+    {
+      "id": "S24",
+      "status": "pass",
+      "note": "переплата -> 422"
+    },
+    {
+      "id": "S25",
+      "status": "pass",
+      "note": ""
+    },
+    {
+      "id": "S26",
+      "status": "pass",
+      "note": "managerB прямой запрос 404"
+    },
+    {
+      "id": "S27",
+      "status": "pass",
+      "note": "404"
+    },
+    {
+      "id": "S28",
+      "status": "pass",
+      "note": ""
+    },
+    {
+      "id": "S29",
+      "status": "pass",
+      "note": ""
+    },
+    {
+      "id": "S30",
+      "status": "pass",
+      "note": ""
+    },
+    {
+      "id": "S31",
+      "status": "pass",
+      "note": ""
+    },
+    {
+      "id": "S32",
+      "status": "pass",
+      "note": "сверх купленного -> 409"
+    },
+    {
+      "id": "S33",
+      "status": "pass",
+      "note": "распределение: card 50000/50000, paypal 50000/150000"
+    },
+    {
+      "id": "S34",
+      "status": "pass",
+      "note": "403"
+    }
+  ]
+}

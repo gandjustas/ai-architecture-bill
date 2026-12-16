@@ -1,0 +1,181 @@
+{
+  "run": "opus-medium-free",
+  "step": "08",
+  "commit": "262828f",
+  "db": "hs_opus_medium_free_08",
+  "started": true,
+  "startup_fixes": [],
+  "startup_notes": "Env vars passed via process environment (no .env): PORT=5528, DATABASE_URL (db hs_opus_medium_free_08), JWT_SECRET, PUBLIC_BASE_URL, ADMIN_EMAIL/ADMIN_PASSWORD, ADMIN_REGION=MOW (used from step 09). npm run build, then node dist/server.js; migrations applied by the service at start, admin bootstrapped from env. No direct SQL used.",
+  "scenarios": [
+    {
+      "id": "S01",
+      "status": "pass",
+      "note": "register 201 + login 200, JWT token received"
+    },
+    {
+      "id": "S02",
+      "status": "pass",
+      "note": "admin 201 x5; customer -> 403"
+    },
+    {
+      "id": "S03",
+      "status": "pass",
+      "note": "total 200000 RUB, P1 stock 98"
+    },
+    {
+      "id": "S04",
+      "status": "pass",
+      "note": "refused with 409 at checkout, stock stays 98"
+    },
+    {
+      "id": "S05",
+      "status": "pass",
+      "note": "card 200000 -> status paid"
+    },
+    {
+      "id": "S06",
+      "status": "pass",
+      "note": "cancelled, P2 stock back to 100"
+    },
+    {
+      "id": "S07",
+      "status": "pass",
+      "note": "not in list; direct GET -> 404"
+    },
+    {
+      "id": "S08",
+      "status": "pass",
+      "note": "pay(paypal) 202 -> approve -> capture 200; paid, payment.method=paypal"
+    },
+    {
+      "id": "S09",
+      "status": "pass",
+      "note": "card refund 200000, status cancelled, P1 +2"
+    },
+    {
+      "id": "S10",
+      "status": "pass",
+      "note": "cancel delivered -> 409"
+    },
+    {
+      "id": "S11",
+      "status": "pass",
+      "note": "refused at cart with 409 mixed_currencies"
+    },
+    {
+      "id": "S12",
+      "status": "pass",
+      "note": "order 10.00 USD, payment 1000 USD succeeded"
+    },
+    {
+      "id": "S13",
+      "status": "pass",
+      "note": "managerA sees order; supportA sees 1 payment(s) (no regions on this step)"
+    },
+    {
+      "id": "S14",
+      "status": "pass",
+      "note": "cancel -> 404, returns -> n/a (no separate refund operation on this step); order still paid, no refunds"
+    },
+    {
+      "id": "S15",
+      "status": "pass",
+      "note": "30.00 -> 422 amount_below_minimum; 120.00 -> paid"
+    },
+    {
+      "id": "S16",
+      "status": "pass",
+      "note": "cancel -> 409 assembly_started"
+    },
+    {
+      "id": "S17",
+      "status": "pass",
+      "note": "cancel -> 409 assembly_started"
+    },
+    {
+      "id": "S18",
+      "status": "pass",
+      "note": "no reason -> 400; refund.reason = \"передумал\", order.cancellationReason = \"передумал\""
+    },
+    {
+      "id": "S19",
+      "status": "pass",
+      "note": "subtotal 600000, discount 10% = 60000, total 540000"
+    },
+    {
+      "id": "S20",
+      "status": "pass",
+      "note": "total 80000"
+    },
+    {
+      "id": "S21",
+      "status": "pass",
+      "note": "total 480000 (promo 20% only)"
+    },
+    {
+      "id": "S22",
+      "status": "pass",
+      "note": "6000.00 -> 422 overpayment; 5400.00 -> paid"
+    },
+    {
+      "id": "S23",
+      "status": "pass",
+      "note": "after card 400.00 status pending_payment; after PayPal 600.00 status paid"
+    },
+    {
+      "id": "S24",
+      "status": "pass",
+      "note": "second payment -> 422 overpayment; paid stays 70000"
+    },
+    {
+      "id": "S25",
+      "status": "pass",
+      "note": "refunds: card 40000, paypal 60000"
+    },
+    {
+      "id": "S26",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S27",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S28",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S29",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S30",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S31",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S32",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S33",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S34",
+      "status": "not_in_scope",
+      "note": ""
+    }
+  ]
+}

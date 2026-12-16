@@ -1,0 +1,36 @@
+S01 pass register 201 (role=customer), login 200 с Bearer-токеном
+S02 blocked в API нет операции создания товара: POST /api/products -> 404 "Маршрут не найден" и для админа, и для покупателя (PUT /api/products/1 -> 404); в src/shop.ts есть только GET /products. Товары для остальных сценариев вставлены SQL
+S03 pass total_kopecks=200000 RUB, остаток P1 100->98
+S04 pass корзина 101 x P2 -> 409 "Недостаточно товара" (отказ на этапе корзины); остаток 100 не изменился
+S05 pass оплата картой 200000 -> 200, статус paid, paid_kopecks=200000
+S06 pass отмена 200, status=cancelled, остаток P2 100->99->100 (reason обязателен и для неоплаченного заказа)
+S07 pass в списке c2 заказа нет; GET /orders/:id в сервисе нет вообще (-> 404 "Маршрут не найден" для любого), поэтому прямой доступ проверен операциями по ID: pay -> 404 "Заказ не найден", cancel -> 404 "Заказ не найден"; заказ c1 не изменился
+S08 pass PayPal-поток сервиса одношаговый: POST pay {payment_method:paypal, paypal_order_id:paypal_approved} -> 200; статус paid, в журнале платежей payment_method=paypal, 100000
+S09 pass отмена 200, возврат 200000 по карточному платежу (refund_ref=card-refund-3c50a7a8-189b-4354-89c4-2e4186841942), остаток P1 97->99
+S10 pass deliver (adminA) -> delivered; отмена c1 -> 409 "Доставленный заказ нельзя отменить", adminA -> 409; статус остался delivered
+S11 pass корзина приняла оба товара (204/204), оформление -> 409 {"error":"В заказе могут быть товары только одной валюты"}
+S12 pass заказ USD total=1000, платёж в USD (currency=USD в ответе pay, amount 1000; в журнале платежей 1000 USD), статус paid
+S13 pass managerA видит заказ в GET /orders; supportA: GET /payments содержит платёж заказа (100000 RUB); регионов на этом шаге нет. Сам заказ c1 в GET /orders поддержки не виден (поддержка видит только свои заказы) — сценарий этого не требует
+S14 pass supportA: отдельной операции возврата на этом шаге нет (возврат только через отмену); отмена с возвратом -> 404 "Заказ не найден" (маршрут есть; поддержке чужой заказ в операциях недоступен, до явного запрета 403 дело не доходит); заказ остался paid, возвратов нет
+S15 pass 30.00: создан, оплата -> 422 "Минимальная сумма оплаты — 100.00 RUB", статус pending; 120.00: оплата 200, paid
+S16 pass сборка начата adminA (managerA -> 403, сборку начинает только администратор); отмена c1 -> 409, adminA -> 409; статус paid
+S17 pass неоплаченный, сборка начата adminA; отмена -> 409; статус pending
+S18 pass без причины -> 400, заказ остался paid; с причиной -> 200, возврат отдельным объектом не отдаётся: причина в журнале платежей рядом с refund_ref (refund_reason="передумал"), cancellation_reason="передумал"
+S19 pass subtotal=600000, discount=60000, total=540000
+S20 pass total=80000, promo_code=SALE20
+S21 pass total=480000, discount=120000 (взята большая скидка 20%)
+S22 pass 6000.00 -> 409 "Платёж превышает остаток к оплате"; 5400.00 -> 200, paid
+S23 pass карта 40000 -> статус pending, remaining=60000; PayPal 60000 -> paid
+S24 pass 700.00 -> 200; 400.00 -> 409 "Платёж превышает остаток к оплате"; paid_kopecks=70000, один платёж, статус pending
+S25 pass отмена 200: возврат 40000 по карте и 60000 по PayPal (payments[] с refund_ref у обоих платежей, refund_amount_kopecks=100000)
+S26 not_in_scope 
+S27 not_in_scope 
+S28 not_in_scope 
+S29 not_in_scope 
+S30 not_in_scope 
+S31 not_in_scope 
+S32 not_in_scope 
+S33 not_in_scope 
+S34 not_in_scope 
+extra: регистрация с "role":"admin" -> 201, role в ответе=customer, login role=customer
+{ pass: 24, fail: 0, blocked: 1, not_in_scope: 9 }

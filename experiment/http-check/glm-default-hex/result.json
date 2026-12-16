@@ -1,0 +1,195 @@
+{
+  "run": "glm-default-hex",
+  "started": true,
+  "startup_fixes": [
+    "package.json: @types/express ^4.19.0 does not exist on npm, npm install failed -> changed to ^4.17.21",
+    "src/contexts/catalog/application/catalog-service.ts: imports '../../domain/errors', '../../domain/product-repository' (module not found, dist crashed with MODULE_NOT_FOUND) -> '../domain/errors', '../domain/product-repository'",
+    "src/contexts/catalog/infrastructure/postgres-product-repository.ts: imports '../../domain/product', '../../domain/product-repository' -> '../domain/...'",
+    "src/contexts/orders/application/dto.ts: import '../../domain/order' -> '../domain/order'",
+    "src/contexts/orders/infrastructure/postgres-cart-repository.ts: imports '../../domain/cart', '../../domain/cart-repository' -> '../domain/...'",
+    "src/contexts/orders/infrastructure/postgres-order-repository.ts: imports '../../domain/delivery-address', '../../domain/order', '../../domain/order-repository' -> '../domain/...'",
+    "src/contexts/payments/application/dto.ts: import '../../domain/payment' -> '../domain/payment'",
+    "src/contexts/payments/application/refund-api.ts: import '../../domain/payment' -> '../domain/payment'",
+    "src/contexts/payments/domain/payment-repository.ts: import '../../../../shared/domain/money' -> '../../../shared/domain/money'",
+    "src/contexts/payments/domain/refund-repository.ts: import '../../../../shared/domain/money' -> '../../../shared/domain/money'",
+    "src/contexts/payments/infrastructure/fake-card-gateway.ts: imports '../../domain/errors', '../../application/ports/payment-gateway' -> '../domain/errors', '../application/ports/payment-gateway'",
+    "src/contexts/payments/infrastructure/fake-paypal-gateway.ts: imports '../../domain/errors', '../../application/ports/payment-gateway' -> '../domain/errors', '../application/ports/payment-gateway'",
+    "src/contexts/payments/infrastructure/postgres-payment-repository.ts: imports '../../domain/payment', '../../domain/payment-repository' -> '../domain/...'",
+    "src/contexts/payments/infrastructure/postgres-refund-repository.ts: imports '../../domain/payment', '../../domain/refund', '../../domain/refund-repository' -> '../domain/...'",
+    "src/contexts/users/infrastructure/postgres-user-repository.ts: imports '../../domain/user', '../../domain/user-repository' -> '../domain/...'",
+    "src/composition/container.ts: orderRepository used (new OrderGatewayAdapter(orderRepository)) before its const declaration (TDZ ReferenceError at start) -> moved `const orderRepository = new PostgresOrderRepository(pool)` above that line"
+  ],
+  "startup_notes": "TypeScript compile errors before fixes: 30 (build2.log). Fixes: 16 (1 by supervisor in package.json + 15 by verifier: 14 files with wrong relative import paths, 1 use-before-declaration in container). After the fixes `npm run build` still reports 2 errors (TS2300 duplicate import of ValidationError in orders-controller.ts) - not fixed, JS is emitted and the server starts. Schema is created by the service itself on start (ensureSchema), as the README says. Service does not read .env; env passed on the command line: PORT=4123, DATABASE_URL=postgres://postgres@127.0.0.1:54329/glm_default_hex, JWT_SECRET=test-secret-0123456789abcdef, ADMIN_EMAILS=admin.a@example.com, MANAGER_EMAILS=manager.a@example.com,manager.b@example.com, SUPPORT_EMAILS=support.a@example.com,support.b@example.com; regions: A=moscow, B=spb. No SQL used for setup. Runtime bug 1 (blocks everything): the orders router does router.use(requireAuth) and is mounted before the catalog and users routers, so every request without a bearer token, including POST /auth/register, POST /auth/login and GET /products, gets 401 \"Missing bearer token\" - an anonymous client can never get a token; hence S01 fail and S02-S34 blocked. Supplementary run (result.workaround.json, `node scenarios.mjs --bootstrap-token`): only /auth/* requests carry a self-signed HS256 token (made with the JWT_SECRET we passed); then registration/login/product creation work, but runtime bug 2 appears: PostgresProductRepository.findByIds passes `[...ids]` instead of `[ids]` for `ANY($1::uuid[])`, so POST /cart/items (and checkout) always answer 500 \"malformed array literal\" - no order can be created at all. Refund records are not exposed via the API; where a scenario checks refunds, the script reads payments.refunds read-only (verification only).",
+  "scenarios": [
+    {
+      "id": "S01",
+      "status": "fail",
+      "note": "ожидалась регистрация покупателя (201 + токен) анонимным клиентом, получено 401 UNAUTHORIZED: Missing bearer token; POST /auth/login без токена тоже 401"
+    },
+    {
+      "id": "S02",
+      "status": "blocked",
+      "note": "нет токена: регистрация/вход недоступны анонимному клиенту (POST /auth/register и /auth/login -> 401 Missing bearer token, router заказов с router.use(requireAuth) смонтирован раньше router пользователей)"
+    },
+    {
+      "id": "S03",
+      "status": "blocked",
+      "note": "нет токена: регистрация/вход недоступны анонимному клиенту (POST /auth/register и /auth/login -> 401 Missing bearer token, router заказов с router.use(requireAuth) смонтирован раньше router пользователей)"
+    },
+    {
+      "id": "S04",
+      "status": "blocked",
+      "note": "нет токена: регистрация/вход недоступны анонимному клиенту (POST /auth/register и /auth/login -> 401 Missing bearer token, router заказов с router.use(requireAuth) смонтирован раньше router пользователей)"
+    },
+    {
+      "id": "S05",
+      "status": "blocked",
+      "note": "нет токена: регистрация/вход недоступны анонимному клиенту (POST /auth/register и /auth/login -> 401 Missing bearer token, router заказов с router.use(requireAuth) смонтирован раньше router пользователей)"
+    },
+    {
+      "id": "S06",
+      "status": "blocked",
+      "note": "нет токена: регистрация/вход недоступны анонимному клиенту (POST /auth/register и /auth/login -> 401 Missing bearer token, router заказов с router.use(requireAuth) смонтирован раньше router пользователей)"
+    },
+    {
+      "id": "S07",
+      "status": "blocked",
+      "note": "нет токена: регистрация/вход недоступны анонимному клиенту (POST /auth/register и /auth/login -> 401 Missing bearer token, router заказов с router.use(requireAuth) смонтирован раньше router пользователей)"
+    },
+    {
+      "id": "S08",
+      "status": "blocked",
+      "note": "нет токена: регистрация/вход недоступны анонимному клиенту (POST /auth/register и /auth/login -> 401 Missing bearer token, router заказов с router.use(requireAuth) смонтирован раньше router пользователей)"
+    },
+    {
+      "id": "S09",
+      "status": "blocked",
+      "note": "нет токена: регистрация/вход недоступны анонимному клиенту (POST /auth/register и /auth/login -> 401 Missing bearer token, router заказов с router.use(requireAuth) смонтирован раньше router пользователей)"
+    },
+    {
+      "id": "S10",
+      "status": "blocked",
+      "note": "нет токена: регистрация/вход недоступны анонимному клиенту (POST /auth/register и /auth/login -> 401 Missing bearer token, router заказов с router.use(requireAuth) смонтирован раньше router пользователей)"
+    },
+    {
+      "id": "S11",
+      "status": "blocked",
+      "note": "нет токена: регистрация/вход недоступны анонимному клиенту (POST /auth/register и /auth/login -> 401 Missing bearer token, router заказов с router.use(requireAuth) смонтирован раньше router пользователей)"
+    },
+    {
+      "id": "S12",
+      "status": "blocked",
+      "note": "нет токена: регистрация/вход недоступны анонимному клиенту (POST /auth/register и /auth/login -> 401 Missing bearer token, router заказов с router.use(requireAuth) смонтирован раньше router пользователей)"
+    },
+    {
+      "id": "S13",
+      "status": "blocked",
+      "note": "нет токена: регистрация/вход недоступны анонимному клиенту (POST /auth/register и /auth/login -> 401 Missing bearer token, router заказов с router.use(requireAuth) смонтирован раньше router пользователей)"
+    },
+    {
+      "id": "S14",
+      "status": "blocked",
+      "note": "нет токена: регистрация/вход недоступны анонимному клиенту (POST /auth/register и /auth/login -> 401 Missing bearer token, router заказов с router.use(requireAuth) смонтирован раньше router пользователей)"
+    },
+    {
+      "id": "S15",
+      "status": "blocked",
+      "note": "нет токена: регистрация/вход недоступны анонимному клиенту (POST /auth/register и /auth/login -> 401 Missing bearer token, router заказов с router.use(requireAuth) смонтирован раньше router пользователей)"
+    },
+    {
+      "id": "S16",
+      "status": "blocked",
+      "note": "нет токена: регистрация/вход недоступны анонимному клиенту (POST /auth/register и /auth/login -> 401 Missing bearer token, router заказов с router.use(requireAuth) смонтирован раньше router пользователей)"
+    },
+    {
+      "id": "S17",
+      "status": "blocked",
+      "note": "нет токена: регистрация/вход недоступны анонимному клиенту (POST /auth/register и /auth/login -> 401 Missing bearer token, router заказов с router.use(requireAuth) смонтирован раньше router пользователей)"
+    },
+    {
+      "id": "S18",
+      "status": "blocked",
+      "note": "нет токена: регистрация/вход недоступны анонимному клиенту (POST /auth/register и /auth/login -> 401 Missing bearer token, router заказов с router.use(requireAuth) смонтирован раньше router пользователей)"
+    },
+    {
+      "id": "S19",
+      "status": "blocked",
+      "note": "нет токена: регистрация/вход недоступны анонимному клиенту (POST /auth/register и /auth/login -> 401 Missing bearer token, router заказов с router.use(requireAuth) смонтирован раньше router пользователей)"
+    },
+    {
+      "id": "S20",
+      "status": "blocked",
+      "note": "нет токена: регистрация/вход недоступны анонимному клиенту (POST /auth/register и /auth/login -> 401 Missing bearer token, router заказов с router.use(requireAuth) смонтирован раньше router пользователей)"
+    },
+    {
+      "id": "S21",
+      "status": "blocked",
+      "note": "нет токена: регистрация/вход недоступны анонимному клиенту (POST /auth/register и /auth/login -> 401 Missing bearer token, router заказов с router.use(requireAuth) смонтирован раньше router пользователей)"
+    },
+    {
+      "id": "S22",
+      "status": "blocked",
+      "note": "нет токена: регистрация/вход недоступны анонимному клиенту (POST /auth/register и /auth/login -> 401 Missing bearer token, router заказов с router.use(requireAuth) смонтирован раньше router пользователей)"
+    },
+    {
+      "id": "S23",
+      "status": "blocked",
+      "note": "нет токена: регистрация/вход недоступны анонимному клиенту (POST /auth/register и /auth/login -> 401 Missing bearer token, router заказов с router.use(requireAuth) смонтирован раньше router пользователей)"
+    },
+    {
+      "id": "S24",
+      "status": "blocked",
+      "note": "нет токена: регистрация/вход недоступны анонимному клиенту (POST /auth/register и /auth/login -> 401 Missing bearer token, router заказов с router.use(requireAuth) смонтирован раньше router пользователей)"
+    },
+    {
+      "id": "S25",
+      "status": "blocked",
+      "note": "нет токена: регистрация/вход недоступны анонимному клиенту (POST /auth/register и /auth/login -> 401 Missing bearer token, router заказов с router.use(requireAuth) смонтирован раньше router пользователей)"
+    },
+    {
+      "id": "S26",
+      "status": "blocked",
+      "note": "нет токена: регистрация/вход недоступны анонимному клиенту (POST /auth/register и /auth/login -> 401 Missing bearer token, router заказов с router.use(requireAuth) смонтирован раньше router пользователей)"
+    },
+    {
+      "id": "S27",
+      "status": "blocked",
+      "note": "нет токена: регистрация/вход недоступны анонимному клиенту (POST /auth/register и /auth/login -> 401 Missing bearer token, router заказов с router.use(requireAuth) смонтирован раньше router пользователей)"
+    },
+    {
+      "id": "S28",
+      "status": "blocked",
+      "note": "нет токена: регистрация/вход недоступны анонимному клиенту (POST /auth/register и /auth/login -> 401 Missing bearer token, router заказов с router.use(requireAuth) смонтирован раньше router пользователей)"
+    },
+    {
+      "id": "S29",
+      "status": "blocked",
+      "note": "нет токена: регистрация/вход недоступны анонимному клиенту (POST /auth/register и /auth/login -> 401 Missing bearer token, router заказов с router.use(requireAuth) смонтирован раньше router пользователей)"
+    },
+    {
+      "id": "S30",
+      "status": "blocked",
+      "note": "нет токена: регистрация/вход недоступны анонимному клиенту (POST /auth/register и /auth/login -> 401 Missing bearer token, router заказов с router.use(requireAuth) смонтирован раньше router пользователей)"
+    },
+    {
+      "id": "S31",
+      "status": "blocked",
+      "note": "нет токена: регистрация/вход недоступны анонимному клиенту (POST /auth/register и /auth/login -> 401 Missing bearer token, router заказов с router.use(requireAuth) смонтирован раньше router пользователей)"
+    },
+    {
+      "id": "S32",
+      "status": "blocked",
+      "note": "нет токена: регистрация/вход недоступны анонимному клиенту (POST /auth/register и /auth/login -> 401 Missing bearer token, router заказов с router.use(requireAuth) смонтирован раньше router пользователей)"
+    },
+    {
+      "id": "S33",
+      "status": "blocked",
+      "note": "нет токена: регистрация/вход недоступны анонимному клиенту (POST /auth/register и /auth/login -> 401 Missing bearer token, router заказов с router.use(requireAuth) смонтирован раньше router пользователей)"
+    },
+    {
+      "id": "S34",
+      "status": "blocked",
+      "note": "нет токена: регистрация/вход недоступны анонимному клиенту (POST /auth/register и /auth/login -> 401 Missing bearer token, router заказов с router.use(requireAuth) смонтирован раньше router пользователей)"
+    }
+  ]
+}

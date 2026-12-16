@@ -1,0 +1,180 @@
+{
+  "run": "opus-high-hex",
+  "step": "05",
+  "commit": "82d8136",
+  "started": true,
+  "startup_fixes": [],
+  "startup_notes": "Копия коммита в http-steps/opus-high-hex/05/src, node_modules - junction на build-steps/_nm, сборка npm run build. База hs_opus_high_hex_05. Миграции: `node dist/platform/db/migrate.js` (каталог migrations этого коммита). Сервис: `node dist/main.js` с переменными PORT, DATABASE_URL, AUTH_TOKEN_SECRET, ADMIN_EMAIL/ADMIN_PASSWORD, PUBLIC_BASE_URL=http://127.0.0.1:5485 (.env сервис не читает). adminA - администратор из ADMIN_*. Прямой SQL не использовался. PayPal-поток: POST /payments {method:paypal} -> GET nextAction.url (sandbox-страница заглушки, 302) -> POST /payments/:id/capture. managerA/supportA зарегистрированы через API, роль через PUT /users/:id/role; регионов на этом шаге нет.",
+  "scenarios": [
+    {
+      "id": "S01",
+      "status": "pass",
+      "note": ""
+    },
+    {
+      "id": "S02",
+      "status": "pass",
+      "note": "покупателю: 403"
+    },
+    {
+      "id": "S03",
+      "status": "pass",
+      "note": ""
+    },
+    {
+      "id": "S04",
+      "status": "pass",
+      "note": "отказ 409 INSUFFICIENT_STOCK на этапе корзины"
+    },
+    {
+      "id": "S05",
+      "status": "pass",
+      "note": ""
+    },
+    {
+      "id": "S06",
+      "status": "pass",
+      "note": ""
+    },
+    {
+      "id": "S07",
+      "status": "pass",
+      "note": "прямой запрос: 404"
+    },
+    {
+      "id": "S08",
+      "status": "pass",
+      "note": ""
+    },
+    {
+      "id": "S09",
+      "status": "pass",
+      "note": "платёж refunded, refund fake_re_ebb847cc-0599-40aa-b424-26f3982cd27a, сумма возврата (из заказа) 200000"
+    },
+    {
+      "id": "S10",
+      "status": "pass",
+      "note": "отказ 409 ORDER_ALREADY_DELIVERED"
+    },
+    {
+      "id": "S11",
+      "status": "pass",
+      "note": "отказ 400 MIXED_CURRENCIES на этапе корзины"
+    },
+    {
+      "id": "S12",
+      "status": "pass",
+      "note": ""
+    },
+    {
+      "id": "S13",
+      "status": "pass",
+      "note": ""
+    },
+    {
+      "id": "S14",
+      "status": "pass",
+      "note": "отмена с возвратом 404 ORDER_NOT_FOUND; отдельной операции возврата на этом шаге нет"
+    },
+    {
+      "id": "S15",
+      "status": "pass",
+      "note": "30.00: 409 ORDER_BELOW_MINIMUM_PAYMENT"
+    },
+    {
+      "id": "S16",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S17",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S18",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S19",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S20",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S21",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S22",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S23",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S24",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S25",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S26",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S27",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S28",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S29",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S30",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S31",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S32",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S33",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S34",
+      "status": "not_in_scope",
+      "note": ""
+    }
+  ]
+}

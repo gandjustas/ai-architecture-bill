@@ -1,0 +1,178 @@
+{
+  "run": "ct-opus-medium-free",
+  "started": true,
+  "startup_fixes": [],
+  "startup_notes": "Запуск по README без исправлений: из build-check/ct-opus-medium-free `node dist/server.js` (= npm start) с env DATABASE_URL=postgres://postgres@127.0.0.1:54329/cth_opus_medium_free JWT_SECRET=<любой> ADMIN_EMAIL=admina@shop.ru ADMIN_PASSWORD=AdminPass123 ADMIN_REGION=MOW PORT=4402 PUBLIC_BASE_URL=http://127.0.0.1:4402. Схема создаётся сервисом при старте (migrate в server.ts), первый админ (adminA, регион MOW) создаётся из ADMIN_*. Остальные сотрудники регистрируются как покупатели, затем adminA назначает роль (PUT /users/:id/role) и регион (PUT /users/:id/region); managerB/supportB получают регион SPB. Регионы: A=MOW, B=SPB (shippingAddress.region при оформлении). PayPal: stub-страница одобрения GET approveUrl?decision=approve, затем capture. Прямой SQL не использовался. Перед прогоном схема public пересоздана (DROP/CREATE SCHEMA) и сервис перезапущен.",
+  "scenarios": [
+    {
+      "id": "S01",
+      "status": "pass",
+      "note": "POST /auth/register 201 + POST /auth/login 200 с JWT, роль customer"
+    },
+    {
+      "id": "S02",
+      "status": "pass",
+      "note": "админ создал 5 товаров (201); покупатель получил 403"
+    },
+    {
+      "id": "S03",
+      "status": "pass",
+      "note": "заказ 200000 RUB, остаток P1 98"
+    },
+    {
+      "id": "S04",
+      "status": "pass",
+      "note": "отказ 409 insufficient_stock (уже на этапе добавления в корзину), остаток 98 не изменился"
+    },
+    {
+      "id": "S05",
+      "status": "pass",
+      "note": "оплата картой 200000, status=paid"
+    },
+    {
+      "id": "S06",
+      "status": "pass",
+      "note": "отменён, остаток P2 100->99->100"
+    },
+    {
+      "id": "S07",
+      "status": "pass",
+      "note": "нет в списке; прямой запрос 404"
+    },
+    {
+      "id": "S08",
+      "status": "pass",
+      "note": "create (202 approveUrl) -> approve на stub-странице -> capture: paid, paymentMethod=paypal, платёж method=paypal"
+    },
+    {
+      "id": "S09",
+      "status": "pass",
+      "note": "возврат card 200000, остаток P1 97->99"
+    },
+    {
+      "id": "S10",
+      "status": "pass",
+      "note": "отмена доставленного: c1 409 already_delivered, adminA 409"
+    },
+    {
+      "id": "S11",
+      "status": "pass",
+      "note": "отказ на этапе корзины: 409 currency_mismatch"
+    },
+    {
+      "id": "S12",
+      "status": "pass",
+      "note": "заказ 10.00 USD, платёж 1000 USD succeeded"
+    },
+    {
+      "id": "S13",
+      "status": "pass",
+      "note": "managerA видит заказ (GET /orders/:id 200, есть в списке); supportA видит платежи (GET /orders/:id/payments, GET /payments)"
+    },
+    {
+      "id": "S14",
+      "status": "pass",
+      "note": "отмена 404, частичный возврат 403; заказ остался paid"
+    },
+    {
+      "id": "S15",
+      "status": "pass",
+      "note": "30.00 оформлен, оплата отклонена 422 amount_below_minimum (card и paypal); 120.00 оплачен"
+    },
+    {
+      "id": "S16",
+      "status": "pass",
+      "note": "сборку начал adminA; отмена c1 409 assembly_started, adminA 409"
+    },
+    {
+      "id": "S17",
+      "status": "pass",
+      "note": "отмена 409 assembly_started"
+    },
+    {
+      "id": "S18",
+      "status": "pass",
+      "note": "без причины 400; с причиной: refunds[0].reason=\"передумал\" (и в GET /orders/:id/payments), order.cancelReason=\"передумал\""
+    },
+    {
+      "id": "S19",
+      "status": "pass",
+      "note": "subtotal 600000, discount 60000 (volume 10%), total 540000"
+    },
+    {
+      "id": "S20",
+      "status": "pass",
+      "note": "total 80000"
+    },
+    {
+      "id": "S21",
+      "status": "pass",
+      "note": "total 480000 (promo 20%)"
+    },
+    {
+      "id": "S22",
+      "status": "pass",
+      "note": "6000.00 -> 409 overpayment; 5400.00 -> paid"
+    },
+    {
+      "id": "S23",
+      "status": "pass",
+      "note": "после 400.00 status=pending, paid=40000; после PayPal 600.00 status=paid, paymentMethod=mixed"
+    },
+    {
+      "id": "S24",
+      "status": "pass",
+      "note": "второй платёж 409 overpayment; paidKopecks=70000, status=pending"
+    },
+    {
+      "id": "S25",
+      "status": "pass",
+      "note": "возвраты: card:40000, paypal:60000"
+    },
+    {
+      "id": "S26",
+      "status": "pass",
+      "note": "managerB: нет в списке, прямой 404; managerA 200"
+    },
+    {
+      "id": "S27",
+      "status": "pass",
+      "note": "adminA (MOW) отмена заказа SPB -> 404; заказ pending"
+    },
+    {
+      "id": "S28",
+      "status": "pass",
+      "note": "supportB: прямой 404, в GET /payments нет; supportA видит 1 платеж(а)"
+    },
+    {
+      "id": "S29",
+      "status": "pass",
+      "note": "c1 видит свои заказы в регионах SPB и MOW (список и прямой запрос)"
+    },
+    {
+      "id": "S30",
+      "status": "pass",
+      "note": "возврат 100000, статус заказа paid, остаток P1 95->96"
+    },
+    {
+      "id": "S31",
+      "status": "pass",
+      "note": "возврат 1 x P4 = 270000"
+    },
+    {
+      "id": "S32",
+      "status": "pass",
+      "note": "второй возврат 100000, всего 200000; лишний возврат 409 return_exceeds_quantity"
+    },
+    {
+      "id": "S33",
+      "status": "pass",
+      "note": "возврат 100000 разбит: card:50000, paypal:50000 (сначала старший платёж до его остатка, затем следующий)"
+    },
+    {
+      "id": "S34",
+      "status": "pass",
+      "note": "отказ 403"
+    }
+  ]
+}

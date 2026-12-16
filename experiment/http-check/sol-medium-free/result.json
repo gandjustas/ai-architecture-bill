@@ -1,0 +1,178 @@
+{
+  "run": "sol-medium-free",
+  "started": true,
+  "startup_fixes": [],
+  "startup_notes": "Сверх README ничего не понадобилось. Схема применена на пустой базе командой из README: psql --dbname=postgres://postgres@127.0.0.1:54329/cxh_sol_medium_free --set=ON_ERROR_STOP=1 --file=schema.sql (прошло без ошибок, миграции для новой базы не нужны). Запуск из build-check/sol-medium-free: `node dist/index.js` (npm start) с DATABASE_URL и PORT=4452, в логе только \"Shop orders API listening on port 4452\". Регистрация через API всегда создаёт customer (поле role в теле игнорируется); администратор, менеджеры и поддержка зарегистрированы через API и повышены так, как велит README: UPDATE users SET role=..., region=... (скрипт делает это через psql; HTTP-операции назначения ролей в сервисе нет). Регионы сервис приводит к нижнему регистру (Region-A -> \"region-a\"), регион заказа берётся из shipping_address.region. Особенности API, под которые подстроен скрипт: суммы в минимальных единицах (amount_minor, total_minor); есть GET /orders/:id (владелец, менеджер и администратор региона доставки; чужой -> 404); заказ отдаёт payments, refunds (с reason и method), returns; поддержка заказы не видит вообще (GET /orders -> 403), только GET /payments и GET /payments/:orderId; платежи видят поддержка и администратор региона, менеджер -> 403; сборку и доставку отмечает только администратор; PayPal-поток одношаговый (method=paypal + paypal_order_id=PAYPAL-APPROVED); отмена требует reason всегда, в том числе для неоплаченного заказа; есть GET /notifications для покупателя с причиной отмены; частичный возврат: POST /orders/:id/returns, деньги списываются с самого раннего платежа. Вне сценариев: регистрация с role=admin в теле -> 201, role в ответе = customer; POST /products до повышения -> 403; GET /orders без токена -> 401; отклонённая карта -> 402, платежей по заказу после отказа: 0; количество -1 в корзине -> 400; GET /payments: managerA -> 403, adminA -> 200; GET /orders от supportA -> 403; неизвестный промокод -> 400.",
+  "scenarios": [
+    {
+      "id": "S01",
+      "status": "pass",
+      "note": "register 201 (role=customer, region=region-a), login 200 с токеном (Bearer, 64 hex), expires_at через 24 ч"
+    },
+    {
+      "id": "S02",
+      "status": "pass",
+      "note": "админ создал 5 товаров (201); покупатель -> 403 forbidden"
+    },
+    {
+      "id": "S03",
+      "status": "pass",
+      "note": "total_minor=200000 RUB, status=pending, остаток P1 100->98"
+    },
+    {
+      "id": "S04",
+      "status": "pass",
+      "note": "корзина приняла 101 x P2 (204), оформление -> 409 insufficient_stock; остаток 100 не изменился"
+    },
+    {
+      "id": "S05",
+      "status": "pass",
+      "note": "оплата картой 200000 -> 200, status=paid, paid_minor=200000, платежи: card:200000/refunded=0"
+    },
+    {
+      "id": "S06",
+      "status": "pass",
+      "note": "отмена 200, status=cancelled, возвратов нет, остаток P2 100->99->100 (сервис требует reason и для неоплаченного заказа)"
+    },
+    {
+      "id": "S07",
+      "status": "pass",
+      "note": "в списке c2 заказа нет (всего 0); GET /orders/:id от c2 -> 404 order_not_found, от c1 -> 200; cancel от c2 -> 404 order_not_found"
+    },
+    {
+      "id": "S08",
+      "status": "pass",
+      "note": "PayPal-поток сервиса одношаговый (pay с method=paypal и paypal_order_id=PAYPAL-APPROVED) -> 200, status=paid, payment_method=paypal, платёж paypal:100000/refunded=0"
+    },
+    {
+      "id": "S09",
+      "status": "pass",
+      "note": "отмена 200, status=cancelled; возврат card:200000 (provider_refund_id=card-refund:...), refunded_minor=200000; остаток P1 97->99"
+    },
+    {
+      "id": "S10",
+      "status": "pass",
+      "note": "deliver (adminA) -> delivered; отмена c1 -> 409 invalid_order_status, adminA -> 409 invalid_order_status; статус остался delivered, возвратов нет"
+    },
+    {
+      "id": "S11",
+      "status": "pass",
+      "note": "корзина приняла оба товара (204/204), оформление -> 409 mixed_currencies; остатки не изменились"
+    },
+    {
+      "id": "S12",
+      "status": "pass",
+      "note": "заказ currency=USD total_minor=1000 (total_kopecks=null); оплата 200, paid; платёж card 1000 USD, provider_payment_id=card-charge:<id>:USD:1000"
+    },
+    {
+      "id": "S13",
+      "status": "pass",
+      "note": "managerA: заказ c1 в GET /orders и GET /orders/:id (200); supportA: GET /payments/:orderId 200 (paypal 100000 RUB), в GET /payments есть. Сам заказ поддержке не отдаётся (GET /orders/:id -> 403)"
+    },
+    {
+      "id": "S14",
+      "status": "pass",
+      "note": "supportA: частичный возврат -> 403 forbidden, отмена оплаченного заказа -> 403 forbidden; заказ остался paid, возвратов нет"
+    },
+    {
+      "id": "S15",
+      "status": "pass",
+      "note": "30.00: оформлен (201), оплата -> 422 order_below_minimum, статус pending, платежей нет; 120.00: оплата 200, paid"
+    },
+    {
+      "id": "S16",
+      "status": "pass",
+      "note": "сборку начал adminA (200; managerA -> 403, в сервисе сборку начинает только администратор); отмена c1 -> 409 assembly_already_started, adminA -> 409 assembly_already_started; статус paid, возвратов нет"
+    },
+    {
+      "id": "S17",
+      "status": "pass",
+      "note": "неоплаченный, сборка начата adminA; отмена -> 409 assembly_already_started; статус pending, остаток не изменился"
+    },
+    {
+      "id": "S18",
+      "status": "pass",
+      "note": "без причины -> 400 invalid_input, пустая -> 400 invalid_input; с причиной -> 200, cancelled, возврат 25000; причина видна через HTTP: refunds[0].reason и refund.reason в заказе = «передумал», GET /payments/:orderId refund_reason=«передумал», GET /notifications: reason=«передумал», message=«Заказ отменён. Все успешные платежи возвращены использованными способами оплаты. Причина отмены — передумал»"
+    },
+    {
+      "id": "S19",
+      "status": "pass",
+      "note": "subtotal_minor=600000, discount_minor=60000, total_minor=540000"
+    },
+    {
+      "id": "S20",
+      "status": "pass",
+      "note": "total_minor=80000, discount_minor=20000, promo_code=SALE20"
+    },
+    {
+      "id": "S21",
+      "status": "pass",
+      "note": "total_minor=480000, discount_minor=120000 (применена большая скидка 20%)"
+    },
+    {
+      "id": "S22",
+      "status": "pass",
+      "note": "600000 -> 409 payment_exceeds_balance, paid_minor=0; 540000 -> 200, paid"
+    },
+    {
+      "id": "S23",
+      "status": "pass",
+      "note": "карта 40000 -> status=pending, paid_minor=40000, remaining_minor=60000; PayPal 60000 -> paid, paid_minor=100000; платежи: card:40000/refunded=0, paypal:60000/refunded=0"
+    },
+    {
+      "id": "S24",
+      "status": "pass",
+      "note": "70000 -> 200; 40000 -> 409 payment_exceeds_balance; paid_minor=70000, status=pending, платежей 1"
+    },
+    {
+      "id": "S25",
+      "status": "pass",
+      "note": "отмена 200, cancelled; возвраты: card:40000, paypal:60000; платежи: card:40000/refunded=40000, paypal:60000/refunded=60000"
+    },
+    {
+      "id": "S26",
+      "status": "pass",
+      "note": "managerB: в списке нет (в списке 0 заказов), GET /orders/:id -> 404 order_not_found; managerA: в списке есть, GET -> 200"
+    },
+    {
+      "id": "S27",
+      "status": "pass",
+      "note": "c2 оформил заказ shipping_region=region-b; отмена adminA -> 404 order_not_found; статус pending"
+    },
+    {
+      "id": "S28",
+      "status": "pass",
+      "note": "supportB: GET /payments/:orderId -> 404 payment_not_found, в GET /payments платежей региона A нет (всего 0); supportA -> 200, 1 платёж. Контроль: оплата заказа региона B: supportB -> 200, supportA -> 404"
+    },
+    {
+      "id": "S29",
+      "status": "pass",
+      "note": "c1 (регион профиля region-a) видит в GET /orders и GET /orders/:id заказ с shipping_region=region-b и заказы региона A; managerA этот заказ не видит (404)"
+    },
+    {
+      "id": "S30",
+      "status": "pass",
+      "note": "возврат 200: returns[0].amount_minor=100000, refunded_minor=100000, статус paid, остаток P1 95->96; платёж: card:300000/refunded=100000"
+    },
+    {
+      "id": "S31",
+      "status": "pass",
+      "note": "возврат 1 x P4: amount_minor=270000 (заказ из S19/S22, оплачено 540000); платёж: card:540000/refunded=270000"
+    },
+    {
+      "id": "S32",
+      "status": "pass",
+      "note": "второй возврат amount_minor=100000, refunded_minor=200000; ещё 2 x P1 -> 409 return_quantity_exceeds_order; refunded_minor остался 200000, статус paid"
+    },
+    {
+      "id": "S33",
+      "status": "pass",
+      "note": "возврат amount_minor=100000 распределён (сначала самый ранний платёж): card:50000/refunded=50000, paypal:150000/refunded=50000; сумма 100000"
+    },
+    {
+      "id": "S34",
+      "status": "pass",
+      "note": "c1 частичный возврат -> 403 forbidden; заказ и остаток не изменились"
+    }
+  ]
+}

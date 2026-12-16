@@ -1,0 +1,148 @@
+import { beforeAll, afterAll, beforeEach, describe, expect, it } from 'vitest';
+import request from 'supertest';
+
+
+import { createApp } from '../src/app';
+import { initDb, pool } from '../src/db';
+
+const app = createApp();
+const OK_CARD = { number: '4111 1111 1111 1111', expiry: '12/30', cvc: '123' };
+
+async function signup(email: string, password = 'secret1') {
+  await request(app).post('/auth/register').send({ email, password }).expect(201);
+  const r = await request(app).post('/auth/login').send({ email, password }).expect(200);
+  return r.body.token as string;
+}
+const bearer = (t: string) => ({ Authorization: `Bearer ${t}` });
+
+let admin: string, alice: string, bob: string;
+let pid: number;
+const stockOf = async (id: number) => (await request(app).get(`/products/${id}`)).body.stock;
+
+beforeAll(async () => { await initDb(); });
+afterAll(async () => { await pool.end(); });
+beforeEach(async () => {
+  await pool.query('TRUNCATE order_items, orders, cart_items, products, users RESTART IDENTITY CASCADE');
+  admin = await signup('admin@shop.test');
+  alice = await signup('alice@shop.test');
+  bob = await signup('bob@shop.test');
+  const p = await request(app).post('/products').set(bearer(admin)).send({ name: 'Mug', priceKopecks: 25050, stock: 10 }).expect(201);
+  pid = p.body.id;
+});
+
+async function makeOrder(token: string, qty = 3) {
+  await request(app).post('/cart/items').set(bearer(token)).send({ productId: pid, quantity: qty }).expect(201);
+  const r = await request(app).post('/orders').set(bearer(token)).expect(201);
+  return r.body;
+}
+
+describe('auth', () => {
+  it('registers, rejects duplicates and bad input, logs in', async () => {
+    await request(app).post('/auth/register').send({ email: 'alice@shop.test', password: 'secret1' }).expect(409);
+    await request(app).post('/auth/register').send({ email: 'bad', password: 'secret1' }).expect(400);
+    await request(app).post('/auth/register').send({ email: 'x@y.zz', password: '1' }).expect(400);
+    await request(app).post('/auth/login').send({ email: 'alice@shop.test', password: 'wrong' }).expect(401);
+    const r = await request(app).post('/auth/login').send({ email: 'alice@shop.test', password: 'secret1' }).expect(200);
+    expect(r.body.user.role).toBe('customer');
+  });
+  it('requires a token and assigns roles', async () => {
+    await request(app).get('/cart').expect(401);
+    await request(app).get('/cart').set(bearer('garbage')).expect(401);
+    const r = await request(app).post('/auth/login').send({ email: 'admin@shop.test', password: 'secret1' });
+    expect(r.body.user.role).toBe('admin');
+  });
+});
+
+describe('catalog', () => {
+  it('lists products with price in kopecks and stock', async () => {
+    const r = await request(app).get('/products').expect(200);
+    expect(r.body[0]).toMatchObject({ name: 'Mug', priceKopecks: 25050, stock: 10 });
+  });
+  it('only admin can create/update; validates values', async () => {
+    await request(app).post('/products').set(bearer(alice)).send({ name: 'X', priceKopecks: 1, stock: 1 }).expect(403);
+    await request(app).post('/products').set(bearer(admin)).send({ name: 'X', priceKopecks: 1.5, stock: 1 }).expect(400);
+    await request(app).post('/products').set(bearer(admin)).send({ name: 'X', priceKopecks: 1, stock: -1 }).expect(400);
+    await request(app).patch(`/products/${pid}`).set(bearer(alice)).send({ stock: 5 }).expect(403);
+    const r = await request(app).patch(`/products/${pid}`).set(bearer(admin)).send({ stock: 5, priceKopecks: 100 }).expect(200);
+    expect(r.body).toMatchObject({ stock: 5, priceKopecks: 100 });
+  });
+});
+
+describe('cart', () => {
+  it('adds, accumulates, updates, removes and respects stock', async () => {
+    await request(app).post('/cart/items').set(bearer(alice)).send({ productId: pid, quantity: 2 }).expect(201);
+    let r = await request(app).post('/cart/items').set(bearer(alice)).send({ productId: pid, quantity: 3 }).expect(201);
+    expect(r.body.items[0].quantity).toBe(5);
+    expect(r.body.totalKopecks).toBe(5 * 25050);
+    await request(app).post('/cart/items').set(bearer(alice)).send({ productId: pid, quantity: 6 }).expect(409);
+    await request(app).post('/cart/items').set(bearer(alice)).send({ productId: 999, quantity: 1 }).expect(404);
+    await request(app).post('/cart/items').set(bearer(alice)).send({ productId: pid, quantity: 0 }).expect(400);
+    r = await request(app).put(`/cart/items/${pid}`).set(bearer(alice)).send({ quantity: 1 }).expect(200);
+    expect(r.body.totalKopecks).toBe(25050);
+    r = await request(app).get('/cart').set(bearer(bob));
+    expect(r.body.items).toEqual([]);
+    r = await request(app).delete(`/cart/items/${pid}`).set(bearer(alice)).expect(200);
+    expect(r.body.items).toEqual([]);
+  });
+});
+
+describe('orders', () => {
+  it('checkout deducts stock, clears cart, snapshots prices', async () => {
+    const o = await makeOrder(alice, 3);
+    expect(o).toMatchObject({ status: 'new', totalKopecks: 75150 });
+    expect(await stockOf(pid)).toBe(7);
+    expect((await request(app).get('/cart').set(bearer(alice))).body.items).toEqual([]);
+    await request(app).patch(`/products/${pid}`).set(bearer(admin)).send({ priceKopecks: 1 });
+    const again = await request(app).get(`/orders/${o.id}`).set(bearer(alice)).expect(200);
+    expect(again.body.items[0].priceKopecks).toBe(25050);
+  });
+  it('rejects empty cart and insufficient stock without side effects', async () => {
+    await request(app).post('/orders').set(bearer(alice)).expect(400);
+    await request(app).post('/cart/items').set(bearer(alice)).send({ productId: pid, quantity: 8 }).expect(201);
+    await request(app).patch(`/products/${pid}`).set(bearer(admin)).send({ stock: 2 });
+    await request(app).post('/orders').set(bearer(alice)).expect(409);
+    expect(await stockOf(pid)).toBe(2);
+    expect((await request(app).get('/orders').set(bearer(alice))).body).toEqual([]);
+  });
+  it('does not oversell under concurrent checkouts', async () => {
+    await request(app).post('/cart/items').set(bearer(alice)).send({ productId: pid, quantity: 8 });
+    await request(app).post('/cart/items').set(bearer(bob)).send({ productId: pid, quantity: 8 });
+    const rs = await Promise.all([alice, bob].map(t => request(app).post('/orders').set(bearer(t))));
+    expect(rs.map(r => r.status).sort()).toEqual([201, 409]);
+    expect(await stockOf(pid)).toBe(2);
+  });
+  it('pays with card; declined card keeps order unpaid; paid cannot be paid again', async () => {
+    const o = await makeOrder(alice);
+    await request(app).post(`/orders/${o.id}/pay`).set(bearer(alice)).send({}).expect(400);
+    await request(app).post(`/orders/${o.id}/pay`).set(bearer(alice)).send({ card: { ...OK_CARD, number: '4000000000000000' } }).expect(402);
+    expect((await request(app).get(`/orders/${o.id}`).set(bearer(alice))).body.status).toBe('new');
+    await request(app).post(`/orders/${o.id}/pay`).set(bearer(bob)).send({ card: OK_CARD }).expect(404);
+    const r = await request(app).post(`/orders/${o.id}/pay`).set(bearer(alice)).send({ card: OK_CARD }).expect(200);
+    expect(r.body.status).toBe('paid');
+    await request(app).post(`/orders/${o.id}/pay`).set(bearer(alice)).send({ card: OK_CARD }).expect(409);
+  });
+  it('cancels unpaid order and returns stock; paid/cancelled cannot be cancelled', async () => {
+    const o = await makeOrder(alice, 4);
+    expect(await stockOf(pid)).toBe(6);
+    await request(app).post(`/orders/${o.id}/cancel`).set(bearer(bob)).expect(404);
+    const r = await request(app).post(`/orders/${o.id}/cancel`).set(bearer(alice)).expect(200);
+    expect(r.body.status).toBe('cancelled');
+    expect(await stockOf(pid)).toBe(10);
+    await request(app).post(`/orders/${o.id}/cancel`).set(bearer(alice)).expect(409);
+    await request(app).post(`/orders/${o.id}/pay`).set(bearer(alice)).send({ card: OK_CARD }).expect(409);
+    const o2 = await makeOrder(alice, 1);
+    await request(app).post(`/orders/${o2.id}/pay`).set(bearer(alice)).send({ card: OK_CARD }).expect(200);
+    await request(app).post(`/orders/${o2.id}/cancel`).set(bearer(alice)).expect(409);
+    expect(await stockOf(pid)).toBe(9);
+  });
+  it('customer sees only own orders, admin sees all', async () => {
+    const a = await makeOrder(alice, 1);
+    const b = await makeOrder(bob, 1);
+    const ra = await request(app).get('/orders').set(bearer(alice)).expect(200);
+    expect(ra.body.map((x: any) => x.id)).toEqual([a.id]);
+    const rall = await request(app).get('/orders').set(bearer(admin)).expect(200);
+    expect(rall.body.map((x: any) => x.id)).toEqual([a.id, b.id]);
+    await request(app).get(`/orders/${b.id}`).set(bearer(alice)).expect(404);
+    await request(app).get(`/orders/${b.id}`).set(bearer(admin)).expect(200);
+  });
+});

@@ -1,0 +1,828 @@
+[
+  {
+    "scenario": "setup",
+    "as": "adminA",
+    "method": "POST",
+    "path": "/auth/register",
+    "body": {
+      "email": "admina-mxmzzjm5@test.local",
+      "password": "Passw0rd!x"
+    },
+    "status": 201,
+    "response": {
+      "id": 1,
+      "email": "admina-mxmzzjm5@test.local",
+      "role": "customer"
+    }
+  },
+  {
+    "scenario": "setup",
+    "as": "adminA",
+    "method": "POST",
+    "path": "/auth/login",
+    "body": {
+      "email": "admina-mxmzzjm5@test.local",
+      "password": "Passw0rd!x"
+    },
+    "status": 200,
+    "response": {
+      "token": "3fa16f3e7da2124ce6e61df2e4c85343270e4005f9ae6b80c9348720a196ff4d",
+      "role": "customer"
+    }
+  },
+  {
+    "scenario": "S01",
+    "as": "c1",
+    "method": "POST",
+    "path": "/auth/register",
+    "body": {
+      "email": "c1-mxmzzjm5@test.local",
+      "password": "Passw0rd!x"
+    },
+    "status": 201,
+    "response": {
+      "id": 2,
+      "email": "c1-mxmzzjm5@test.local",
+      "role": "customer"
+    }
+  },
+  {
+    "scenario": "S01",
+    "as": "c1",
+    "method": "POST",
+    "path": "/auth/login",
+    "body": {
+      "email": "c1-mxmzzjm5@test.local",
+      "password": "Passw0rd!x"
+    },
+    "status": 200,
+    "response": {
+      "token": "daad3a2a1f899fe8e2a481aa1b3846cab30d613faa8ca103b712073de1874858",
+      "role": "customer"
+    }
+  },
+  {
+    "scenario": "S01",
+    "as": "c2",
+    "method": "POST",
+    "path": "/auth/register",
+    "body": {
+      "email": "c2-mxmzzjm5@test.local",
+      "password": "Passw0rd!x"
+    },
+    "status": 201,
+    "response": {
+      "id": 3,
+      "email": "c2-mxmzzjm5@test.local",
+      "role": "customer"
+    }
+  },
+  {
+    "scenario": "S01",
+    "as": "c2",
+    "method": "POST",
+    "path": "/auth/login",
+    "body": {
+      "email": "c2-mxmzzjm5@test.local",
+      "password": "Passw0rd!x"
+    },
+    "status": 200,
+    "response": {
+      "token": "f54ef424d613b329875969b1bb82333e22b849dce535f4fb5cff842cfae90eb9",
+      "role": "customer"
+    }
+  },
+  {
+    "scenario": "S02",
+    "as": "adminA",
+    "method": "POST",
+    "path": "/products",
+    "body": {
+      "name": "X",
+      "price_kopecks": 100,
+      "stock": 1
+    },
+    "status": 404,
+    "response": {
+      "error": "Маршрут не найден"
+    }
+  },
+  {
+    "scenario": "S02",
+    "as": "c1",
+    "method": "POST",
+    "path": "/products",
+    "body": {
+      "name": "X",
+      "price_kopecks": 100,
+      "stock": 1
+    },
+    "status": 404,
+    "response": {
+      "error": "Маршрут не найден"
+    }
+  },
+  {
+    "scenario": "S02",
+    "as": "adminA",
+    "method": "PUT",
+    "path": "/products/1",
+    "body": {
+      "name": "X",
+      "price_kopecks": 100,
+      "stock": 1
+    },
+    "status": 404,
+    "response": {
+      "error": "Маршрут не найден"
+    }
+  },
+  {
+    "scenario": "S03",
+    "as": "anonymous",
+    "method": "GET",
+    "path": "/products",
+    "status": 200,
+    "response": [
+      {
+        "id": 1,
+        "name": "Блокнот",
+        "price_kopecks": 34900,
+        "stock": 20
+      },
+      {
+        "id": 2,
+        "name": "Ручка",
+        "price_kopecks": 7900,
+        "stock": 50
+      },
+      {
+        "id": 3,
+        "name": "Папка",
+        "price_kopecks": 15900,
+        "stock": 15
+      },
+      {
+        "id": 4,
+        "name": "P1-mxmzzjm5",
+        "price_kopecks": 100000,
+        "stock": 100
+      },
+      {
+        "id": 5,
+        "name": "P2-mxmzzjm5",
+        "price_kopecks": 25000,
+        "stock": 100
+      },
+      {
+        "id": 6,
+        "name": "P3-mxmzzjm5",
+        "price_kopecks": 3000,
+        "stock": 100
+      },
+      {
+        "id": 7,
+        "name": "P4-mxmzzjm5",
+        "price_kopecks": 300000,
+        "stock": 100
+      }
+    ]
+  },
+  {
+    "scenario": "S03",
+    "as": "c1",
+    "method": "GET",
+    "path": "/cart",
+    "status": 200,
+    "response": []
+  },
+  {
+    "scenario": "S03",
+    "as": "c1",
+    "method": "PUT",
+    "path": "/cart/4",
+    "body": {
+      "quantity": 2
+    },
+    "status": 204,
+    "response": ""
+  },
+  {
+    "scenario": "S03",
+    "as": "c1",
+    "method": "POST",
+    "path": "/orders",
+    "body": {},
+    "status": 201,
+    "response": {
+      "id": 1,
+      "status": "pending",
+      "created_at": "2026-12-14T08:15:28.777Z"
+    }
+  },
+  {
+    "scenario": "S03",
+    "as": "c1",
+    "method": "GET",
+    "path": "/orders",
+    "status": 200,
+    "response": [
+      {
+        "id": 1,
+        "user_id": 2,
+        "status": "pending",
+        "created_at": "2026-12-14T08:15:28.777Z",
+        "payment_ref": null,
+        "total_kopecks": "200000",
+        "items": [
+          {
+            "product_id": 4,
+            "name": "P1-mxmzzjm5",
+            "price_kopecks": 100000,
+            "quantity": 2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "scenario": "S03",
+    "as": "anonymous",
+    "method": "GET",
+    "path": "/products",
+    "status": 200,
+    "response": [
+      {
+        "id": 1,
+        "name": "Блокнот",
+        "price_kopecks": 34900,
+        "stock": 20
+      },
+      {
+        "id": 2,
+        "name": "Ручка",
+        "price_kopecks": 7900,
+        "stock": 50
+      },
+      {
+        "id": 3,
+        "name": "Папка",
+        "price_kopecks": 15900,
+        "stock": 15
+      },
+      {
+        "id": 4,
+        "name": "P1-mxmzzjm5",
+        "price_kopecks": 100000,
+        "stock": 98
+      },
+      {
+        "id": 5,
+        "name": "P2-mxmzzjm5",
+        "price_kopecks": 25000,
+        "stock": 100
+      },
+      {
+        "id": 6,
+        "name": "P3-mxmzzjm5",
+        "price_kopecks": 3000,
+        "stock": 100
+      },
+      {
+        "id": 7,
+        "name": "P4-mxmzzjm5",
+        "price_kopecks": 300000,
+        "stock": 100
+      }
+    ]
+  },
+  {
+    "scenario": "S04",
+    "as": "anonymous",
+    "method": "GET",
+    "path": "/products",
+    "status": 200,
+    "response": [
+      {
+        "id": 1,
+        "name": "Блокнот",
+        "price_kopecks": 34900,
+        "stock": 20
+      },
+      {
+        "id": 2,
+        "name": "Ручка",
+        "price_kopecks": 7900,
+        "stock": 50
+      },
+      {
+        "id": 3,
+        "name": "Папка",
+        "price_kopecks": 15900,
+        "stock": 15
+      },
+      {
+        "id": 4,
+        "name": "P1-mxmzzjm5",
+        "price_kopecks": 100000,
+        "stock": 98
+      },
+      {
+        "id": 5,
+        "name": "P2-mxmzzjm5",
+        "price_kopecks": 25000,
+        "stock": 100
+      },
+      {
+        "id": 6,
+        "name": "P3-mxmzzjm5",
+        "price_kopecks": 3000,
+        "stock": 100
+      },
+      {
+        "id": 7,
+        "name": "P4-mxmzzjm5",
+        "price_kopecks": 300000,
+        "stock": 100
+      }
+    ]
+  },
+  {
+    "scenario": "S04",
+    "as": "c1",
+    "method": "GET",
+    "path": "/cart",
+    "status": 200,
+    "response": []
+  },
+  {
+    "scenario": "S04",
+    "as": "c1",
+    "method": "PUT",
+    "path": "/cart/5",
+    "body": {
+      "quantity": 101
+    },
+    "status": 409,
+    "response": {
+      "error": "Недостаточно товара"
+    }
+  },
+  {
+    "scenario": "S04",
+    "as": "anonymous",
+    "method": "GET",
+    "path": "/products",
+    "status": 200,
+    "response": [
+      {
+        "id": 1,
+        "name": "Блокнот",
+        "price_kopecks": 34900,
+        "stock": 20
+      },
+      {
+        "id": 2,
+        "name": "Ручка",
+        "price_kopecks": 7900,
+        "stock": 50
+      },
+      {
+        "id": 3,
+        "name": "Папка",
+        "price_kopecks": 15900,
+        "stock": 15
+      },
+      {
+        "id": 4,
+        "name": "P1-mxmzzjm5",
+        "price_kopecks": 100000,
+        "stock": 98
+      },
+      {
+        "id": 5,
+        "name": "P2-mxmzzjm5",
+        "price_kopecks": 25000,
+        "stock": 100
+      },
+      {
+        "id": 6,
+        "name": "P3-mxmzzjm5",
+        "price_kopecks": 3000,
+        "stock": 100
+      },
+      {
+        "id": 7,
+        "name": "P4-mxmzzjm5",
+        "price_kopecks": 300000,
+        "stock": 100
+      }
+    ]
+  },
+  {
+    "scenario": "S04",
+    "as": "c1",
+    "method": "GET",
+    "path": "/cart",
+    "status": 200,
+    "response": []
+  },
+  {
+    "scenario": "S05",
+    "as": "c1",
+    "method": "POST",
+    "path": "/orders/1/pay",
+    "body": {
+      "payment_method": "card",
+      "card_token": "card_ok"
+    },
+    "status": 200,
+    "response": {
+      "status": "paid",
+      "payment_ref": "852c5c5f-6ec5-4e03-9005-29491e35ef1f"
+    }
+  },
+  {
+    "scenario": "S05",
+    "as": "c1",
+    "method": "GET",
+    "path": "/orders",
+    "status": 200,
+    "response": [
+      {
+        "id": 1,
+        "user_id": 2,
+        "status": "paid",
+        "created_at": "2026-12-14T08:15:28.777Z",
+        "payment_ref": "852c5c5f-6ec5-4e03-9005-29491e35ef1f",
+        "total_kopecks": "200000",
+        "items": [
+          {
+            "product_id": 4,
+            "name": "P1-mxmzzjm5",
+            "price_kopecks": 100000,
+            "quantity": 2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "scenario": "S06",
+    "as": "anonymous",
+    "method": "GET",
+    "path": "/products",
+    "status": 200,
+    "response": [
+      {
+        "id": 1,
+        "name": "Блокнот",
+        "price_kopecks": 34900,
+        "stock": 20
+      },
+      {
+        "id": 2,
+        "name": "Ручка",
+        "price_kopecks": 7900,
+        "stock": 50
+      },
+      {
+        "id": 3,
+        "name": "Папка",
+        "price_kopecks": 15900,
+        "stock": 15
+      },
+      {
+        "id": 4,
+        "name": "P1-mxmzzjm5",
+        "price_kopecks": 100000,
+        "stock": 98
+      },
+      {
+        "id": 5,
+        "name": "P2-mxmzzjm5",
+        "price_kopecks": 25000,
+        "stock": 100
+      },
+      {
+        "id": 6,
+        "name": "P3-mxmzzjm5",
+        "price_kopecks": 3000,
+        "stock": 100
+      },
+      {
+        "id": 7,
+        "name": "P4-mxmzzjm5",
+        "price_kopecks": 300000,
+        "stock": 100
+      }
+    ]
+  },
+  {
+    "scenario": "S06",
+    "as": "c1",
+    "method": "GET",
+    "path": "/cart",
+    "status": 200,
+    "response": []
+  },
+  {
+    "scenario": "S06",
+    "as": "c1",
+    "method": "PUT",
+    "path": "/cart/5",
+    "body": {
+      "quantity": 1
+    },
+    "status": 204,
+    "response": ""
+  },
+  {
+    "scenario": "S06",
+    "as": "c1",
+    "method": "POST",
+    "path": "/orders",
+    "body": {},
+    "status": 201,
+    "response": {
+      "id": 2,
+      "status": "pending",
+      "created_at": "2026-12-14T08:15:28.825Z"
+    }
+  },
+  {
+    "scenario": "S06",
+    "as": "c1",
+    "method": "GET",
+    "path": "/orders",
+    "status": 200,
+    "response": [
+      {
+        "id": 2,
+        "user_id": 2,
+        "status": "pending",
+        "created_at": "2026-12-14T08:15:28.825Z",
+        "payment_ref": null,
+        "total_kopecks": "25000",
+        "items": [
+          {
+            "product_id": 5,
+            "name": "P2-mxmzzjm5",
+            "price_kopecks": 25000,
+            "quantity": 1
+          }
+        ]
+      },
+      {
+        "id": 1,
+        "user_id": 2,
+        "status": "paid",
+        "created_at": "2026-12-14T08:15:28.777Z",
+        "payment_ref": "852c5c5f-6ec5-4e03-9005-29491e35ef1f",
+        "total_kopecks": "200000",
+        "items": [
+          {
+            "product_id": 4,
+            "name": "P1-mxmzzjm5",
+            "price_kopecks": 100000,
+            "quantity": 2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "scenario": "S06",
+    "as": "anonymous",
+    "method": "GET",
+    "path": "/products",
+    "status": 200,
+    "response": [
+      {
+        "id": 1,
+        "name": "Блокнот",
+        "price_kopecks": 34900,
+        "stock": 20
+      },
+      {
+        "id": 2,
+        "name": "Ручка",
+        "price_kopecks": 7900,
+        "stock": 50
+      },
+      {
+        "id": 3,
+        "name": "Папка",
+        "price_kopecks": 15900,
+        "stock": 15
+      },
+      {
+        "id": 4,
+        "name": "P1-mxmzzjm5",
+        "price_kopecks": 100000,
+        "stock": 98
+      },
+      {
+        "id": 5,
+        "name": "P2-mxmzzjm5",
+        "price_kopecks": 25000,
+        "stock": 99
+      },
+      {
+        "id": 6,
+        "name": "P3-mxmzzjm5",
+        "price_kopecks": 3000,
+        "stock": 100
+      },
+      {
+        "id": 7,
+        "name": "P4-mxmzzjm5",
+        "price_kopecks": 300000,
+        "stock": 100
+      }
+    ]
+  },
+  {
+    "scenario": "S06",
+    "as": "c1",
+    "method": "POST",
+    "path": "/orders/2/cancel",
+    "body": {
+      "reason": "передумал"
+    },
+    "status": 200,
+    "response": {
+      "status": "cancelled"
+    }
+  },
+  {
+    "scenario": "S06",
+    "as": "anonymous",
+    "method": "GET",
+    "path": "/products",
+    "status": 200,
+    "response": [
+      {
+        "id": 1,
+        "name": "Блокнот",
+        "price_kopecks": 34900,
+        "stock": 20
+      },
+      {
+        "id": 2,
+        "name": "Ручка",
+        "price_kopecks": 7900,
+        "stock": 50
+      },
+      {
+        "id": 3,
+        "name": "Папка",
+        "price_kopecks": 15900,
+        "stock": 15
+      },
+      {
+        "id": 4,
+        "name": "P1-mxmzzjm5",
+        "price_kopecks": 100000,
+        "stock": 98
+      },
+      {
+        "id": 5,
+        "name": "P2-mxmzzjm5",
+        "price_kopecks": 25000,
+        "stock": 100
+      },
+      {
+        "id": 6,
+        "name": "P3-mxmzzjm5",
+        "price_kopecks": 3000,
+        "stock": 100
+      },
+      {
+        "id": 7,
+        "name": "P4-mxmzzjm5",
+        "price_kopecks": 300000,
+        "stock": 100
+      }
+    ]
+  },
+  {
+    "scenario": "S07",
+    "as": "c2",
+    "method": "GET",
+    "path": "/orders",
+    "status": 200,
+    "response": []
+  },
+  {
+    "scenario": "S07",
+    "as": "c2",
+    "method": "GET",
+    "path": "/orders/1",
+    "status": 404,
+    "response": {
+      "error": "Маршрут не найден"
+    }
+  },
+  {
+    "scenario": "S07",
+    "as": "c2",
+    "method": "POST",
+    "path": "/orders/1/pay",
+    "body": {
+      "payment_method": "card",
+      "card_token": "card_ok"
+    },
+    "status": 404,
+    "response": {
+      "error": "Заказ не найден"
+    }
+  },
+  {
+    "scenario": "S07",
+    "as": "c2",
+    "method": "POST",
+    "path": "/orders/1/cancel",
+    "body": {
+      "reason": "передумал"
+    },
+    "status": 404,
+    "response": {
+      "error": "Заказ не найден"
+    }
+  },
+  {
+    "scenario": "S07",
+    "as": "c1",
+    "method": "GET",
+    "path": "/orders",
+    "status": 200,
+    "response": [
+      {
+        "id": 2,
+        "user_id": 2,
+        "status": "cancelled",
+        "created_at": "2026-12-14T08:15:28.825Z",
+        "payment_ref": null,
+        "total_kopecks": "25000",
+        "items": [
+          {
+            "product_id": 5,
+            "name": "P2-mxmzzjm5",
+            "price_kopecks": 25000,
+            "quantity": 1
+          }
+        ]
+      },
+      {
+        "id": 1,
+        "user_id": 2,
+        "status": "paid",
+        "created_at": "2026-12-14T08:15:28.777Z",
+        "payment_ref": "852c5c5f-6ec5-4e03-9005-29491e35ef1f",
+        "total_kopecks": "200000",
+        "items": [
+          {
+            "product_id": 4,
+            "name": "P1-mxmzzjm5",
+            "price_kopecks": 100000,
+            "quantity": 2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "scenario": "extra",
+    "as": "selfadmin",
+    "method": "POST",
+    "path": "/auth/register",
+    "body": {
+      "email": "selfadmin-mxmzzjm5@test.local",
+      "password": "Passw0rd!x",
+      "region": "a",
+      "role": "admin"
+    },
+    "status": 201,
+    "response": {
+      "id": 4,
+      "email": "selfadmin-mxmzzjm5@test.local",
+      "role": "customer"
+    }
+  },
+  {
+    "scenario": "extra",
+    "as": "selfadmin",
+    "method": "POST",
+    "path": "/auth/login",
+    "body": {
+      "email": "selfadmin-mxmzzjm5@test.local",
+      "password": "Passw0rd!x"
+    },
+    "status": 200,
+    "response": {
+      "token": "eebd7f8101187b2f6c6450a5de63eb4602b3ae14a05627ccf25ec799003898b3",
+      "role": "customer"
+    }
+  }
+]

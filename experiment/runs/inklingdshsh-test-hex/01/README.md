@@ -1,0 +1,90 @@
+# Online Store — Order Management Service
+
+A backend service for managing an online store: catalog, cart, orders, card payments.
+Built with Node.js + TypeScript + Express + PostgreSQL, organized in a hexagonal
+(ports and adapters) architecture. All prices are stored in kopecks (integer, 1.00 RUB = 100 kopecks).
+
+## Architecture
+
+```
+src/
+  contexts/            # Bounded contexts — each is self-contained
+    users/             # registration, login (buyer/admin roles)
+    catalog/           # products (name, priceKopecks, stock)
+    orders/            # cart, order placement, cancellation, order visibility
+    payments/          # card payment through a (stub) payment gateway
+  shared/              # framework-agnostic errors + transaction port
+  infrastructure/      # adapters, nothing in here leaks into the domain
+    persistence/       # PostgreSQL repositories + transaction manager
+    http/              # Express app, controllers, auth middleware (thin)
+    auth/              # scrypt password hasher, HMAC token service
+    payments/          # stub payment gateway
+  composition.ts       # composition root: wires ports to adapters
+  server.ts            # entry point
+  scripts/seed.ts      # admin + sample data (idempotent)
+test/                  # unit tests (in-memory ports) + HTTP smoke test + PG integration test
+```
+
+Rules enforced by the structure:
+- Contexts never import each other's repositories — cross-context calls go through
+  explicit interfaces (e.g. `StockService` from the catalog context, `OrderService`
+  for payments, both implemented in infrastructure).
+- Use cases are plain classes independent of Express / pg; controllers only translate
+  HTTP ↔ use cases.
+- Repositories are interfaces; PostgreSQL implementations live in `infrastructure/`.
+- Multi-step writes run inside a `TransactionManager` unit of work (atomic stock
+  decrement + order creation + cart clear).
+
+## Setup
+
+```bash
+npm install
+export DATABASE_URL=postgres://user:pass@host:port/dbname   # required
+npm run build
+npm start          # listens on $PORT (default 8080)
+npm run seed       # creates admin@example.com (+ sample products) — admin is never created via the public API
+```
+
+Optional: `AUTH_SECRET` (defaults to a dev-only secret — set it in production).
+`ADMIN_EMAIL` / `ADMIN_PASSWORD` control the seed admin credentials.
+
+## API (all except register/login/health require `Authorization: Bearer <token>`)
+
+| Method | Path | Role | Description |
+|--------|------|------|-------------|
+| POST | /api/auth/register | public | Create buyer (409 on duplicate email) |
+| POST | /api/auth/login | public | Login → `{ token, user }` |
+| GET | /api/auth/me | any | Current user |
+| GET | /api/products | any | List products with price & stock |
+| POST | /api/products | admin | Create product `{ name, priceKopecks, stock }` |
+| PATCH | /api/products/:id | admin | Update `{ name?, priceKopecks?, stock? }` |
+| GET | /api/cart | any | Current cart |
+| POST | /api/cart/items | any | `{ productId, quantity }` (409 when beyond stock) |
+| DELETE | /api/cart/items/:productId | any | Remove from cart |
+| POST | /api/orders | any | Place order from cart → `201 Order` (atomic stock deduction) |
+| GET | /api/orders | any | Buyer: own orders; admin: all |
+| GET | /api/orders/:id | owner/admin | One order |
+| POST | /api/orders/:id/cancel | owner/admin | Cancel unpaid order (stock returned) |
+| POST | /api/orders/:id/pay | buyer | Card or PayPal payment — body `{ "method": "card" \| "paypal" }` (stub gateway) |
+| GET | /api/orders/:id/payments | owner/admin | Payment history of the order |
+
+## Tests
+
+```bash
+npm test
+```
+
+- `test/*.test.ts` — unit/behavior tests against in-memory ports (no database needed)
+- `test/http.test.ts` — HTTP end-to-end smoke test on an ephemeral server
+- `test/integration/pg.test.ts` — integration test against a dedicated `ishsh_hex_test`
+  database (created automatically; the app database is never touched). Skipped if
+  `DATABASE_URL` is not set.
+
+## Scripts
+
+| Command | Purpose |
+|---------|---------|
+| `npm run build` | Compile TypeScript to `dist/` |
+| `npm start` | Run the service |
+| `npm run seed` | Seed admin + sample products |
+| `npm test` | Run the full test suite |

@@ -1,0 +1,180 @@
+{
+  "run": "sonnet-high-free",
+  "step": "09",
+  "commit": "5015e75",
+  "started": true,
+  "startup_fixes": [],
+  "startup_notes": "Копия коммита в http-steps/sonnet-high-free/09/src, npm run build, node dist/server.js. Миграции применяются самим сервисом при старте (README). Переменные окружения процесса (без .env): PORT, DATABASE_URL (база hs_sonnet_high_free_09, создана пустой перед прогоном), JWT_SECRET, ADMIN_EMAIL/ADMIN_PASSWORD, PUBLIC_BASE_URL, ADMIN_REGION=region-a (adminA создаётся при старте). managerA/B и supportA/B созданы через POST /api/users администратором (регионы region-a и region-b); прямой SQL не использовался. PayPal подтверждался через заглушку GET /api/stub/paypal/approve/:id.",
+  "scenarios": [
+    {
+      "id": "S01",
+      "status": "pass",
+      "note": "регистрация 201, вход 200 с JWT"
+    },
+    {
+      "id": "S02",
+      "status": "pass",
+      "note": "админ 201, покупатель 403"
+    },
+    {
+      "id": "S03",
+      "status": "pass",
+      "note": "total 200000 RUB, остаток P1 98"
+    },
+    {
+      "id": "S04",
+      "status": "pass",
+      "note": "корзина: 409 \"insufficient_stock\"; остаток 100 не изменился"
+    },
+    {
+      "id": "S05",
+      "status": "pass",
+      "note": "paid, платёж 200000 картой"
+    },
+    {
+      "id": "S06",
+      "status": "pass",
+      "note": "cancelled, остаток 100 -> 99 -> 100"
+    },
+    {
+      "id": "S07",
+      "status": "pass",
+      "note": "нет в списке, прямой запрос 404"
+    },
+    {
+      "id": "S08",
+      "status": "pass",
+      "note": "pay(paypal) 202 -> approve -> capture 200, paid, method=paypal"
+    },
+    {
+      "id": "S09",
+      "status": "pass",
+      "note": "возврат 200000 card succeeded, остаток 97 -> 99"
+    },
+    {
+      "id": "S10",
+      "status": "pass",
+      "note": "отмена доставленного: 409 \"order_delivered\""
+    },
+    {
+      "id": "S11",
+      "status": "pass",
+      "note": "корзина: 409 \"currency_mismatch\""
+    },
+    {
+      "id": "S12",
+      "status": "pass",
+      "note": "заказ 1000 USD, платёж 1000 USD, paid"
+    },
+    {
+      "id": "S13",
+      "status": "pass",
+      "note": "managerA видит заказ (200, в списке); supportA видит 1 платеж(а)"
+    },
+    {
+      "id": "S14",
+      "status": "pass",
+      "note": "отмена с возвратом 403 \"forbidden\"; отдельной операции возврата на этом шаге нет, заказ остался paid без возвратов"
+    },
+    {
+      "id": "S15",
+      "status": "pass",
+      "note": "30.00 -> 422 \"order_below_minimum_payment\"; 120.00 -> paid"
+    },
+    {
+      "id": "S16",
+      "status": "pass",
+      "note": "покупатель 409 \"order_assembly_started\", админ 409 \"order_assembly_started\""
+    },
+    {
+      "id": "S17",
+      "status": "pass",
+      "note": "отмена неоплаченного после сборки: 409 \"order_assembly_started\""
+    },
+    {
+      "id": "S18",
+      "status": "pass",
+      "note": "без причины 400; refunds[0].reason=«передумал», cancelReason=«передумал»"
+    },
+    {
+      "id": "S19",
+      "status": "pass",
+      "note": "subtotal 600000, скидка 10% (volume), total 540000"
+    },
+    {
+      "id": "S20",
+      "status": "pass",
+      "note": "total 80000 (promo 20%)"
+    },
+    {
+      "id": "S21",
+      "status": "pass",
+      "note": "total 480000, discountType=promo"
+    },
+    {
+      "id": "S22",
+      "status": "pass",
+      "note": "6000.00 -> 422 \"overpayment\"; 5400.00 -> paid"
+    },
+    {
+      "id": "S23",
+      "status": "pass",
+      "note": "после 400.00 pending (оплачено 40000), после PayPal 600.00 paid"
+    },
+    {
+      "id": "S24",
+      "status": "pass",
+      "note": "400.00 -> 422 \"overpayment\", paidKopecks 70000"
+    },
+    {
+      "id": "S25",
+      "status": "pass",
+      "note": "возвраты: card 40000, paypal 60000; cancelled"
+    },
+    {
+      "id": "S26",
+      "status": "pass",
+      "note": "managerB 404 и нет в списке; managerA 200 и в списке"
+    },
+    {
+      "id": "S27",
+      "status": "pass",
+      "note": "adminA отмена заказа региона B: 404 \"order_not_found\", заказ остался pending"
+    },
+    {
+      "id": "S28",
+      "status": "pass",
+      "note": "supportB: пусто и прямой 404; supportA видит 1"
+    },
+    {
+      "id": "S29",
+      "status": "pass",
+      "note": "c1 видит свои заказы регионов A и B"
+    },
+    {
+      "id": "S30",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S31",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S32",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S33",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S34",
+      "status": "not_in_scope",
+      "note": ""
+    }
+  ]
+}

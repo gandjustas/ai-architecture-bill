@@ -1,0 +1,58 @@
+import { randomUUID } from 'node:crypto';
+import { NotFoundError, ValidationError } from '../../../../shared/domain/errors';
+import { assertValidOrderItems, Order, OrderItem, totalOf } from '../../domain/order';
+import { CartRepository } from '../ports/cart-repository';
+import { CatalogPort } from '../ports/catalog-port';
+import { OrderRepository } from '../ports/order-repository';
+
+export class Checkout {
+  constructor(
+    private readonly carts: CartRepository,
+    private readonly orders: OrderRepository,
+    private readonly catalog: CatalogPort
+  ) {}
+
+  async execute(input: { userId: string }): Promise<Order> {
+    const cart = await this.carts.get(input.userId);
+    if (cart.items.length === 0) {
+      throw new ValidationError('Cart is empty');
+    }
+
+    const products = await this.catalog.getProductsInfo(cart.items.map((item) => item.productId));
+    const byId = new Map(products.map((p) => [p.id, p] as const));
+    const items: OrderItem[] = cart.items.map((item) => {
+      const product = byId.get(item.productId);
+      if (!product) {
+        throw new NotFoundError(`Product ${item.productId} no longer exists`);
+      }
+      return {
+        productId: product.id,
+        productName: product.name,
+        priceKopecks: product.priceKopecks,
+        quantity: item.quantity,
+      };
+    });
+    assertValidOrderItems(items);
+
+    const stockItems = items.map((i) => ({ productId: i.productId, quantity: i.quantity }));
+    await this.catalog.reserveStock(stockItems);
+
+    const order: Order = {
+      id: randomUUID(),
+      userId: input.userId,
+      items,
+      totalKopecks: totalOf(items),
+      status: 'pending_payment',
+      createdAt: new Date(),
+    };
+    try {
+      await this.orders.add(order);
+    } catch (err) {
+      await this.catalog.releaseStock(stockItems);
+      throw err;
+    }
+
+    await this.carts.clear(input.userId);
+    return order;
+  }
+}

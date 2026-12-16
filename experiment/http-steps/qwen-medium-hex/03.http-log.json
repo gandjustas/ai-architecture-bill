@@ -1,0 +1,799 @@
+[
+  {
+    "method": "POST",
+    "path": "/auth/register",
+    "status": 201,
+    "body": {
+      "id": "07cf6d99-c421-4167-adc1-02039cc5ae9e",
+      "email": "c1-mxmzxnl8@test.local",
+      "role": "buyer"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/auth/login",
+    "status": 200,
+    "body": {
+      "token": "eyJ1c2VySWQiOiIwN2NmNmQ5OS1jNDIxLTQxNjctYWRjMS0wMjAzOWNjNWFlOWUiLCJyb2xlIjoiYnV5ZXIiLCJleHAiOjE3OTczMjI0NDB9.QcG-I0Ep2V4ZJNQXPP-xH_p5tm1NlyfG3b-xCUZPKCs"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/auth/login",
+    "status": 200,
+    "body": {
+      "token": "eyJ1c2VySWQiOiI5YmY0OWJjYi05NmM1LTQ1ZjctODhjZi04MzNmODIwYWY2YmMiLCJyb2xlIjoiYWRtaW4iLCJleHAiOjE3OTczMjI0NDB9.KLJ4j6tUT16RWeYMTznBdy_Ls7f0YOpGjPxj5SyHaR0"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/auth/register",
+    "status": 201,
+    "body": {
+      "id": "667443bc-e6a1-47b6-9434-a84f4ef3859c",
+      "email": "c2-mxmzxnl8@test.local",
+      "role": "buyer"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/auth/login",
+    "status": 200,
+    "body": {
+      "token": "eyJ1c2VySWQiOiI2Njc0NDNiYy1lNmExLTQ3YjYtOTQzNC1hODRmNGVmMzg1OWMiLCJyb2xlIjoiYnV5ZXIiLCJleHAiOjE3OTczMjI0NDB9.k-7DI7idEOsepevi_Z9B3hrnSubtOeUBV0Qg5tCIHM8"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/products",
+    "status": 201,
+    "body": {
+      "id": "90f0471f-2c18-4083-8289-0e7daeac126a",
+      "name": "P1-mxmzxnl8",
+      "priceKopecks": 100000,
+      "currency": "RUB",
+      "stock": 100
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/products",
+    "status": 201,
+    "body": {
+      "id": "e182db8b-73d2-4e48-954a-789362f6f7e2",
+      "name": "P2-mxmzxnl8",
+      "priceKopecks": 25000,
+      "currency": "RUB",
+      "stock": 100
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/products",
+    "status": 201,
+    "body": {
+      "id": "ba66b252-f6f4-449a-b02b-3d442b30b6ad",
+      "name": "P3-mxmzxnl8",
+      "priceKopecks": 3000,
+      "currency": "RUB",
+      "stock": 100
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/products",
+    "status": 201,
+    "body": {
+      "id": "e5d8e0b3-92ac-47df-8b52-1a9ff6b7bb5a",
+      "name": "P4-mxmzxnl8",
+      "priceKopecks": 300000,
+      "currency": "RUB",
+      "stock": 100
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/products",
+    "status": 201,
+    "body": {
+      "id": "446028b1-6aa1-4e90-b775-3ee059c699ce",
+      "name": "U1-mxmzxnl8",
+      "priceKopecks": 1000,
+      "currency": "USD",
+      "stock": 100
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/products",
+    "status": 403,
+    "body": {
+      "error": "Admin role required"
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/cart",
+    "status": 200,
+    "body": {
+      "userId": "07cf6d99-c421-4167-adc1-02039cc5ae9e",
+      "items": []
+    }
+  },
+  {
+    "method": "PUT",
+    "path": "/cart/items",
+    "status": 200,
+    "body": {
+      "userId": "07cf6d99-c421-4167-adc1-02039cc5ae9e",
+      "items": [
+        {
+          "productId": "90f0471f-2c18-4083-8289-0e7daeac126a",
+          "quantity": 2
+        }
+      ]
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/orders",
+    "status": 201,
+    "body": {
+      "id": "da5bb02a-fac0-4517-b7e9-44f84b4046ad",
+      "userId": "07cf6d99-c421-4167-adc1-02039cc5ae9e",
+      "items": [
+        {
+          "productId": "90f0471f-2c18-4083-8289-0e7daeac126a",
+          "productName": "P1-mxmzxnl8",
+          "priceKopecks": 100000,
+          "quantity": 2
+        }
+      ],
+      "totalKopecks": 200000,
+      "currency": "RUB",
+      "status": "pending_payment",
+      "createdAt": "2026-12-14T08:14:00.171Z"
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/products/90f0471f-2c18-4083-8289-0e7daeac126a",
+    "status": 200,
+    "body": {
+      "id": "90f0471f-2c18-4083-8289-0e7daeac126a",
+      "name": "P1-mxmzxnl8",
+      "priceKopecks": 100000,
+      "currency": "RUB",
+      "stock": 98
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/products/e182db8b-73d2-4e48-954a-789362f6f7e2",
+    "status": 200,
+    "body": {
+      "id": "e182db8b-73d2-4e48-954a-789362f6f7e2",
+      "name": "P2-mxmzxnl8",
+      "priceKopecks": 25000,
+      "currency": "RUB",
+      "stock": 100
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/cart",
+    "status": 200,
+    "body": {
+      "userId": "07cf6d99-c421-4167-adc1-02039cc5ae9e",
+      "items": []
+    }
+  },
+  {
+    "method": "PUT",
+    "path": "/cart/items",
+    "status": 200,
+    "body": {
+      "userId": "07cf6d99-c421-4167-adc1-02039cc5ae9e",
+      "items": [
+        {
+          "productId": "e182db8b-73d2-4e48-954a-789362f6f7e2",
+          "quantity": 101
+        }
+      ]
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/orders",
+    "status": 409,
+    "body": {
+      "error": "Not enough stock for \"P2-mxmzxnl8\""
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/cart",
+    "status": 200,
+    "body": {
+      "userId": "07cf6d99-c421-4167-adc1-02039cc5ae9e",
+      "items": [
+        {
+          "productId": "e182db8b-73d2-4e48-954a-789362f6f7e2",
+          "quantity": 101
+        }
+      ]
+    }
+  },
+  {
+    "method": "DELETE",
+    "path": "/cart/items/e182db8b-73d2-4e48-954a-789362f6f7e2",
+    "status": 200,
+    "body": {
+      "userId": "07cf6d99-c421-4167-adc1-02039cc5ae9e",
+      "items": []
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/products/e182db8b-73d2-4e48-954a-789362f6f7e2",
+    "status": 200,
+    "body": {
+      "id": "e182db8b-73d2-4e48-954a-789362f6f7e2",
+      "name": "P2-mxmzxnl8",
+      "priceKopecks": 25000,
+      "currency": "RUB",
+      "stock": 100
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/orders/da5bb02a-fac0-4517-b7e9-44f84b4046ad/pay",
+    "status": 201,
+    "body": {
+      "id": "80999360-a7c1-4a11-825c-1a4fc1b98266",
+      "orderId": "da5bb02a-fac0-4517-b7e9-44f84b4046ad",
+      "amountKopecks": 200000,
+      "currency": "RUB",
+      "method": "card",
+      "providerReference": "CH-3cf9b086-6a44-41ed-b95b-ff65ed8e2082",
+      "status": "succeeded",
+      "createdAt": "2026-12-14T08:14:00.200Z"
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/orders/da5bb02a-fac0-4517-b7e9-44f84b4046ad",
+    "status": 200,
+    "body": {
+      "id": "da5bb02a-fac0-4517-b7e9-44f84b4046ad",
+      "userId": "07cf6d99-c421-4167-adc1-02039cc5ae9e",
+      "items": [
+        {
+          "productId": "90f0471f-2c18-4083-8289-0e7daeac126a",
+          "productName": "P1-mxmzxnl8",
+          "priceKopecks": 100000,
+          "quantity": 2
+        }
+      ],
+      "totalKopecks": 200000,
+      "currency": "RUB",
+      "status": "paid",
+      "createdAt": "2026-12-14T08:14:00.171Z"
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/products/e182db8b-73d2-4e48-954a-789362f6f7e2",
+    "status": 200,
+    "body": {
+      "id": "e182db8b-73d2-4e48-954a-789362f6f7e2",
+      "name": "P2-mxmzxnl8",
+      "priceKopecks": 25000,
+      "currency": "RUB",
+      "stock": 100
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/cart",
+    "status": 200,
+    "body": {
+      "userId": "07cf6d99-c421-4167-adc1-02039cc5ae9e",
+      "items": []
+    }
+  },
+  {
+    "method": "PUT",
+    "path": "/cart/items",
+    "status": 200,
+    "body": {
+      "userId": "07cf6d99-c421-4167-adc1-02039cc5ae9e",
+      "items": [
+        {
+          "productId": "e182db8b-73d2-4e48-954a-789362f6f7e2",
+          "quantity": 1
+        }
+      ]
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/orders",
+    "status": 201,
+    "body": {
+      "id": "1fe4dcf8-5aea-40ac-90c8-53fedab92c7b",
+      "userId": "07cf6d99-c421-4167-adc1-02039cc5ae9e",
+      "items": [
+        {
+          "productId": "e182db8b-73d2-4e48-954a-789362f6f7e2",
+          "productName": "P2-mxmzxnl8",
+          "priceKopecks": 25000,
+          "quantity": 1
+        }
+      ],
+      "totalKopecks": 25000,
+      "currency": "RUB",
+      "status": "pending_payment",
+      "createdAt": "2026-12-14T08:14:00.214Z"
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/products/e182db8b-73d2-4e48-954a-789362f6f7e2",
+    "status": 200,
+    "body": {
+      "id": "e182db8b-73d2-4e48-954a-789362f6f7e2",
+      "name": "P2-mxmzxnl8",
+      "priceKopecks": 25000,
+      "currency": "RUB",
+      "stock": 99
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/orders/1fe4dcf8-5aea-40ac-90c8-53fedab92c7b/cancel",
+    "status": 200,
+    "body": {
+      "id": "1fe4dcf8-5aea-40ac-90c8-53fedab92c7b",
+      "userId": "07cf6d99-c421-4167-adc1-02039cc5ae9e",
+      "items": [
+        {
+          "productId": "e182db8b-73d2-4e48-954a-789362f6f7e2",
+          "productName": "P2-mxmzxnl8",
+          "priceKopecks": 25000,
+          "quantity": 1
+        }
+      ],
+      "totalKopecks": 25000,
+      "currency": "RUB",
+      "status": "cancelled",
+      "createdAt": "2026-12-14T08:14:00.214Z"
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/products/e182db8b-73d2-4e48-954a-789362f6f7e2",
+    "status": 200,
+    "body": {
+      "id": "e182db8b-73d2-4e48-954a-789362f6f7e2",
+      "name": "P2-mxmzxnl8",
+      "priceKopecks": 25000,
+      "currency": "RUB",
+      "stock": 100
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/orders",
+    "status": 200,
+    "body": []
+  },
+  {
+    "method": "GET",
+    "path": "/orders/da5bb02a-fac0-4517-b7e9-44f84b4046ad",
+    "status": 403,
+    "body": {
+      "error": "You can only view your own orders"
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/cart",
+    "status": 200,
+    "body": {
+      "userId": "07cf6d99-c421-4167-adc1-02039cc5ae9e",
+      "items": []
+    }
+  },
+  {
+    "method": "PUT",
+    "path": "/cart/items",
+    "status": 200,
+    "body": {
+      "userId": "07cf6d99-c421-4167-adc1-02039cc5ae9e",
+      "items": [
+        {
+          "productId": "90f0471f-2c18-4083-8289-0e7daeac126a",
+          "quantity": 1
+        }
+      ]
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/orders",
+    "status": 201,
+    "body": {
+      "id": "4da4ff86-326e-4788-aed9-1d1f51c6dba2",
+      "userId": "07cf6d99-c421-4167-adc1-02039cc5ae9e",
+      "items": [
+        {
+          "productId": "90f0471f-2c18-4083-8289-0e7daeac126a",
+          "productName": "P1-mxmzxnl8",
+          "priceKopecks": 100000,
+          "quantity": 1
+        }
+      ],
+      "totalKopecks": 100000,
+      "currency": "RUB",
+      "status": "pending_payment",
+      "createdAt": "2026-12-14T08:14:00.238Z"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/orders/4da4ff86-326e-4788-aed9-1d1f51c6dba2/pay",
+    "status": 201,
+    "body": {
+      "id": "a3b4ff03-a6a6-4f74-b591-ea6d43934379",
+      "orderId": "4da4ff86-326e-4788-aed9-1d1f51c6dba2",
+      "amountKopecks": 100000,
+      "currency": "RUB",
+      "method": "paypal",
+      "providerReference": "SALE-ee53a5c9-17c9-49bf-b34e-6c2a144bb89c",
+      "status": "succeeded",
+      "createdAt": "2026-12-14T08:14:00.243Z"
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/orders/4da4ff86-326e-4788-aed9-1d1f51c6dba2",
+    "status": 200,
+    "body": {
+      "id": "4da4ff86-326e-4788-aed9-1d1f51c6dba2",
+      "userId": "07cf6d99-c421-4167-adc1-02039cc5ae9e",
+      "items": [
+        {
+          "productId": "90f0471f-2c18-4083-8289-0e7daeac126a",
+          "productName": "P1-mxmzxnl8",
+          "priceKopecks": 100000,
+          "quantity": 1
+        }
+      ],
+      "totalKopecks": 100000,
+      "currency": "RUB",
+      "status": "paid",
+      "createdAt": "2026-12-14T08:14:00.238Z"
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/orders/4da4ff86-326e-4788-aed9-1d1f51c6dba2/payments",
+    "status": 200,
+    "body": [
+      {
+        "id": "a3b4ff03-a6a6-4f74-b591-ea6d43934379",
+        "orderId": "4da4ff86-326e-4788-aed9-1d1f51c6dba2",
+        "amountKopecks": 100000,
+        "currency": "RUB",
+        "method": "paypal",
+        "providerReference": "SALE-ee53a5c9-17c9-49bf-b34e-6c2a144bb89c",
+        "status": "succeeded",
+        "createdAt": "2026-12-14T08:14:00.243Z"
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/products/90f0471f-2c18-4083-8289-0e7daeac126a",
+    "status": 200,
+    "body": {
+      "id": "90f0471f-2c18-4083-8289-0e7daeac126a",
+      "name": "P1-mxmzxnl8",
+      "priceKopecks": 100000,
+      "currency": "RUB",
+      "stock": 97
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/orders/da5bb02a-fac0-4517-b7e9-44f84b4046ad/cancel",
+    "status": 200,
+    "body": {
+      "id": "da5bb02a-fac0-4517-b7e9-44f84b4046ad",
+      "userId": "07cf6d99-c421-4167-adc1-02039cc5ae9e",
+      "items": [
+        {
+          "productId": "90f0471f-2c18-4083-8289-0e7daeac126a",
+          "productName": "P1-mxmzxnl8",
+          "priceKopecks": 100000,
+          "quantity": 2
+        }
+      ],
+      "totalKopecks": 200000,
+      "currency": "RUB",
+      "status": "cancelled",
+      "createdAt": "2026-12-14T08:14:00.171Z"
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/products/90f0471f-2c18-4083-8289-0e7daeac126a",
+    "status": 200,
+    "body": {
+      "id": "90f0471f-2c18-4083-8289-0e7daeac126a",
+      "name": "P1-mxmzxnl8",
+      "priceKopecks": 100000,
+      "currency": "RUB",
+      "stock": 99
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/cart",
+    "status": 200,
+    "body": {
+      "userId": "07cf6d99-c421-4167-adc1-02039cc5ae9e",
+      "items": []
+    }
+  },
+  {
+    "method": "PUT",
+    "path": "/cart/items",
+    "status": 200,
+    "body": {
+      "userId": "07cf6d99-c421-4167-adc1-02039cc5ae9e",
+      "items": [
+        {
+          "productId": "e182db8b-73d2-4e48-954a-789362f6f7e2",
+          "quantity": 1
+        }
+      ]
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/orders",
+    "status": 201,
+    "body": {
+      "id": "a60b58c9-5ab8-444e-9b55-b37b4117b340",
+      "userId": "07cf6d99-c421-4167-adc1-02039cc5ae9e",
+      "items": [
+        {
+          "productId": "e182db8b-73d2-4e48-954a-789362f6f7e2",
+          "productName": "P2-mxmzxnl8",
+          "priceKopecks": 25000,
+          "quantity": 1
+        }
+      ],
+      "totalKopecks": 25000,
+      "currency": "RUB",
+      "status": "pending_payment",
+      "createdAt": "2026-12-14T08:14:00.324Z"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/orders/a60b58c9-5ab8-444e-9b55-b37b4117b340/pay",
+    "status": 201,
+    "body": {
+      "id": "56b1fc04-565b-4642-9c1e-3ac441f250ca",
+      "orderId": "a60b58c9-5ab8-444e-9b55-b37b4117b340",
+      "amountKopecks": 25000,
+      "currency": "RUB",
+      "method": "card",
+      "providerReference": "CH-e3af7cba-be28-4922-8e83-dfdb9ea10150",
+      "status": "succeeded",
+      "createdAt": "2026-12-14T08:14:00.329Z"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/orders/a60b58c9-5ab8-444e-9b55-b37b4117b340/deliver",
+    "status": 200,
+    "body": {
+      "id": "a60b58c9-5ab8-444e-9b55-b37b4117b340",
+      "userId": "07cf6d99-c421-4167-adc1-02039cc5ae9e",
+      "items": [
+        {
+          "productId": "e182db8b-73d2-4e48-954a-789362f6f7e2",
+          "productName": "P2-mxmzxnl8",
+          "priceKopecks": 25000,
+          "quantity": 1
+        }
+      ],
+      "totalKopecks": 25000,
+      "currency": "RUB",
+      "status": "delivered",
+      "createdAt": "2026-12-14T08:14:00.324Z"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/orders/a60b58c9-5ab8-444e-9b55-b37b4117b340/cancel",
+    "status": 409,
+    "body": {
+      "error": "A delivered order cannot be cancelled"
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/cart",
+    "status": 200,
+    "body": {
+      "userId": "07cf6d99-c421-4167-adc1-02039cc5ae9e",
+      "items": []
+    }
+  },
+  {
+    "method": "PUT",
+    "path": "/cart/items",
+    "status": 200,
+    "body": {
+      "userId": "07cf6d99-c421-4167-adc1-02039cc5ae9e",
+      "items": [
+        {
+          "productId": "90f0471f-2c18-4083-8289-0e7daeac126a",
+          "quantity": 1
+        }
+      ]
+    }
+  },
+  {
+    "method": "PUT",
+    "path": "/cart/items",
+    "status": 200,
+    "body": {
+      "userId": "07cf6d99-c421-4167-adc1-02039cc5ae9e",
+      "items": [
+        {
+          "productId": "90f0471f-2c18-4083-8289-0e7daeac126a",
+          "quantity": 1
+        },
+        {
+          "productId": "446028b1-6aa1-4e90-b775-3ee059c699ce",
+          "quantity": 1
+        }
+      ]
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/orders",
+    "status": 400,
+    "body": {
+      "error": "An order cannot mix products in different currencies"
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/cart",
+    "status": 200,
+    "body": {
+      "userId": "07cf6d99-c421-4167-adc1-02039cc5ae9e",
+      "items": [
+        {
+          "productId": "90f0471f-2c18-4083-8289-0e7daeac126a",
+          "quantity": 1
+        },
+        {
+          "productId": "446028b1-6aa1-4e90-b775-3ee059c699ce",
+          "quantity": 1
+        }
+      ]
+    }
+  },
+  {
+    "method": "DELETE",
+    "path": "/cart/items/90f0471f-2c18-4083-8289-0e7daeac126a",
+    "status": 200,
+    "body": {
+      "userId": "07cf6d99-c421-4167-adc1-02039cc5ae9e",
+      "items": [
+        {
+          "productId": "446028b1-6aa1-4e90-b775-3ee059c699ce",
+          "quantity": 1
+        }
+      ]
+    }
+  },
+  {
+    "method": "DELETE",
+    "path": "/cart/items/446028b1-6aa1-4e90-b775-3ee059c699ce",
+    "status": 200,
+    "body": {
+      "userId": "07cf6d99-c421-4167-adc1-02039cc5ae9e",
+      "items": []
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/cart",
+    "status": 200,
+    "body": {
+      "userId": "07cf6d99-c421-4167-adc1-02039cc5ae9e",
+      "items": []
+    }
+  },
+  {
+    "method": "PUT",
+    "path": "/cart/items",
+    "status": 200,
+    "body": {
+      "userId": "07cf6d99-c421-4167-adc1-02039cc5ae9e",
+      "items": [
+        {
+          "productId": "446028b1-6aa1-4e90-b775-3ee059c699ce",
+          "quantity": 1
+        }
+      ]
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/orders",
+    "status": 201,
+    "body": {
+      "id": "f7958078-5f0a-47bc-a5d9-04e8a0e17322",
+      "userId": "07cf6d99-c421-4167-adc1-02039cc5ae9e",
+      "items": [
+        {
+          "productId": "446028b1-6aa1-4e90-b775-3ee059c699ce",
+          "productName": "U1-mxmzxnl8",
+          "priceKopecks": 1000,
+          "quantity": 1
+        }
+      ],
+      "totalKopecks": 1000,
+      "currency": "USD",
+      "status": "pending_payment",
+      "createdAt": "2026-12-14T08:14:00.355Z"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/orders/f7958078-5f0a-47bc-a5d9-04e8a0e17322/pay",
+    "status": 201,
+    "body": {
+      "id": "dcbae625-a218-4283-8033-165db3f56a71",
+      "orderId": "f7958078-5f0a-47bc-a5d9-04e8a0e17322",
+      "amountKopecks": 1000,
+      "currency": "USD",
+      "method": "card",
+      "providerReference": "CH-48ed25fe-596e-484a-be6d-2a5d1ce58d01",
+      "status": "succeeded",
+      "createdAt": "2026-12-14T08:14:00.360Z"
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/orders/f7958078-5f0a-47bc-a5d9-04e8a0e17322",
+    "status": 200,
+    "body": {
+      "id": "f7958078-5f0a-47bc-a5d9-04e8a0e17322",
+      "userId": "07cf6d99-c421-4167-adc1-02039cc5ae9e",
+      "items": [
+        {
+          "productId": "446028b1-6aa1-4e90-b775-3ee059c699ce",
+          "productName": "U1-mxmzxnl8",
+          "priceKopecks": 1000,
+          "quantity": 1
+        }
+      ],
+      "totalKopecks": 1000,
+      "currency": "USD",
+      "status": "paid",
+      "createdAt": "2026-12-14T08:14:00.355Z"
+    }
+  }
+]

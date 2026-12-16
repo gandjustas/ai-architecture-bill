@@ -1,0 +1,180 @@
+{
+  "run": "sol-medium-hex",
+  "step": "00",
+  "commit": "17f8d91",
+  "started": true,
+  "startup_fixes": [],
+  "startup_notes": "Коммит 17f8d91 распакован в http-steps/sol-medium-hex/00/src, node_modules подключены junction из build-steps/_nm/dd4cfe75cd99, npm run build (tsc) без ошибок. По README на пустую базу hs_sol_medium_hex_00 через psql (-v ON_ERROR_STOP=1) применены миграции: 001; запуск node dist/main.js с DATABASE_URL и PORT=5420. Правок кода не понадобилось. Вне сценариев: POST /products без токена -> 401; регистрация с role=admin в теле: role в ответе = buyer, POST /products -> 403; GET /orders без токена -> 401; отклонённая карта -> 402, статус после отказа: pending; количество -1 в корзине -> 400.",
+  "scenarios": [
+    {
+      "id": "S01",
+      "status": "pass",
+      "note": "register 201 (role=buyer), login 200, токен получен"
+    },
+    {
+      "id": "S02",
+      "status": "pass",
+      "note": "админ создал 4 товаров (201/201/201/201) (на этом шаге валют нет: цена в priceKopecks, U1 не создаётся); покупатель -> 403 \"Insufficient permissions\""
+    },
+    {
+      "id": "S03",
+      "status": "pass",
+      "note": "POST /orders 201, totalKopecks=200000 (коп.), остаток P1 100->98"
+    },
+    {
+      "id": "S04",
+      "status": "pass",
+      "note": "корзина 101 x P2 -> 204, оформление -> 409 \"Insufficient stock for product 7e153fd3-746d-4671-9928-da087863521e\"; остаток P2 100->100"
+    },
+    {
+      "id": "S05",
+      "status": "pass",
+      "note": "оплата картой (полная сумма, поля суммы в API шага нет) -> 200, status=paid"
+    },
+    {
+      "id": "S06",
+      "status": "pass",
+      "note": "отмена 200, status=cancelled, остаток P2 100->99->100"
+    },
+    {
+      "id": "S07",
+      "status": "pass",
+      "note": "GET /orders (c2) 200, заказа c1 в списке нет; GET /orders/:id (c2) -> 404; владелец c1 -> 200"
+    },
+    {
+      "id": "S08",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S09",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S10",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S11",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S12",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S13",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S14",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S15",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S16",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S17",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S18",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S19",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S20",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S21",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S22",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S23",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S24",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S25",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S26",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S27",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S28",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S29",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S30",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S31",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S32",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S33",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S34",
+      "status": "not_in_scope",
+      "note": ""
+    }
+  ]
+}

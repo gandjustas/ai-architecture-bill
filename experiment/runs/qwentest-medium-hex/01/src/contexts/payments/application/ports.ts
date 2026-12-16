@@ -1,0 +1,35 @@
+import { Payment } from '../domain/payment';
+
+export interface PaymentRepository {
+  create(payment: Payment): Promise<void>;
+  listByOrder(orderId: string): Promise<Payment[]>;
+}
+
+export interface CardPaymentGateway {
+  charge(input: { cardNumber: string; amountKopecks: number }): Promise<{ approved: boolean }>;
+}
+
+/** PayPal-style API: a payment is created first, then executed with a payer id. */
+export interface PaypalGateway {
+  createPayment(input: {
+    amountKopecks: number;
+    description: string;
+  }): Promise<{ paypalPaymentId: string; approvalUrl: string }>;
+  executePayment(input: {
+    paypalPaymentId: string;
+    payerId: string;
+  }): Promise<{ state: 'approved' | 'failed' }>;
+}
+
+export interface OrderView {
+  id: string;
+  userId: string;
+  status: string;
+  totalKopecks: number;
+}
+
+/** Cross-context contract to the orders context. */
+export interface OrdersPort {
+  findOrder(orderId: string): Promise<OrderView | null>;
+  markPaid(orderId: string): Promise<void>;
+}

@@ -1,0 +1,70 @@
+import type { PoolClient } from "pg";
+import type { OrdersRepository } from "../ports.js";
+import type { Order, CartItem } from "../domain.js";
+const fields =
+  'id,buyer_id AS "buyerId",items,status,payment_method AS "paymentMethod",refund,to_json(total_kopecks) AS "totalKopecks"';
+export class PgOrders implements OrdersRepository {
+  constructor(private db: PoolClient) {}
+  async lockCart(id: number) {
+    await this.db.query("SELECT pg_advisory_xact_lock(1,$1)", [id]);
+  }
+  async cart(id: number) {
+    return (
+      await this.db.query<CartItem>(
+        'SELECT product_id AS "productId", quantity FROM cart_items WHERE buyer_id=$1 ORDER BY product_id',
+        [id],
+      )
+    ).rows;
+  }
+  async setItem(id: number, { productId, quantity }: CartItem) {
+    if (quantity === 0)
+      await this.db.query(
+        "DELETE FROM cart_items WHERE buyer_id=$1 AND product_id=$2",
+        [id, productId],
+      );
+    else
+      await this.db.query(
+        "INSERT INTO cart_items VALUES($1,$2,$3) ON CONFLICT(buyer_id,product_id) DO UPDATE SET quantity=excluded.quantity",
+        [id, productId, quantity],
+      );
+  }
+  async clear(id: number) {
+    await this.db.query("DELETE FROM cart_items WHERE buyer_id=$1", [id]);
+  }
+  async insert(order: Omit<Order, "id">) {
+    const { rows } = await this.db.query<{ id: number }>(
+      "INSERT INTO orders(buyer_id,items,status,total_kopecks) VALUES($1,$2,$3,$4) RETURNING id",
+      [
+        order.buyerId,
+        JSON.stringify(order.items),
+        order.status,
+        order.totalKopecks,
+      ],
+    );
+    return { ...order, id: rows[0].id };
+  }
+  async lockOrder(id: number) {
+    return (
+      await this.db.query<Order>(
+        "SELECT " + fields + " FROM orders WHERE id=$1 FOR UPDATE",
+        [id],
+      )
+    ).rows[0];
+  }
+  async saveStatus(order: Order) {
+    await this.db.query(
+      "UPDATE orders SET status=$2, payment_method=$3, refund=$4 WHERE id=$1",
+      [order.id, order.status, order.paymentMethod, order.refund],
+    );
+  }
+  async list(buyer?: number) {
+    return (
+      await this.db.query<Order>(
+        "SELECT " +
+          fields +
+          " FROM orders WHERE ($1::int IS NULL OR buyer_id=$1) ORDER BY id DESC",
+        [buyer ?? null],
+      )
+    ).rows;
+  }
+}

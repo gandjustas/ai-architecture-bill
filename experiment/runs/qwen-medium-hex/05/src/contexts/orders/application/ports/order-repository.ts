@@ -1,0 +1,10 @@
+import { Order, OrderStatus } from '../../domain/order';
+
+export interface OrderRepository {
+  add(order: Order): Promise<void>;
+  findById(id: string): Promise<Order | null>;
+  listByUser(userId: string): Promise<Order[]>;
+  listAll(): Promise<Order[]>;
+  /** Conditional status transition; returns false if current status differs from expected. */
+  updateStatus(orderId: string, expected: OrderStatus, next: OrderStatus): Promise<boolean>;
+}

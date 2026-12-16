@@ -1,0 +1,23 @@
+import { ForbiddenError, NotFoundError } from '../../../shared/errors';
+import { requireUuid } from '../../../shared/validation';
+import { Actor } from '../../users/domain/user';
+import { Order } from '../domain/order';
+import { OrderRepository } from '../domain/ports';
+
+/** Use case: mark a paid order as delivered (fulfillment, admin only). */
+export class MarkOrderDelivered {
+  constructor(private readonly orders: OrderRepository) {}
+
+  async execute(actor: Actor, orderId: unknown): Promise<Order> {
+    if (actor.role !== 'admin') {
+      throw new ForbiddenError('admin privileges required');
+    }
+    const order = await this.orders.findById(requireUuid(orderId, 'orderId'));
+    if (!order) {
+      throw new NotFoundError('order not found');
+    }
+    order.markDelivered();
+    await this.orders.updateStatus(order.id, order.status);
+    return order;
+  }
+}

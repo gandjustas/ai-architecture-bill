@@ -1,0 +1,107 @@
+-- Orders service schema
+-- Prices are stored in minor units (kopecks for RUB, cents for USD/EUR) to avoid float rounding.
+
+CREATE EXTENSION IF NOT EXISTS pgcrypto;
+
+CREATE TABLE IF NOT EXISTS users (
+  id            uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  email         text NOT NULL UNIQUE,
+  password_hash text NOT NULL,
+  role          text NOT NULL CHECK (role IN ('customer', 'admin')),
+  created_at    timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS products (
+  id            uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  name          text NOT NULL,
+  description   text NOT NULL DEFAULT '',
+  price_kopecks bigint NOT NULL CHECK (price_kopecks >= 0),
+  currency      text NOT NULL DEFAULT 'RUB' CHECK (currency IN ('RUB', 'USD', 'EUR')),
+  stock         integer NOT NULL DEFAULT 0 CHECK (stock >= 0),
+  created_at    timestamptz NOT NULL DEFAULT now(),
+  updated_at    timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS cart_items (
+  id         uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id    uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  product_id uuid NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+  quantity   integer NOT NULL CHECK (quantity > 0),
+  UNIQUE (user_id, product_id)
+);
+
+CREATE TABLE IF NOT EXISTS orders (
+  id             uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id        uuid NOT NULL REFERENCES users(id),
+  status         text NOT NULL DEFAULT 'pending_payment'
+                 CHECK (status IN ('pending_payment', 'paid', 'delivered', 'cancelled')),
+  total_kopecks  bigint NOT NULL CHECK (total_kopecks >= 0),
+  currency       text NOT NULL DEFAULT 'RUB' CHECK (currency IN ('RUB', 'USD', 'EUR')),
+  created_at     timestamptz NOT NULL DEFAULT now(),
+  updated_at     timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS order_items (
+  id                 uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  order_id           uuid NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
+  product_id         uuid NOT NULL REFERENCES products(id),
+  product_name       text NOT NULL,
+  unit_price_kopecks bigint NOT NULL CHECK (unit_price_kopecks >= 0),
+  quantity           integer NOT NULL CHECK (quantity > 0),
+  currency           text NOT NULL DEFAULT 'RUB' CHECK (currency IN ('RUB', 'USD', 'EUR'))
+);
+
+CREATE TABLE IF NOT EXISTS payments (
+  id              uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  order_id        uuid NOT NULL REFERENCES orders(id),
+  amount_kopecks  bigint NOT NULL CHECK (amount_kopecks >= 0),
+  currency        text NOT NULL DEFAULT 'RUB' CHECK (currency IN ('RUB', 'USD', 'EUR')),
+  status          text NOT NULL CHECK (status IN ('pending', 'succeeded', 'failed')),
+  method          text NOT NULL DEFAULT 'card' CHECK (method IN ('card', 'paypal')),
+  transaction_id  text,
+  approval_url    text,
+  created_at      timestamptz NOT NULL DEFAULT now(),
+  updated_at      timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS refunds (
+  id              uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  order_id        uuid NOT NULL REFERENCES orders(id),
+  payment_id      uuid NOT NULL REFERENCES payments(id),
+  method          text NOT NULL CHECK (method IN ('card', 'paypal')),
+  amount_kopecks  bigint NOT NULL CHECK (amount_kopecks > 0),
+  currency        text NOT NULL DEFAULT 'RUB' CHECK (currency IN ('RUB', 'USD', 'EUR')),
+  status          text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'succeeded', 'failed')),
+  transaction_id  text,
+  created_at      timestamptz NOT NULL DEFAULT now(),
+  updated_at      timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_orders_user_id ON orders(user_id);
+CREATE INDEX IF NOT EXISTS idx_order_items_order_id ON order_items(order_id);
+CREATE INDEX IF NOT EXISTS idx_cart_items_user_id ON cart_items(user_id);
+CREATE INDEX IF NOT EXISTS idx_payments_order_id ON payments(order_id);
+CREATE INDEX IF NOT EXISTS idx_refunds_order_id ON refunds(order_id);
+CREATE INDEX IF NOT EXISTS idx_refunds_payment_id ON refunds(payment_id);
+
+-- Migration for existing databases (idempotent): add payment method columns.
+ALTER TABLE payments ADD COLUMN IF NOT EXISTS method text NOT NULL DEFAULT 'card'
+  CHECK (method IN ('card', 'paypal'));
+ALTER TABLE payments ADD COLUMN IF NOT EXISTS approval_url text;
+
+-- Migration for existing orders tables: allow the 'delivered' status.
+ALTER TABLE orders DROP CONSTRAINT IF EXISTS orders_status_check;
+ALTER TABLE orders ADD CONSTRAINT orders_status_check
+  CHECK (status IN ('pending_payment', 'paid', 'delivered', 'cancelled'));
+
+-- Migration for existing databases (idempotent): add currency columns.
+ALTER TABLE products ADD COLUMN IF NOT EXISTS currency text NOT NULL DEFAULT 'RUB'
+  CHECK (currency IN ('RUB', 'USD', 'EUR'));
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS currency text NOT NULL DEFAULT 'RUB'
+  CHECK (currency IN ('RUB', 'USD', 'EUR'));
+ALTER TABLE order_items ADD COLUMN IF NOT EXISTS currency text NOT NULL DEFAULT 'RUB'
+  CHECK (currency IN ('RUB', 'USD', 'EUR'));
+ALTER TABLE payments ADD COLUMN IF NOT EXISTS currency text NOT NULL DEFAULT 'RUB'
+  CHECK (currency IN ('RUB', 'USD', 'EUR'));
+ALTER TABLE refunds ADD COLUMN IF NOT EXISTS currency text NOT NULL DEFAULT 'RUB'
+  CHECK (currency IN ('RUB', 'USD', 'EUR'));

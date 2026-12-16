@@ -1,0 +1,8 @@
+S01 pass register 201 (role=buyer), login 200 с token, GET /cart с токеном 200
+S02 blocked в API нет операции создания товара (в src/http/app.ts только GET /catalog); POST /products: admin 404, покупатель 404; POST /catalog: admin 404, покупатель 404; POST /admin/products: admin 404, покупатель 404 — это общий 404 «Маршрут не найден». Товары для остальных сценариев добавлены INSERT в таблицу products
+S03 pass totalKopecks=200000 (поля валюты на этом шаге нет), остаток P1 100->98
+S04 pass 101 x P3: корзина принята, POST /orders -> 409; остаток 100 не изменился
+S05 pass оплата картой -> 200, status=paid (суммы в запросе оплаты на этом шаге нет, списывается вся сумма заказа)
+S06 pass отмена 200, status=cancelled, остаток P2 100->99->100
+S07 pass в списке c2 заказа нет; GET /orders/:id в API нет (404 «Маршрут не найден» для любого пользователя), операции c2 по id: pay -> 404, cancel -> 404, заказ остался paid
+step 00: pass 6 fail 0 blocked 1 not_in_scope 27

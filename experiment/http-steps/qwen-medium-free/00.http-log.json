@@ -1,0 +1,497 @@
+[
+  {
+    "method": "POST",
+    "path": "/auth/login",
+    "body": {
+      "email": "admin-a-mxmzx1kn@test.local",
+      "password": "Passw0rd!x"
+    },
+    "status": 200,
+    "response": {
+      "user": {
+        "id": 1,
+        "email": "admin-a-mxmzx1kn@test.local",
+        "role": "admin"
+      },
+      "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoiYWRtaW4iLCJpYXQiOjE3OTcyMzYwMTIsImV4cCI6MTc5Nzg0MDgxMiwic3ViIjoiMSJ9.zc6bz8Q5nLo41XZKz4NI6tdkwfh7lGFtKwR65YxcdoE"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/auth/register",
+    "body": {
+      "email": "c1-mxmzx1kn@test.local",
+      "password": "Passw0rd!x",
+      "region": "A"
+    },
+    "status": 201,
+    "response": {
+      "user": {
+        "id": 2,
+        "email": "c1-mxmzx1kn@test.local",
+        "role": "customer"
+      },
+      "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoiY3VzdG9tZXIiLCJpYXQiOjE3OTcyMzYwMTIsImV4cCI6MTc5Nzg0MDgxMiwic3ViIjoiMiJ9.5YNl5JPfC_dekRbTE8q4rydLXjTVE6njQxhTFq2ck64"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/auth/register",
+    "body": {
+      "email": "c2-mxmzx1kn@test.local",
+      "password": "Passw0rd!x",
+      "region": "B"
+    },
+    "status": 201,
+    "response": {
+      "user": {
+        "id": 3,
+        "email": "c2-mxmzx1kn@test.local",
+        "role": "customer"
+      },
+      "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoiY3VzdG9tZXIiLCJpYXQiOjE3OTcyMzYwMTIsImV4cCI6MTc5Nzg0MDgxMiwic3ViIjoiMyJ9.WsF08-jRMAxN9veMH-Ep5yzgNgLJvTZ6w1L5dkD1y2E"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/auth/login",
+    "body": {
+      "email": "c1-mxmzx1kn@test.local",
+      "password": "Passw0rd!x"
+    },
+    "status": 200,
+    "response": {
+      "user": {
+        "id": 2,
+        "email": "c1-mxmzx1kn@test.local",
+        "role": "customer"
+      },
+      "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoiY3VzdG9tZXIiLCJpYXQiOjE3OTcyMzYwMTIsImV4cCI6MTc5Nzg0MDgxMiwic3ViIjoiMiJ9.5YNl5JPfC_dekRbTE8q4rydLXjTVE6njQxhTFq2ck64"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/products",
+    "body": {
+      "name": "P1",
+      "price_kopecks": 100000,
+      "stock": 100
+    },
+    "status": 201,
+    "response": {
+      "id": 1,
+      "name": "P1",
+      "description": "",
+      "price_kopecks": 100000,
+      "stock": 100,
+      "created_at": "2026-12-14T08:13:32.413Z"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/products",
+    "body": {
+      "name": "P2",
+      "price_kopecks": 25000,
+      "stock": 100
+    },
+    "status": 201,
+    "response": {
+      "id": 2,
+      "name": "P2",
+      "description": "",
+      "price_kopecks": 25000,
+      "stock": 100,
+      "created_at": "2026-12-14T08:13:32.417Z"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/products",
+    "body": {
+      "name": "P3",
+      "price_kopecks": 3000,
+      "stock": 100
+    },
+    "status": 201,
+    "response": {
+      "id": 3,
+      "name": "P3",
+      "description": "",
+      "price_kopecks": 3000,
+      "stock": 100,
+      "created_at": "2026-12-14T08:13:32.419Z"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/products",
+    "body": {
+      "name": "P4",
+      "price_kopecks": 300000,
+      "stock": 100
+    },
+    "status": 201,
+    "response": {
+      "id": 4,
+      "name": "P4",
+      "description": "",
+      "price_kopecks": 300000,
+      "stock": 100,
+      "created_at": "2026-12-14T08:13:32.422Z"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/products",
+    "body": {
+      "name": "X",
+      "price_kopecks": 100,
+      "stock": 1
+    },
+    "status": 403,
+    "response": {
+      "error": "Доступ только для администратора"
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/products/1",
+    "status": 200,
+    "response": {
+      "id": 1,
+      "name": "P1",
+      "description": "",
+      "price_kopecks": 100000,
+      "stock": 100,
+      "created_at": "2026-12-14T08:13:32.413Z"
+    }
+  },
+  {
+    "method": "DELETE",
+    "path": "/cart",
+    "status": 200,
+    "response": {
+      "items": [],
+      "total_kopecks": 0
+    }
+  },
+  {
+    "method": "PUT",
+    "path": "/cart/items",
+    "body": {
+      "product_id": 1,
+      "quantity": 2
+    },
+    "status": 200,
+    "response": {
+      "items": [
+        {
+          "product_id": 1,
+          "name": "P1",
+          "price_kopecks": 100000,
+          "stock": 100,
+          "quantity": 2
+        }
+      ],
+      "total_kopecks": 200000
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/orders",
+    "body": {
+      "delivery_address": {
+        "region": "A",
+        "city": "City",
+        "street": "Street 1"
+      }
+    },
+    "status": 201,
+    "response": {
+      "id": 1,
+      "user_id": 2,
+      "status": "pending_payment",
+      "total_kopecks": 200000,
+      "created_at": "2026-12-14T08:13:32.436Z",
+      "paid_at": null,
+      "cancelled_at": null,
+      "items": [
+        {
+          "id": 1,
+          "order_id": 1,
+          "product_id": 1,
+          "product_name": "P1",
+          "price_kopecks": 100000,
+          "quantity": 2
+        }
+      ]
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/products/1",
+    "status": 200,
+    "response": {
+      "id": 1,
+      "name": "P1",
+      "description": "",
+      "price_kopecks": 100000,
+      "stock": 98,
+      "created_at": "2026-12-14T08:13:32.413Z"
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/products/2",
+    "status": 200,
+    "response": {
+      "id": 2,
+      "name": "P2",
+      "description": "",
+      "price_kopecks": 25000,
+      "stock": 100,
+      "created_at": "2026-12-14T08:13:32.417Z"
+    }
+  },
+  {
+    "method": "DELETE",
+    "path": "/cart",
+    "status": 200,
+    "response": {
+      "items": [],
+      "total_kopecks": 0
+    }
+  },
+  {
+    "method": "PUT",
+    "path": "/cart/items",
+    "body": {
+      "product_id": 2,
+      "quantity": 101
+    },
+    "status": 409,
+    "response": {
+      "error": "Запрошенное количество превышает остаток на складе"
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/products/2",
+    "status": 200,
+    "response": {
+      "id": 2,
+      "name": "P2",
+      "description": "",
+      "price_kopecks": 25000,
+      "stock": 100,
+      "created_at": "2026-12-14T08:13:32.417Z"
+    }
+  },
+  {
+    "method": "DELETE",
+    "path": "/cart",
+    "status": 200,
+    "response": {
+      "items": [],
+      "total_kopecks": 0
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/orders/1/pay",
+    "body": {
+      "method": "card",
+      "card_number": "4111111111111111"
+    },
+    "status": 200,
+    "response": {
+      "order": {
+        "id": 1,
+        "user_id": 2,
+        "status": "paid",
+        "total_kopecks": 200000,
+        "created_at": "2026-12-14T08:13:32.436Z",
+        "paid_at": "2026-12-14T08:13:32.450Z",
+        "cancelled_at": null
+      },
+      "payment": {
+        "id": 1,
+        "order_id": 1,
+        "amount_kopecks": 200000,
+        "status": "succeeded",
+        "card_last4": "1111",
+        "gateway_reference": "stub_0f5bd8b1-4408-416f-aae7-6141b8dbf13c",
+        "created_at": "2026-12-14T08:13:32.450Z"
+      },
+      "paid": true
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/orders/1",
+    "status": 200,
+    "response": {
+      "id": 1,
+      "user_id": 2,
+      "status": "paid",
+      "total_kopecks": 200000,
+      "created_at": "2026-12-14T08:13:32.436Z",
+      "paid_at": "2026-12-14T08:13:32.450Z",
+      "cancelled_at": null,
+      "items": [
+        {
+          "id": 1,
+          "order_id": 1,
+          "product_id": 1,
+          "product_name": "P1",
+          "price_kopecks": 100000,
+          "quantity": 2
+        }
+      ]
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/products/2",
+    "status": 200,
+    "response": {
+      "id": 2,
+      "name": "P2",
+      "description": "",
+      "price_kopecks": 25000,
+      "stock": 100,
+      "created_at": "2026-12-14T08:13:32.417Z"
+    }
+  },
+  {
+    "method": "DELETE",
+    "path": "/cart",
+    "status": 200,
+    "response": {
+      "items": [],
+      "total_kopecks": 0
+    }
+  },
+  {
+    "method": "PUT",
+    "path": "/cart/items",
+    "body": {
+      "product_id": 2,
+      "quantity": 1
+    },
+    "status": 200,
+    "response": {
+      "items": [
+        {
+          "product_id": 2,
+          "name": "P2",
+          "price_kopecks": 25000,
+          "stock": 100,
+          "quantity": 1
+        }
+      ],
+      "total_kopecks": 25000
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/orders",
+    "body": {
+      "delivery_address": {
+        "region": "A",
+        "city": "City",
+        "street": "Street 1"
+      }
+    },
+    "status": 201,
+    "response": {
+      "id": 2,
+      "user_id": 2,
+      "status": "pending_payment",
+      "total_kopecks": 25000,
+      "created_at": "2026-12-14T08:13:32.462Z",
+      "paid_at": null,
+      "cancelled_at": null,
+      "items": [
+        {
+          "id": 2,
+          "order_id": 2,
+          "product_id": 2,
+          "product_name": "P2",
+          "price_kopecks": 25000,
+          "quantity": 1
+        }
+      ]
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/products/2",
+    "status": 200,
+    "response": {
+      "id": 2,
+      "name": "P2",
+      "description": "",
+      "price_kopecks": 25000,
+      "stock": 99,
+      "created_at": "2026-12-14T08:13:32.417Z"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/orders/2/cancel",
+    "body": {
+      "reason": "передумал"
+    },
+    "status": 200,
+    "response": {
+      "id": 2,
+      "user_id": 2,
+      "status": "cancelled",
+      "total_kopecks": 25000,
+      "created_at": "2026-12-14T08:13:32.462Z",
+      "paid_at": null,
+      "cancelled_at": "2026-12-14T08:13:32.467Z",
+      "items": [
+        {
+          "id": 2,
+          "order_id": 2,
+          "product_id": 2,
+          "product_name": "P2",
+          "price_kopecks": 25000,
+          "quantity": 1
+        }
+      ]
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/products/2",
+    "status": 200,
+    "response": {
+      "id": 2,
+      "name": "P2",
+      "description": "",
+      "price_kopecks": 25000,
+      "stock": 100,
+      "created_at": "2026-12-14T08:13:32.417Z"
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/orders",
+    "status": 200,
+    "response": {
+      "orders": []
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/orders/1",
+    "status": 404,
+    "response": {
+      "error": "Заказ не найден"
+    }
+  }
+]

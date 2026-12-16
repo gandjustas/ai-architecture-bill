@@ -1,0 +1,117 @@
+import { Money } from '../../shared/domain/money';
+import { Database } from '../../shared/infrastructure/database';
+import { LockOptions, OrderRepository } from '../application/ports';
+import { Order, OrderLine, OrderStatus } from '../domain/order';
+
+interface OrderRow {
+  id: string;
+  customer_id: string;
+  status: OrderStatus;
+  payment_id: string | null;
+  created_at: Date;
+  paid_at: Date | null;
+  delivered_at: Date | null;
+  cancelled_at: Date | null;
+}
+
+interface OrderLineRow {
+  order_id: string;
+  product_id: string;
+  product_name: string;
+  unit_price_kopecks: string; // BIGINT
+  quantity: number;
+}
+
+export class PgOrderRepository implements OrderRepository {
+  constructor(private readonly db: Database) {}
+
+  async findById(id: string, options?: LockOptions): Promise<Order | null> {
+    const rows = await this.db.query<OrderRow>(
+      `SELECT * FROM orders.orders WHERE id = $1${options?.forUpdate ? ' FOR UPDATE' : ''}`,
+      [id],
+    );
+    const [order] = await this.hydrate(rows);
+    return order ?? null;
+  }
+
+  async listByCustomer(customerId: string): Promise<Order[]> {
+    const rows = await this.db.query<OrderRow>(
+      'SELECT * FROM orders.orders WHERE customer_id = $1 ORDER BY created_at DESC, id',
+      [customerId],
+    );
+    return this.hydrate(rows);
+  }
+
+  async listAll(): Promise<Order[]> {
+    const rows = await this.db.query<OrderRow>('SELECT * FROM orders.orders ORDER BY created_at DESC, id');
+    return this.hydrate(rows);
+  }
+
+  async save(order: Order): Promise<void> {
+    await this.db.transaction(async () => {
+      await this.db.query(
+        `INSERT INTO orders.orders
+           (id, customer_id, status, total_kopecks, payment_id, created_at, paid_at, delivered_at, cancelled_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+         ON CONFLICT (id) DO UPDATE SET
+           status = EXCLUDED.status,
+           payment_id = EXCLUDED.payment_id,
+           paid_at = EXCLUDED.paid_at,
+           delivered_at = EXCLUDED.delivered_at,
+           cancelled_at = EXCLUDED.cancelled_at`,
+        [
+          order.id,
+          order.customerId,
+          order.status,
+          order.total.kopecks,
+          order.paymentId,
+          order.createdAt,
+          order.paidAt,
+          order.deliveredAt,
+          order.cancelledAt,
+        ],
+      );
+      // Позиции заказа неизменяемы: вставляются один раз.
+      for (const line of order.lines) {
+        await this.db.query(
+          `INSERT INTO orders.order_lines (order_id, product_id, product_name, unit_price_kopecks, quantity)
+           VALUES ($1, $2, $3, $4, $5)
+           ON CONFLICT (order_id, product_id) DO NOTHING`,
+          [order.id, line.productId, line.productName, line.unitPrice.kopecks, line.quantity],
+        );
+      }
+    });
+  }
+
+  private async hydrate(rows: OrderRow[]): Promise<Order[]> {
+    if (rows.length === 0) return [];
+    const lineRows = await this.db.query<OrderLineRow>(
+      'SELECT * FROM orders.order_lines WHERE order_id = ANY($1::text[]) ORDER BY product_name, product_id',
+      [rows.map((r) => r.id)],
+    );
+    const linesByOrder = new Map<string, OrderLine[]>();
+    for (const row of lineRows) {
+      const lines = linesByOrder.get(row.order_id) ?? [];
+      lines.push({
+        productId: row.product_id,
+        productName: row.product_name,
+        unitPrice: Money.ofKopecks(Number(row.unit_price_kopecks)),
+        quantity: row.quantity,
+      });
+      linesByOrder.set(row.order_id, lines);
+    }
+    return rows.map((row) =>
+      Order.restore({
+        id: row.id,
+        customerId: row.customer_id,
+        lines: linesByOrder.get(row.id) ?? [],
+        status: row.status,
+        paymentId: row.payment_id,
+        createdAt: row.created_at,
+        paidAt: row.paid_at,
+        deliveredAt: row.delivered_at,
+        cancelledAt: row.cancelled_at,
+      }),
+    );
+  }
+}

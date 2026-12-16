@@ -1,0 +1,274 @@
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import type { Server } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { buildApp } from '../src/infrastructure/http/app.js';
+import { buildHarness, type Harness } from './helpers/harness.js';
+
+/** End-to-end HTTP smoke test: real Express app, in-memory infrastructure. */
+describe('HTTP API', () => {
+  let server: Server;
+  let base: string;
+  let harness: Harness;
+
+  async function register(email: string, password = 'password123') {
+    const res = await fetch(`${base}/api/auth/register`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ email, password }),
+    });
+    return res;
+  }
+
+  async function login(email: string, password = 'password123') {
+    const res = await fetch(`${base}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ email, password }),
+    });
+    return { res, body: await res.json() };
+  }
+
+  function auth(token: string): Record<string, string> {
+    return { authorization: `Bearer ${token}`, 'content-type': 'application/json' };
+  }
+
+  async function registerAndLogin(email: string) {
+    const res = await register(email);
+    expect(res.status).toBe(201);
+    const { res: loginRes, body } = await login(email);
+    expect(loginRes.status).toBe(200);
+    return body.token as string;
+  }
+
+  async function ensureAdmin() {
+    let admin = await harness.users.findByEmail('admin@example.com');
+    if (!admin) {
+      await harness.users.create({
+        email: 'admin@example.com',
+        passwordHash: await harness.hasher.hash('password123'),
+        role: 'admin',
+      });
+    }
+    return harness.loginUser.execute({ email: 'admin@example.com', password: 'password123' });
+  }
+
+  beforeAll(async () => {
+    harness = buildHarness();
+    const app = buildApp({ ...harness });
+    server = app.listen(0);
+    await new Promise<void>((resolve) => server.once('listening', resolve));
+    const { port } = server.address() as AddressInfo;
+    base = `http://127.0.0.1:${port}`;
+  });
+
+  afterAll(async () => {
+    await new Promise((resolve) => server.close(resolve));
+  });
+
+  it('health check is public', async () => {
+    const res = await fetch(`${base}/health`);
+    expect(res.status).toBe(200);
+  });
+
+  it('requires a token for protected routes', async () => {
+    const res = await fetch(`${base}/api/products`);
+    expect(res.status).toBe(401);
+  });
+
+  it('serves the full buyer flow over HTTP', async () => {
+    // admin token (created out-of-band, never via public API)
+    const admin = await ensureAdmin();
+    const adminToken = admin.token;
+
+    // buyer flow
+    const buyerToken = await registerAndLogin('buyer@example.com');
+
+    // buyer cannot create products
+    const denied = await fetch(`${base}/api/products`, {
+      method: 'POST',
+      headers: auth(buyerToken),
+      body: JSON.stringify({ name: 'X', priceKopecks: 100, stock: 1 }),
+    });
+    expect(denied.status).toBe(403);
+
+    // admin creates a product
+    const created = await fetch(`${base}/api/products`, {
+      method: 'POST',
+      headers: auth(adminToken),
+      body: JSON.stringify({ name: 'Mouse', priceKopecks: 199900, stock: 5 }),
+    });
+    expect(created.status).toBe(201);
+    const { product } = await created.json();
+    expect(product.priceKopecks).toBe(199900);
+
+    // buyer lists products
+    const list = await fetch(`${base}/api/products`, { headers: auth(buyerToken) });
+    expect(list.status).toBe(200);
+    const { products } = await list.json();
+    expect(products).toHaveLength(1);
+
+    // buyer adds to cart
+    const cartRes = await fetch(`${base}/api/cart/items`, {
+      method: 'POST',
+      headers: auth(buyerToken),
+      body: JSON.stringify({ productId: product.id, quantity: 2 }),
+    });
+    expect(cartRes.status).toBe(201);
+
+    // buyer places the order
+    const orderRes = await fetch(`${base}/api/orders`, {
+      method: 'POST',
+      headers: auth(buyerToken),
+    });
+    expect(orderRes.status).toBe(201);
+    const { order } = await orderRes.json();
+    expect(order.status).toBe('pending_payment');
+    expect(order.totalKopecks).toBe(2 * 199900);
+
+    // buyer pays (by choosing the card method explicitly)
+    const payRes = await fetch(`${base}/api/orders/${order.id}/pay`, {
+      method: 'POST',
+      headers: auth(buyerToken),
+      body: JSON.stringify({ method: 'card' }),
+    });
+    expect(payRes.status).toBe(201);
+    const { payment } = await payRes.json();
+    expect(payment.status).toBe('succeeded');
+    expect(payment.method).toBe('card');
+
+    // order is now paid; cancellation must fail
+    const cancelRes = await fetch(`${base}/api/orders/${order.id}/cancel`, {
+      method: 'POST',
+      headers: auth(buyerToken),
+    });
+    expect(cancelRes.status).toBe(409);
+
+    // buyer sees own order
+    const mine = await fetch(`${base}/api/orders`, { headers: auth(buyerToken) });
+    const { orders: mineOrders } = await mine.json();
+    expect(mineOrders).toHaveLength(1);
+
+    // admin sees all orders too
+    const all = await fetch(`${base}/api/orders`, { headers: auth(adminToken) });
+    const { orders: allOrders } = await all.json();
+    expect(allOrders.length).toBeGreaterThanOrEqual(1);
+  });
+
+  it('pays an order through PayPal and rejects a missing/invalid method', async () => {
+    const admin = await ensureAdmin();
+    const buyerToken = await registerAndLogin('paypal@example.com');
+
+    const created = await fetch(`${base}/api/products`, {
+      method: 'POST',
+      headers: auth(admin.token),
+      body: JSON.stringify({ name: 'PayPalable', priceKopecks: 5000, stock: 3 }),
+    });
+    const { product } = await created.json();
+
+    await fetch(`${base}/api/cart/items`, {
+      method: 'POST',
+      headers: auth(buyerToken),
+      body: JSON.stringify({ productId: product.id, quantity: 2 }),
+    });
+    const orderRes = await fetch(`${base}/api/orders`, { method: 'POST', headers: auth(buyerToken) });
+    const { order } = await orderRes.json();
+
+    // missing method → 400
+    const bad = await fetch(`${base}/api/orders/${order.id}/pay`, {
+      method: 'POST',
+      headers: auth(buyerToken),
+      body: JSON.stringify({}),
+    });
+    expect(bad.status).toBe(400);
+
+    // unknown method → 400
+    const unknown = await fetch(`${base}/api/orders/${order.id}/pay`, {
+      method: 'POST',
+      headers: auth(buyerToken),
+      body: JSON.stringify({ method: 'bitcoin' }),
+    });
+    expect(unknown.status).toBe(400);
+
+    // paypal success
+    const ok = await fetch(`${base}/api/orders/${order.id}/pay`, {
+      method: 'POST',
+      headers: auth(buyerToken),
+      body: JSON.stringify({ method: 'paypal' }),
+    });
+    expect(ok.status).toBe(201);
+    const { payment } = await ok.json();
+    expect(payment.method).toBe('paypal');
+    expect(payment.status).toBe('succeeded');
+
+    // already paid → 409
+    const again = await fetch(`${base}/api/orders/${order.id}/pay`, {
+      method: 'POST',
+      headers: auth(buyerToken),
+      body: JSON.stringify({ method: 'paypal' }),
+    });
+    expect(again.status).toBe(409);
+
+    // payment is listed for the order
+    const list = await fetch(`${base}/api/orders/${order.id}/payments`, { headers: auth(buyerToken) });
+    const { payments } = await list.json();
+    expect(payments).toHaveLength(1);
+    expect(payments[0].method).toBe('paypal');
+  });
+
+  it('returns 409 when registering with an existing email', async () => {
+    const first = await register('dup@example.com');
+    expect(first.status).toBe(201);
+    const second = await register('dup@example.com');
+    expect(second.status).toBe(409);
+  });
+
+  it('returns 401 for bad credentials', async () => {
+    const res = await register('bad@example.com');
+    expect(res.status).toBe(201);
+    const { body } = await login('bad@example.com', 'wrong-password');
+    expect(body).toBeDefined();
+    const res2 = await fetch(`${base}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ email: 'bad@example.com', password: 'wrong-password' }),
+    });
+    expect(res2.status).toBe(401);
+  });
+
+  it('rejects cancelling a pending order with another buyer token (403)', async () => {
+    const buyerA = await registerAndLogin('buyerA@example.com');
+    const buyerB = await registerAndLogin('buyerB@example.com');
+
+    const admin = await ensureAdmin();
+    const created = await fetch(`${base}/api/products`, {
+      method: 'POST',
+      headers: auth(admin.token),
+      body: JSON.stringify({ name: 'Widget', priceKopecks: 1000, stock: 5 }),
+    });
+    const { product } = await created.json();
+
+    await fetch(`${base}/api/cart/items`, {
+      method: 'POST',
+      headers: auth(buyerA),
+      body: JSON.stringify({ productId: product.id, quantity: 1 }),
+    });
+    const orderRes = await fetch(`${base}/api/orders`, { method: 'POST', headers: auth(buyerA) });
+    const { order } = await orderRes.json();
+
+    // buyerB tries to cancel buyerA's order
+    const res = await fetch(`${base}/api/orders/${order.id}/cancel`, {
+      method: 'POST',
+      headers: auth(buyerB),
+    });
+    expect(res.status).toBe(403);
+
+    // buyerA cancels it — status becomes cancelled and stock returns
+    const res2 = await fetch(`${base}/api/orders/${order.id}/cancel`, {
+      method: 'POST',
+      headers: auth(buyerA),
+    });
+    expect(res2.status).toBe(200);
+    const { order: cancelled } = await res2.json();
+    expect(cancelled.status).toBe('cancelled');
+  });
+});

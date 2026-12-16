@@ -1,0 +1,51 @@
+
+> opus-medium-simple@1.0.0 test
+> node --import tsx --test --test-concurrency=1 test/*.test.ts
+
+✔ registration and login (1386.9745ms)
+✔ only admin can manage catalog (50.8254ms)
+✔ cart: add, update, remove, stock check (99.5236ms)
+✔ checkout creates order, deducts stock and empties cart (74.3827ms)
+✔ checkout fails without changes when stock is insufficient (90.3049ms)
+✔ concurrent checkouts never oversell (113.5801ms)
+✔ payment by card (79.2413ms)
+✔ cancel unpaid order returns stock (76.5298ms)
+✔ buyer sees own orders, admin sees all (96.5036ms)
+✔ payment method is chosen by buyer: paypal (72.3589ms)
+✔ cancel paid card order refunds via card, returns stock, notifies buyer (60.3186ms)
+✔ cancel paid paypal order refunds via paypal (54.842ms)
+✔ cancel unpaid order notifies without refund (39.8268ms)
+✔ delivered order cannot be cancelled; only admin delivers paid orders (99.2222ms)
+✔ product price has a currency (30.2416ms)
+✔ cannot mix currencies in one cart or order (76.1949ms)
+✔ payment and refund use order currency (84.1006ms)
+✔ only admin assigns roles (73.0146ms)
+✔ manager sees and cancels orders of own region (224.014ms)
+✔ admin can cancel any order, including paid ones (74.4891ms)
+✔ support sees payments but cannot refund (224.2586ms)
+✔ order below minimum amount cannot be paid (227.0363ms)
+✔ cancel requires a reason which goes to refund, order and notification (54.2679ms)
+✔ only manager or admin starts assembly (269.1835ms)
+✔ orders cannot be cancelled after assembly started (140.256ms)
+✔ discount: 10% for orders over 5000 RUB (or 100 USD/EUR) (67.1455ms)
+✔ discount: promo code SALE20, the larger discount wins (46.4758ms)
+✔ payment, refund and minimum amount use discounted total (52.4696ms)
+✔ order can be paid in parts with different methods (83.6261ms)
+✔ cancel refunds every successful payment through its provider (66.1302ms)
+✔ checkout requires a delivery address; order gets delivery region (52.8367ms)
+✔ user region is set at registration or by admin (88.4275ms)
+✔ manager and admin see and cancel only orders of their region (735.9616ms)
+✔ buyer still sees only own orders regardless of region (100.2025ms)
+✔ support sees payments only for orders of own region (311.7668ms)
+✔ partial refund by items with order discount, split across payments (251.6063ms)
+✔ refund rounding never exceeds what was paid (60.0424ms)
+✔ refund permissions and validation (399.2754ms)
+✔ cancel after partial refund returns only the rest (87.8125ms)
+ℹ tests 39
+ℹ suites 0
+ℹ pass 39
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 7476.2101

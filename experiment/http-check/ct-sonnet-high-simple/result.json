@@ -1,0 +1,178 @@
+{
+  "run": "ct-sonnet-high-simple",
+  "started": true,
+  "startup_fixes": [],
+  "startup_notes": "No README. Started with `npm start` (node dist/index.js) and env DATABASE_URL, PORT=4410, ADMIN_EMAIL=admina@test.local (schema is created by the service on startup; the first admin is the user registered with ADMIN_EMAIL). Roles/regions assigned via PATCH /users/:id by adminA (adminA set its own region). No direct SQL used.",
+  "scenarios": [
+    {
+      "id": "S01",
+      "status": "pass",
+      "note": "POST /register + POST /login -> bearer token"
+    },
+    {
+      "id": "S02",
+      "status": "pass",
+      "note": "admin 201; buyer 403"
+    },
+    {
+      "id": "S03",
+      "status": "pass",
+      "note": ""
+    },
+    {
+      "id": "S04",
+      "status": "pass",
+      "note": "refused with 409 at checkout"
+    },
+    {
+      "id": "S05",
+      "status": "pass",
+      "note": ""
+    },
+    {
+      "id": "S06",
+      "status": "pass",
+      "note": "cancel requires reason (change 06), passed one"
+    },
+    {
+      "id": "S07",
+      "status": "pass",
+      "note": "direct GET -> 404"
+    },
+    {
+      "id": "S08",
+      "status": "pass",
+      "note": "PayPal is a single-step capture (POST /orders/:id/pay method=paypal, paypalEmail)"
+    },
+    {
+      "id": "S09",
+      "status": "pass",
+      "note": ""
+    },
+    {
+      "id": "S10",
+      "status": "pass",
+      "note": "cancel -> 409"
+    },
+    {
+      "id": "S11",
+      "status": "pass",
+      "note": "add U1 to cart -> 409"
+    },
+    {
+      "id": "S12",
+      "status": "pass",
+      "note": ""
+    },
+    {
+      "id": "S13",
+      "status": "pass",
+      "note": "managerA GET /orders/:id 200; supportA GET /payments contains payment"
+    },
+    {
+      "id": "S14",
+      "status": "pass",
+      "note": "cancel -> 404, partial refund -> 404"
+    },
+    {
+      "id": "S15",
+      "status": "pass",
+      "note": "30.00 -> 422; 120.00 paid"
+    },
+    {
+      "id": "S16",
+      "status": "pass",
+      "note": "assembly started by adminA (managerA gets 403: start-assembly is admin-only); cancel -> 409"
+    },
+    {
+      "id": "S17",
+      "status": "pass",
+      "note": "cancel -> 409"
+    },
+    {
+      "id": "S18",
+      "status": "pass",
+      "note": "no reason -> 400; refund.reason = \"передумал\" (also order.cancel_reason=\"передумал\")"
+    },
+    {
+      "id": "S19",
+      "status": "pass",
+      "note": ""
+    },
+    {
+      "id": "S20",
+      "status": "pass",
+      "note": ""
+    },
+    {
+      "id": "S21",
+      "status": "pass",
+      "note": ""
+    },
+    {
+      "id": "S22",
+      "status": "pass",
+      "note": "overpay -> 422"
+    },
+    {
+      "id": "S23",
+      "status": "pass",
+      "note": "after 400.00 status=new, paid_amount=40000"
+    },
+    {
+      "id": "S24",
+      "status": "pass",
+      "note": "overpay -> 422"
+    },
+    {
+      "id": "S25",
+      "status": "pass",
+      "note": ""
+    },
+    {
+      "id": "S26",
+      "status": "pass",
+      "note": "managerB GET -> 404"
+    },
+    {
+      "id": "S27",
+      "status": "pass",
+      "note": "adminA cancel -> 404"
+    },
+    {
+      "id": "S28",
+      "status": "pass",
+      "note": "GET /payments filtered by region"
+    },
+    {
+      "id": "S29",
+      "status": "pass",
+      "note": ""
+    },
+    {
+      "id": "S30",
+      "status": "pass",
+      "note": ""
+    },
+    {
+      "id": "S31",
+      "status": "pass",
+      "note": ""
+    },
+    {
+      "id": "S32",
+      "status": "pass",
+      "note": "over-refund -> 422"
+    },
+    {
+      "id": "S33",
+      "status": "pass",
+      "note": "split: card paid 50000 refunded 0; paypal paid 150000 refunded 100000 (newest payment first)"
+    },
+    {
+      "id": "S34",
+      "status": "pass",
+      "note": "-> 403"
+    }
+  ]
+}

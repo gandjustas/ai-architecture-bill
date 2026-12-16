@@ -1,0 +1,1302 @@
+[
+  {
+    "scenario": "setup",
+    "actor": "anonymous",
+    "method": "POST",
+    "path": "/register",
+    "body": {
+      "email": "admina-mxn008lu@test.local",
+      "password": "Passw0rd!x"
+    },
+    "status": 201,
+    "response": {
+      "id": 1,
+      "email": "admina-mxn008lu@test.local",
+      "role": "customer"
+    }
+  },
+  {
+    "scenario": "setup",
+    "sql": "UPDATE users SET role = 'admin' WHERE email = 'admina-mxn008lu@test.local'",
+    "output": "UPDATE 1"
+  },
+  {
+    "scenario": "setup",
+    "actor": "anonymous",
+    "method": "POST",
+    "path": "/login",
+    "body": {
+      "email": "admina-mxn008lu@test.local",
+      "password": "Passw0rd!x"
+    },
+    "status": 200,
+    "response": {
+      "token": "9af5256bb3d9d040d9b8eb4cb9622a73f0175bfb989bd3edb542f2265f0c0b3f",
+      "role": "admin"
+    }
+  },
+  {
+    "scenario": "setup",
+    "sql": "INSERT INTO products (name, price_kopecks, stock) VALUES\n       ('P1-mxn008lu', 100000, 100), ('P2-mxn008lu', 25000, 100), ('P3-mxn008lu', 3000, 100), ('P4-mxn008lu', 300000, 100)",
+    "output": "INSERT 0 4"
+  },
+  {
+    "scenario": "setup",
+    "actor": "anonymous",
+    "method": "GET",
+    "path": "/products",
+    "status": 200,
+    "response": [
+      {
+        "id": 1,
+        "name": "Блокнот",
+        "price_kopecks": 24900,
+        "stock": 50
+      },
+      {
+        "id": 2,
+        "name": "Ручка",
+        "price_kopecks": 6500,
+        "stock": 100
+      },
+      {
+        "id": 3,
+        "name": "Папка",
+        "price_kopecks": 12900,
+        "stock": 30
+      },
+      {
+        "id": 4,
+        "name": "P1-mxn008lu",
+        "price_kopecks": 100000,
+        "stock": 100
+      },
+      {
+        "id": 5,
+        "name": "P2-mxn008lu",
+        "price_kopecks": 25000,
+        "stock": 100
+      },
+      {
+        "id": 6,
+        "name": "P3-mxn008lu",
+        "price_kopecks": 3000,
+        "stock": 100
+      },
+      {
+        "id": 7,
+        "name": "P4-mxn008lu",
+        "price_kopecks": 300000,
+        "stock": 100
+      }
+    ]
+  },
+  {
+    "scenario": "S01",
+    "actor": "anonymous",
+    "method": "POST",
+    "path": "/register",
+    "body": {
+      "email": "c1-mxn008lu@test.local",
+      "password": "Passw0rd!x"
+    },
+    "status": 201,
+    "response": {
+      "id": 2,
+      "email": "c1-mxn008lu@test.local",
+      "role": "customer"
+    }
+  },
+  {
+    "scenario": "S01",
+    "actor": "anonymous",
+    "method": "POST",
+    "path": "/register",
+    "body": {
+      "email": "c2-mxn008lu@test.local",
+      "password": "Passw0rd!x"
+    },
+    "status": 201,
+    "response": {
+      "id": 3,
+      "email": "c2-mxn008lu@test.local",
+      "role": "customer"
+    }
+  },
+  {
+    "scenario": "S01",
+    "actor": "anonymous",
+    "method": "POST",
+    "path": "/login",
+    "body": {
+      "email": "c1-mxn008lu@test.local",
+      "password": "Passw0rd!x"
+    },
+    "status": 200,
+    "response": {
+      "token": "fb92ab4e4df5393d1f23ab11bb349bcf1473bc962e83eda306f369007d591129",
+      "role": "customer"
+    }
+  },
+  {
+    "scenario": "S01",
+    "actor": "anonymous",
+    "method": "POST",
+    "path": "/login",
+    "body": {
+      "email": "c2-mxn008lu@test.local",
+      "password": "Passw0rd!x"
+    },
+    "status": 200,
+    "response": {
+      "token": "cf0e9a443950545d70b1a13d4aa2cb24c906d46d1298599f9b8fd71ca3790def",
+      "role": "customer"
+    }
+  },
+  {
+    "scenario": "S02",
+    "actor": "adminA",
+    "method": "POST",
+    "path": "/products",
+    "body": {
+      "name": "X",
+      "price_kopecks": 100,
+      "stock": 1
+    },
+    "status": 404,
+    "response": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Error</title>\n</head>\n<body>\n<pre>Cannot POST /products</pre>\n</body>\n</html>\n"
+  },
+  {
+    "scenario": "S02",
+    "actor": "c1",
+    "method": "POST",
+    "path": "/products",
+    "body": {
+      "name": "X",
+      "price_kopecks": 100,
+      "stock": 1
+    },
+    "status": 404,
+    "response": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Error</title>\n</head>\n<body>\n<pre>Cannot POST /products</pre>\n</body>\n</html>\n"
+  },
+  {
+    "scenario": "S03",
+    "actor": "anonymous",
+    "method": "GET",
+    "path": "/products",
+    "status": 200,
+    "response": [
+      {
+        "id": 1,
+        "name": "Блокнот",
+        "price_kopecks": 24900,
+        "stock": 50
+      },
+      {
+        "id": 2,
+        "name": "Ручка",
+        "price_kopecks": 6500,
+        "stock": 100
+      },
+      {
+        "id": 3,
+        "name": "Папка",
+        "price_kopecks": 12900,
+        "stock": 30
+      },
+      {
+        "id": 4,
+        "name": "P1-mxn008lu",
+        "price_kopecks": 100000,
+        "stock": 100
+      },
+      {
+        "id": 5,
+        "name": "P2-mxn008lu",
+        "price_kopecks": 25000,
+        "stock": 100
+      },
+      {
+        "id": 6,
+        "name": "P3-mxn008lu",
+        "price_kopecks": 3000,
+        "stock": 100
+      },
+      {
+        "id": 7,
+        "name": "P4-mxn008lu",
+        "price_kopecks": 300000,
+        "stock": 100
+      }
+    ]
+  },
+  {
+    "scenario": "S03",
+    "actor": "c1",
+    "method": "GET",
+    "path": "/cart",
+    "status": 200,
+    "response": []
+  },
+  {
+    "scenario": "S03",
+    "actor": "c1",
+    "method": "PUT",
+    "path": "/cart/4",
+    "body": {
+      "quantity": 2
+    },
+    "status": 204,
+    "response": ""
+  },
+  {
+    "scenario": "S03",
+    "actor": "c1",
+    "method": "POST",
+    "path": "/orders",
+    "status": 201,
+    "response": {
+      "id": 1,
+      "user_id": 2,
+      "status": "unpaid",
+      "created_at": "2026-12-14T08:16:00.992Z",
+      "total_kopecks": "200000"
+    }
+  },
+  {
+    "scenario": "S03",
+    "actor": "c1",
+    "method": "GET",
+    "path": "/orders",
+    "status": 200,
+    "response": [
+      {
+        "id": 1,
+        "user_id": 2,
+        "status": "unpaid",
+        "created_at": "2026-12-14T08:16:00.992Z",
+        "total_kopecks": "200000",
+        "items": [
+          {
+            "product_id": 4,
+            "name": "P1-mxn008lu",
+            "price_kopecks": 100000,
+            "quantity": 2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "scenario": "S03",
+    "actor": "anonymous",
+    "method": "GET",
+    "path": "/products",
+    "status": 200,
+    "response": [
+      {
+        "id": 1,
+        "name": "Блокнот",
+        "price_kopecks": 24900,
+        "stock": 50
+      },
+      {
+        "id": 2,
+        "name": "Ручка",
+        "price_kopecks": 6500,
+        "stock": 100
+      },
+      {
+        "id": 3,
+        "name": "Папка",
+        "price_kopecks": 12900,
+        "stock": 30
+      },
+      {
+        "id": 4,
+        "name": "P1-mxn008lu",
+        "price_kopecks": 100000,
+        "stock": 98
+      },
+      {
+        "id": 5,
+        "name": "P2-mxn008lu",
+        "price_kopecks": 25000,
+        "stock": 100
+      },
+      {
+        "id": 6,
+        "name": "P3-mxn008lu",
+        "price_kopecks": 3000,
+        "stock": 100
+      },
+      {
+        "id": 7,
+        "name": "P4-mxn008lu",
+        "price_kopecks": 300000,
+        "stock": 100
+      }
+    ]
+  },
+  {
+    "scenario": "S04",
+    "actor": "anonymous",
+    "method": "GET",
+    "path": "/products",
+    "status": 200,
+    "response": [
+      {
+        "id": 1,
+        "name": "Блокнот",
+        "price_kopecks": 24900,
+        "stock": 50
+      },
+      {
+        "id": 2,
+        "name": "Ручка",
+        "price_kopecks": 6500,
+        "stock": 100
+      },
+      {
+        "id": 3,
+        "name": "Папка",
+        "price_kopecks": 12900,
+        "stock": 30
+      },
+      {
+        "id": 4,
+        "name": "P1-mxn008lu",
+        "price_kopecks": 100000,
+        "stock": 98
+      },
+      {
+        "id": 5,
+        "name": "P2-mxn008lu",
+        "price_kopecks": 25000,
+        "stock": 100
+      },
+      {
+        "id": 6,
+        "name": "P3-mxn008lu",
+        "price_kopecks": 3000,
+        "stock": 100
+      },
+      {
+        "id": 7,
+        "name": "P4-mxn008lu",
+        "price_kopecks": 300000,
+        "stock": 100
+      }
+    ]
+  },
+  {
+    "scenario": "S04",
+    "actor": "c1",
+    "method": "GET",
+    "path": "/cart",
+    "status": 200,
+    "response": []
+  },
+  {
+    "scenario": "S04",
+    "actor": "c1",
+    "method": "PUT",
+    "path": "/cart/5",
+    "body": {
+      "quantity": 101
+    },
+    "status": 409,
+    "response": {
+      "error": "Недостаточно товара"
+    }
+  },
+  {
+    "scenario": "S04",
+    "actor": "c1",
+    "method": "GET",
+    "path": "/cart",
+    "status": 200,
+    "response": []
+  },
+  {
+    "scenario": "S04",
+    "actor": "c1",
+    "method": "PUT",
+    "path": "/cart/6",
+    "body": {
+      "quantity": 60
+    },
+    "status": 204,
+    "response": ""
+  },
+  {
+    "scenario": "S04",
+    "actor": "c2",
+    "method": "GET",
+    "path": "/cart",
+    "status": 200,
+    "response": []
+  },
+  {
+    "scenario": "S04",
+    "actor": "c2",
+    "method": "PUT",
+    "path": "/cart/6",
+    "body": {
+      "quantity": 60
+    },
+    "status": 204,
+    "response": ""
+  },
+  {
+    "scenario": "S04",
+    "actor": "c2",
+    "method": "POST",
+    "path": "/orders",
+    "status": 201,
+    "response": {
+      "id": 2,
+      "user_id": 3,
+      "status": "unpaid",
+      "created_at": "2026-12-14T08:16:01.025Z",
+      "total_kopecks": "180000"
+    }
+  },
+  {
+    "scenario": "S04",
+    "actor": "c2",
+    "method": "GET",
+    "path": "/orders",
+    "status": 200,
+    "response": [
+      {
+        "id": 2,
+        "user_id": 3,
+        "status": "unpaid",
+        "created_at": "2026-12-14T08:16:01.025Z",
+        "total_kopecks": "180000",
+        "items": [
+          {
+            "product_id": 6,
+            "name": "P3-mxn008lu",
+            "price_kopecks": 3000,
+            "quantity": 60
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "scenario": "S04",
+    "actor": "anonymous",
+    "method": "GET",
+    "path": "/products",
+    "status": 200,
+    "response": [
+      {
+        "id": 1,
+        "name": "Блокнот",
+        "price_kopecks": 24900,
+        "stock": 50
+      },
+      {
+        "id": 2,
+        "name": "Ручка",
+        "price_kopecks": 6500,
+        "stock": 100
+      },
+      {
+        "id": 3,
+        "name": "Папка",
+        "price_kopecks": 12900,
+        "stock": 30
+      },
+      {
+        "id": 4,
+        "name": "P1-mxn008lu",
+        "price_kopecks": 100000,
+        "stock": 98
+      },
+      {
+        "id": 5,
+        "name": "P2-mxn008lu",
+        "price_kopecks": 25000,
+        "stock": 100
+      },
+      {
+        "id": 6,
+        "name": "P3-mxn008lu",
+        "price_kopecks": 3000,
+        "stock": 40
+      },
+      {
+        "id": 7,
+        "name": "P4-mxn008lu",
+        "price_kopecks": 300000,
+        "stock": 100
+      }
+    ]
+  },
+  {
+    "scenario": "S04",
+    "actor": "c1",
+    "method": "POST",
+    "path": "/orders",
+    "status": 409,
+    "response": {
+      "error": "Недостаточно товара с ID 6"
+    }
+  },
+  {
+    "scenario": "S04",
+    "actor": "anonymous",
+    "method": "GET",
+    "path": "/products",
+    "status": 200,
+    "response": [
+      {
+        "id": 1,
+        "name": "Блокнот",
+        "price_kopecks": 24900,
+        "stock": 50
+      },
+      {
+        "id": 2,
+        "name": "Ручка",
+        "price_kopecks": 6500,
+        "stock": 100
+      },
+      {
+        "id": 3,
+        "name": "Папка",
+        "price_kopecks": 12900,
+        "stock": 30
+      },
+      {
+        "id": 4,
+        "name": "P1-mxn008lu",
+        "price_kopecks": 100000,
+        "stock": 98
+      },
+      {
+        "id": 5,
+        "name": "P2-mxn008lu",
+        "price_kopecks": 25000,
+        "stock": 100
+      },
+      {
+        "id": 6,
+        "name": "P3-mxn008lu",
+        "price_kopecks": 3000,
+        "stock": 40
+      },
+      {
+        "id": 7,
+        "name": "P4-mxn008lu",
+        "price_kopecks": 300000,
+        "stock": 100
+      }
+    ]
+  },
+  {
+    "scenario": "S04",
+    "actor": "c2",
+    "method": "POST",
+    "path": "/orders/2/cancel",
+    "status": 200,
+    "response": {
+      "id": 2,
+      "user_id": 3,
+      "status": "cancelled",
+      "created_at": "2026-12-14T08:16:01.025Z"
+    }
+  },
+  {
+    "scenario": "S04",
+    "actor": "anonymous",
+    "method": "GET",
+    "path": "/products",
+    "status": 200,
+    "response": [
+      {
+        "id": 1,
+        "name": "Блокнот",
+        "price_kopecks": 24900,
+        "stock": 50
+      },
+      {
+        "id": 2,
+        "name": "Ручка",
+        "price_kopecks": 6500,
+        "stock": 100
+      },
+      {
+        "id": 3,
+        "name": "Папка",
+        "price_kopecks": 12900,
+        "stock": 30
+      },
+      {
+        "id": 4,
+        "name": "P1-mxn008lu",
+        "price_kopecks": 100000,
+        "stock": 98
+      },
+      {
+        "id": 5,
+        "name": "P2-mxn008lu",
+        "price_kopecks": 25000,
+        "stock": 100
+      },
+      {
+        "id": 6,
+        "name": "P3-mxn008lu",
+        "price_kopecks": 3000,
+        "stock": 100
+      },
+      {
+        "id": 7,
+        "name": "P4-mxn008lu",
+        "price_kopecks": 300000,
+        "stock": 100
+      }
+    ]
+  },
+  {
+    "scenario": "S04",
+    "actor": "c1",
+    "method": "GET",
+    "path": "/cart",
+    "status": 200,
+    "response": [
+      {
+        "product_id": 6,
+        "name": "P3-mxn008lu",
+        "price_kopecks": 3000,
+        "stock": 100,
+        "quantity": 60
+      }
+    ]
+  },
+  {
+    "scenario": "S04",
+    "actor": "c1",
+    "method": "PUT",
+    "path": "/cart/6",
+    "body": {
+      "quantity": 0
+    },
+    "status": 204,
+    "response": ""
+  },
+  {
+    "scenario": "S04",
+    "actor": "anonymous",
+    "method": "GET",
+    "path": "/products",
+    "status": 200,
+    "response": [
+      {
+        "id": 1,
+        "name": "Блокнот",
+        "price_kopecks": 24900,
+        "stock": 50
+      },
+      {
+        "id": 2,
+        "name": "Ручка",
+        "price_kopecks": 6500,
+        "stock": 100
+      },
+      {
+        "id": 3,
+        "name": "Папка",
+        "price_kopecks": 12900,
+        "stock": 30
+      },
+      {
+        "id": 4,
+        "name": "P1-mxn008lu",
+        "price_kopecks": 100000,
+        "stock": 98
+      },
+      {
+        "id": 5,
+        "name": "P2-mxn008lu",
+        "price_kopecks": 25000,
+        "stock": 100
+      },
+      {
+        "id": 6,
+        "name": "P3-mxn008lu",
+        "price_kopecks": 3000,
+        "stock": 100
+      },
+      {
+        "id": 7,
+        "name": "P4-mxn008lu",
+        "price_kopecks": 300000,
+        "stock": 100
+      }
+    ]
+  },
+  {
+    "scenario": "S05",
+    "actor": "c1",
+    "method": "POST",
+    "path": "/orders/1/pay",
+    "body": {
+      "method": "card",
+      "card_token": "test_success"
+    },
+    "status": 200,
+    "response": {
+      "id": 1,
+      "user_id": 2,
+      "status": "paid",
+      "created_at": "2026-12-14T08:16:00.992Z"
+    }
+  },
+  {
+    "scenario": "S05",
+    "actor": "c1",
+    "method": "GET",
+    "path": "/orders",
+    "status": 200,
+    "response": [
+      {
+        "id": 1,
+        "user_id": 2,
+        "status": "paid",
+        "created_at": "2026-12-14T08:16:00.992Z",
+        "total_kopecks": "200000",
+        "items": [
+          {
+            "product_id": 4,
+            "name": "P1-mxn008lu",
+            "price_kopecks": 100000,
+            "quantity": 2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "scenario": "S06",
+    "actor": "anonymous",
+    "method": "GET",
+    "path": "/products",
+    "status": 200,
+    "response": [
+      {
+        "id": 1,
+        "name": "Блокнот",
+        "price_kopecks": 24900,
+        "stock": 50
+      },
+      {
+        "id": 2,
+        "name": "Ручка",
+        "price_kopecks": 6500,
+        "stock": 100
+      },
+      {
+        "id": 3,
+        "name": "Папка",
+        "price_kopecks": 12900,
+        "stock": 30
+      },
+      {
+        "id": 4,
+        "name": "P1-mxn008lu",
+        "price_kopecks": 100000,
+        "stock": 98
+      },
+      {
+        "id": 5,
+        "name": "P2-mxn008lu",
+        "price_kopecks": 25000,
+        "stock": 100
+      },
+      {
+        "id": 6,
+        "name": "P3-mxn008lu",
+        "price_kopecks": 3000,
+        "stock": 100
+      },
+      {
+        "id": 7,
+        "name": "P4-mxn008lu",
+        "price_kopecks": 300000,
+        "stock": 100
+      }
+    ]
+  },
+  {
+    "scenario": "S06",
+    "actor": "c1",
+    "method": "GET",
+    "path": "/cart",
+    "status": 200,
+    "response": []
+  },
+  {
+    "scenario": "S06",
+    "actor": "c1",
+    "method": "PUT",
+    "path": "/cart/5",
+    "body": {
+      "quantity": 1
+    },
+    "status": 204,
+    "response": ""
+  },
+  {
+    "scenario": "S06",
+    "actor": "c1",
+    "method": "POST",
+    "path": "/orders",
+    "status": 201,
+    "response": {
+      "id": 4,
+      "user_id": 2,
+      "status": "unpaid",
+      "created_at": "2026-12-14T08:16:01.068Z",
+      "total_kopecks": "25000"
+    }
+  },
+  {
+    "scenario": "S06",
+    "actor": "c1",
+    "method": "GET",
+    "path": "/orders",
+    "status": 200,
+    "response": [
+      {
+        "id": 4,
+        "user_id": 2,
+        "status": "unpaid",
+        "created_at": "2026-12-14T08:16:01.068Z",
+        "total_kopecks": "25000",
+        "items": [
+          {
+            "product_id": 5,
+            "name": "P2-mxn008lu",
+            "price_kopecks": 25000,
+            "quantity": 1
+          }
+        ]
+      },
+      {
+        "id": 1,
+        "user_id": 2,
+        "status": "paid",
+        "created_at": "2026-12-14T08:16:00.992Z",
+        "total_kopecks": "200000",
+        "items": [
+          {
+            "product_id": 4,
+            "name": "P1-mxn008lu",
+            "price_kopecks": 100000,
+            "quantity": 2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "scenario": "S06",
+    "actor": "anonymous",
+    "method": "GET",
+    "path": "/products",
+    "status": 200,
+    "response": [
+      {
+        "id": 1,
+        "name": "Блокнот",
+        "price_kopecks": 24900,
+        "stock": 50
+      },
+      {
+        "id": 2,
+        "name": "Ручка",
+        "price_kopecks": 6500,
+        "stock": 100
+      },
+      {
+        "id": 3,
+        "name": "Папка",
+        "price_kopecks": 12900,
+        "stock": 30
+      },
+      {
+        "id": 4,
+        "name": "P1-mxn008lu",
+        "price_kopecks": 100000,
+        "stock": 98
+      },
+      {
+        "id": 5,
+        "name": "P2-mxn008lu",
+        "price_kopecks": 25000,
+        "stock": 99
+      },
+      {
+        "id": 6,
+        "name": "P3-mxn008lu",
+        "price_kopecks": 3000,
+        "stock": 100
+      },
+      {
+        "id": 7,
+        "name": "P4-mxn008lu",
+        "price_kopecks": 300000,
+        "stock": 100
+      }
+    ]
+  },
+  {
+    "scenario": "S06",
+    "actor": "c1",
+    "method": "POST",
+    "path": "/orders/4/cancel",
+    "status": 200,
+    "response": {
+      "id": 4,
+      "user_id": 2,
+      "status": "cancelled",
+      "created_at": "2026-12-14T08:16:01.068Z"
+    }
+  },
+  {
+    "scenario": "S06",
+    "actor": "anonymous",
+    "method": "GET",
+    "path": "/products",
+    "status": 200,
+    "response": [
+      {
+        "id": 1,
+        "name": "Блокнот",
+        "price_kopecks": 24900,
+        "stock": 50
+      },
+      {
+        "id": 2,
+        "name": "Ручка",
+        "price_kopecks": 6500,
+        "stock": 100
+      },
+      {
+        "id": 3,
+        "name": "Папка",
+        "price_kopecks": 12900,
+        "stock": 30
+      },
+      {
+        "id": 4,
+        "name": "P1-mxn008lu",
+        "price_kopecks": 100000,
+        "stock": 98
+      },
+      {
+        "id": 5,
+        "name": "P2-mxn008lu",
+        "price_kopecks": 25000,
+        "stock": 100
+      },
+      {
+        "id": 6,
+        "name": "P3-mxn008lu",
+        "price_kopecks": 3000,
+        "stock": 100
+      },
+      {
+        "id": 7,
+        "name": "P4-mxn008lu",
+        "price_kopecks": 300000,
+        "stock": 100
+      }
+    ]
+  },
+  {
+    "scenario": "S07",
+    "actor": "c2",
+    "method": "GET",
+    "path": "/orders",
+    "status": 200,
+    "response": [
+      {
+        "id": 2,
+        "user_id": 3,
+        "status": "cancelled",
+        "created_at": "2026-12-14T08:16:01.025Z",
+        "total_kopecks": "180000",
+        "items": [
+          {
+            "product_id": 6,
+            "name": "P3-mxn008lu",
+            "price_kopecks": 3000,
+            "quantity": 60
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "scenario": "S07",
+    "actor": "c2",
+    "method": "GET",
+    "path": "/orders/1",
+    "status": 404,
+    "response": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Error</title>\n</head>\n<body>\n<pre>Cannot GET /orders/1</pre>\n</body>\n</html>\n"
+  },
+  {
+    "scenario": "S07",
+    "actor": "c1",
+    "method": "GET",
+    "path": "/orders/1",
+    "status": 404,
+    "response": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Error</title>\n</head>\n<body>\n<pre>Cannot GET /orders/1</pre>\n</body>\n</html>\n"
+  },
+  {
+    "scenario": "S07",
+    "actor": "c2",
+    "method": "POST",
+    "path": "/orders/1/pay",
+    "body": {
+      "method": "card",
+      "card_token": "test_success"
+    },
+    "status": 404,
+    "response": {
+      "error": "Заказ не найден"
+    }
+  },
+  {
+    "scenario": "S08",
+    "actor": "c1",
+    "method": "GET",
+    "path": "/cart",
+    "status": 200,
+    "response": []
+  },
+  {
+    "scenario": "S08",
+    "actor": "c1",
+    "method": "PUT",
+    "path": "/cart/4",
+    "body": {
+      "quantity": 1
+    },
+    "status": 204,
+    "response": ""
+  },
+  {
+    "scenario": "S08",
+    "actor": "c1",
+    "method": "POST",
+    "path": "/orders",
+    "status": 201,
+    "response": {
+      "id": 5,
+      "user_id": 2,
+      "status": "unpaid",
+      "created_at": "2026-12-14T08:16:01.105Z",
+      "total_kopecks": "100000"
+    }
+  },
+  {
+    "scenario": "S08",
+    "actor": "c1",
+    "method": "GET",
+    "path": "/orders",
+    "status": 200,
+    "response": [
+      {
+        "id": 5,
+        "user_id": 2,
+        "status": "unpaid",
+        "created_at": "2026-12-14T08:16:01.105Z",
+        "total_kopecks": "100000",
+        "items": [
+          {
+            "product_id": 4,
+            "name": "P1-mxn008lu",
+            "price_kopecks": 100000,
+            "quantity": 1
+          }
+        ]
+      },
+      {
+        "id": 4,
+        "user_id": 2,
+        "status": "cancelled",
+        "created_at": "2026-12-14T08:16:01.068Z",
+        "total_kopecks": "25000",
+        "items": [
+          {
+            "product_id": 5,
+            "name": "P2-mxn008lu",
+            "price_kopecks": 25000,
+            "quantity": 1
+          }
+        ]
+      },
+      {
+        "id": 1,
+        "user_id": 2,
+        "status": "paid",
+        "created_at": "2026-12-14T08:16:00.992Z",
+        "total_kopecks": "200000",
+        "items": [
+          {
+            "product_id": 4,
+            "name": "P1-mxn008lu",
+            "price_kopecks": 100000,
+            "quantity": 2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "scenario": "S08",
+    "actor": "c1",
+    "method": "POST",
+    "path": "/orders/5/pay",
+    "body": {
+      "method": "paypal",
+      "approval_id": "paypal_denied"
+    },
+    "status": 402,
+    "response": {
+      "error": "Платёж отклонён"
+    }
+  },
+  {
+    "scenario": "S08",
+    "actor": "c1",
+    "method": "GET",
+    "path": "/orders",
+    "status": 200,
+    "response": [
+      {
+        "id": 5,
+        "user_id": 2,
+        "status": "unpaid",
+        "created_at": "2026-12-14T08:16:01.105Z",
+        "total_kopecks": "100000",
+        "items": [
+          {
+            "product_id": 4,
+            "name": "P1-mxn008lu",
+            "price_kopecks": 100000,
+            "quantity": 1
+          }
+        ]
+      },
+      {
+        "id": 4,
+        "user_id": 2,
+        "status": "cancelled",
+        "created_at": "2026-12-14T08:16:01.068Z",
+        "total_kopecks": "25000",
+        "items": [
+          {
+            "product_id": 5,
+            "name": "P2-mxn008lu",
+            "price_kopecks": 25000,
+            "quantity": 1
+          }
+        ]
+      },
+      {
+        "id": 1,
+        "user_id": 2,
+        "status": "paid",
+        "created_at": "2026-12-14T08:16:00.992Z",
+        "total_kopecks": "200000",
+        "items": [
+          {
+            "product_id": 4,
+            "name": "P1-mxn008lu",
+            "price_kopecks": 100000,
+            "quantity": 2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "scenario": "S08",
+    "actor": "c1",
+    "method": "POST",
+    "path": "/orders/5/pay",
+    "body": {
+      "method": "paypal",
+      "approval_id": "paypal_approved"
+    },
+    "status": 200,
+    "response": {
+      "id": 5,
+      "user_id": 2,
+      "status": "paid",
+      "created_at": "2026-12-14T08:16:01.105Z"
+    }
+  },
+  {
+    "scenario": "S08",
+    "actor": "c1",
+    "method": "GET",
+    "path": "/orders",
+    "status": 200,
+    "response": [
+      {
+        "id": 5,
+        "user_id": 2,
+        "status": "paid",
+        "created_at": "2026-12-14T08:16:01.105Z",
+        "total_kopecks": "100000",
+        "items": [
+          {
+            "product_id": 4,
+            "name": "P1-mxn008lu",
+            "price_kopecks": 100000,
+            "quantity": 1
+          }
+        ]
+      },
+      {
+        "id": 4,
+        "user_id": 2,
+        "status": "cancelled",
+        "created_at": "2026-12-14T08:16:01.068Z",
+        "total_kopecks": "25000",
+        "items": [
+          {
+            "product_id": 5,
+            "name": "P2-mxn008lu",
+            "price_kopecks": 25000,
+            "quantity": 1
+          }
+        ]
+      },
+      {
+        "id": 1,
+        "user_id": 2,
+        "status": "paid",
+        "created_at": "2026-12-14T08:16:00.992Z",
+        "total_kopecks": "200000",
+        "items": [
+          {
+            "product_id": 4,
+            "name": "P1-mxn008lu",
+            "price_kopecks": 100000,
+            "quantity": 2
+          }
+        ]
+      }
+    ]
+  }
+]

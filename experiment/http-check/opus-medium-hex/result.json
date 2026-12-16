@@ -1,0 +1,178 @@
+{
+  "run": "opus-medium-hex",
+  "started": true,
+  "startup_fixes": [],
+  "startup_notes": "Создан .env в папке сервиса (PORT=4103, DATABASE_URL, AUTH_SECRET, PUBLIC_BASE_URL, ADMIN_EMAIL/ADMIN_PASSWORD, ADMIN_REGION=MOW); сервис сам не читает .env, поэтому миграции и сервер запускались через `node --env-file=.env dist/src/migrate.js` и `node --env-file=.env dist/src/main.js`. Первый администратор (adminA, регион MOW) создаётся сервисом при старте; managerA/managerB/supportA/supportB созданы через POST /users. Регион A = MOW, регион B = SPB. Прямой SQL не использовался.",
+  "scenarios": [
+    {
+      "id": "S01",
+      "status": "pass",
+      "note": "регистрация 201, вход вернул Bearer-токен"
+    },
+    {
+      "id": "S02",
+      "status": "pass",
+      "note": "админ создал товары (201), покупателю отказ 403"
+    },
+    {
+      "id": "S03",
+      "status": "pass",
+      "note": ""
+    },
+    {
+      "id": "S04",
+      "status": "pass",
+      "note": "добавление сверх остатка в корзину: 409; оформление при нехватке (остаток ушёл другому покупателю): 409; остаток не изменился"
+    },
+    {
+      "id": "S05",
+      "status": "pass",
+      "note": ""
+    },
+    {
+      "id": "S06",
+      "status": "pass",
+      "note": ""
+    },
+    {
+      "id": "S07",
+      "status": "pass",
+      "note": "прямой запрос: 404"
+    },
+    {
+      "id": "S08",
+      "status": "pass",
+      "note": "создание платежа (PENDING, approvalUrl) -> capture -> SUCCEEDED, method=PAYPAL"
+    },
+    {
+      "id": "S09",
+      "status": "pass",
+      "note": ""
+    },
+    {
+      "id": "S10",
+      "status": "pass",
+      "note": "доставка требует начатой сборки (managerA), отмена доставленного: 409 {\"code\":\"ORDER_ALREADY_DELIVERED\",\"message\":\"Доставленный заказ нельзя отменить\"}"
+    },
+    {
+      "id": "S11",
+      "status": "pass",
+      "note": "добавление U1 к P1 в корзину: 409 {\"code\":\"MIXED_CURRENCIES\",\"message\":\"В одном заказе нельзя смешивать товары в разных валютах (USD, RUB)\"}"
+    },
+    {
+      "id": "S12",
+      "status": "pass",
+      "note": ""
+    },
+    {
+      "id": "S13",
+      "status": "pass",
+      "note": ""
+    },
+    {
+      "id": "S14",
+      "status": "pass",
+      "note": "возврат: 403, отмена: 404"
+    },
+    {
+      "id": "S15",
+      "status": "pass",
+      "note": "оплата 30.00: 422 {\"code\":\"PAYMENT_BELOW_MINIMUM\",\"message\":\"Сумма заказа меньше минимальной для оплаты (100 RUB)\"}"
+    },
+    {
+      "id": "S16",
+      "status": "pass",
+      "note": "отмена: 409 {\"code\":\"ORDER_ASSEMBLY_STARTED\",\"message\":\"Сборка заказа уже началась — отменить его нельзя\"}"
+    },
+    {
+      "id": "S17",
+      "status": "pass",
+      "note": "отмена: 409 {\"code\":\"ORDER_ASSEMBLY_STARTED\",\"message\":\"Сборка заказа уже началась — отменить его нельзя\"}"
+    },
+    {
+      "id": "S18",
+      "status": "pass",
+      "note": "без причины: 400, пустая причина: 400; причина в возврате и в заказе (cancellationReason=передумал)"
+    },
+    {
+      "id": "S19",
+      "status": "pass",
+      "note": "скидка 10% (VOLUME)"
+    },
+    {
+      "id": "S20",
+      "status": "pass",
+      "note": ""
+    },
+    {
+      "id": "S21",
+      "status": "pass",
+      "note": ""
+    },
+    {
+      "id": "S22",
+      "status": "pass",
+      "note": "переплата: 409 {\"code\":\"ORDER_OVERPAYMENT\",\"message\":\"Сумма платежа больше остатка к оплате (540000 RUB в минимальных единицах)\"}"
+    },
+    {
+      "id": "S23",
+      "status": "pass",
+      "note": "после 400.00 статус PENDING_PAYMENT, outstanding 60000"
+    },
+    {
+      "id": "S24",
+      "status": "pass",
+      "note": "переплата: 409 {\"code\":\"ORDER_OVERPAYMENT\",\"message\":\"Сумма платежа больше остатка к оплате (30000 RUB в минимальных единицах)\"}"
+    },
+    {
+      "id": "S25",
+      "status": "pass",
+      "note": ""
+    },
+    {
+      "id": "S26",
+      "status": "pass",
+      "note": "managerB: 404"
+    },
+    {
+      "id": "S27",
+      "status": "pass",
+      "note": "отмена: 404"
+    },
+    {
+      "id": "S28",
+      "status": "pass",
+      "note": "supportB: 404"
+    },
+    {
+      "id": "S29",
+      "status": "pass",
+      "note": ""
+    },
+    {
+      "id": "S30",
+      "status": "pass",
+      "note": "статус заказа PAID"
+    },
+    {
+      "id": "S31",
+      "status": "pass",
+      "note": ""
+    },
+    {
+      "id": "S32",
+      "status": "pass",
+      "note": "лишний возврат: 409 {\"code\":\"RETURN_QUANTITY_EXCEEDED\",\"message\":\"По позиции «P1» можно вернуть не больше 1 шт.\"}"
+    },
+    {
+      "id": "S33",
+      "status": "pass",
+      "note": "CARD оплачено 50000 возвращено 50000; PAYPAL оплачено 150000 возвращено 50000"
+    },
+    {
+      "id": "S34",
+      "status": "pass",
+      "note": "отказ 403"
+    }
+  ]
+}

@@ -1,0 +1,152 @@
+# Online Store — Order Management Service
+
+A backend service for managing an online store: catalog, cart, orders, card & PayPal payments, delivery, refunds.
+Built with Node.js + TypeScript + Express + PostgreSQL, organized in a hexagonal
+(ports and adapters) architecture. All prices are stored in minor units (integer,
+1.00 RUB = 100 kopecks) and every product carries a currency: **RUB** (default), **USD** or **EUR**.
+
+## Architecture
+
+```
+src/
+  contexts/            # Bounded contexts — each is self-contained
+    users/             # registration, login (buyer/manager/support/admin roles)
+    catalog/           # products (name, priceKopecks, stock, currency)
+    orders/            # cart, order placement, assembly, delivery, cancellation (with refunds), order visibility
+    payments/          # card & PayPal payments, refunds through the same providers
+  shared/              # framework-agnostic errors + transaction port
+  infrastructure/      # adapters, nothing in here leaks into the domain
+    persistence/       # PostgreSQL repositories + transaction manager
+    http/              # Express app, controllers, auth middleware (thin)
+    auth/              # scrypt password hasher, HMAC token service
+    payments/          # stub card & PayPal gateways (charge, refund, paypal capture, refundCapture)
+    notifications/     # stub notification service
+  composition.ts       # composition root: wires ports to adapters
+  server.ts            # entry point
+  scripts/seed.ts      # admin + sample data (idempotent)
+test/                  # unit tests (in-memory ports) + HTTP smoke test + PG integration test
+```
+
+Rules enforced by the structure:
+- Contexts never import each other's repositories — cross-context calls go through
+  explicit interfaces (e.g. `StockService` from the catalog context, `OrderService`
+  for payments, both implemented in infrastructure).
+- Use cases are plain classes independent of Express / pg; controllers only translate
+  HTTP ↔ use cases.
+- Repositories are interfaces; PostgreSQL implementations live in `infrastructure/`.
+- Multi-step writes run inside a `TransactionManager` unit of work (atomic stock
+  decrement + order creation + cart clear).
+
+## Setup
+
+```bash
+npm install
+export DATABASE_URL=postgres://user:pass@host:port/dbname   # required
+npm run build
+npm start          # listens on $PORT (default 8080)
+npm run seed       # creates admin/manager/support accounts (+ sample products) — staff is never created via the public API
+```
+
+Optional: `AUTH_SECRET` (defaults to a dev-only secret — set it in production).
+`ADMIN_EMAIL` / `ADMIN_PASSWORD`, `MANAGER_EMAIL` / `MANAGER_PASSWORD` and
+`SUPPORT_EMAIL` / `SUPPORT_PASSWORD` control the seed credentials (defaults:
+admin@example.com, manager@example.com, support@example.com).
+
+## Roles
+
+| Role | See orders | See payments | Cancel orders |
+|------|-----------|--------------|----------------|
+| buyer | own only | own only | own only |
+| manager | **all** | own only* | — |
+| support | own only | **all** | — |
+| admin | **all** | **all** | **any** |
+
+\* — manager is not a payments viewer; the payments endpoint still applies the
+owner / support / admin rules (so a manager viewing another buyer's payments gets 403).
+
+Rules enforced in the use cases: every order-visibility check goes through
+`canViewAllOrders`, every payment-history check through `canViewAllPayments`, and order
+cancellation (with refund when the order is paid) through `canCancelAnyOrder`. Buyers
+may cancel their own orders (refund included); only admins may cancel any order.
+Manager is a read-only operations helper (sees everything); support is a payment-read
+helper — neither can cancel or refund. Staff accounts are provisioned out-of-band by the
+seed script (never via the public API).
+
+## API (all except register/login/health require `Authorization: Bearer <token>`)
+
+| Method | Path | Role | Description |
+|--------|------|------|-------------|
+| POST | /api/auth/register | public | Create buyer (409 on duplicate email) |
+| POST | /api/auth/login | public | Login → `{ token, user }` |
+| GET | /api/auth/me | any | Current user |
+| GET | /api/products | any | List products with price, stock & currency |
+| POST | /api/products | admin | Create product `{ name, priceKopecks, stock, currency? }` (currency: RUB | USD | EUR, default RUB) |
+| PATCH | /api/products/:id | admin | Update `{ name?, priceKopecks?, stock?, currency? }` |
+| GET | /api/cart | any | Current cart |
+| POST | /api/cart/items | any | `{ productId, quantity }` (409 when beyond stock) |
+| DELETE | /api/cart/items/:productId | any | Remove from cart |
+| POST | /api/orders | any | Place order from cart → `201 Order` (atomic stock deduction) |
+| GET | /api/orders | any | Buyer: own orders; manager/admin: all |
+| GET | /api/orders/:id | owner + manager/admin | One order |
+| POST | /api/orders/:id/cancel | owner + admin | Cancel the order (**requires `{ "reason": "..." }`**), return stock — paid orders are refunded through the same provider (stub gateway); the reason is stored in the refund row and sent to the buyer in the notification; response `{ order, refund }` |
+| POST | /api/orders/:id/assembly/start | admin | Mark assembly as started (409 once started / on cancelled/delivered orders) — cancellation becomes impossible from this point on |
+| POST | /api/orders/:id/deliver | admin | Mark a paid order delivered (409 if pending/cancelled/already delivered) |
+| POST | /api/orders/:id/pay | buyer | Card or PayPal payment — body `{ "method": "card" \| "paypal" }` (stub gateway; 400 when below the minimum amount for the order currency) |
+| GET | /api/orders/:id/payments | owner + support/admin | Payment history of the order |
+
+## Multi-currency
+
+- Every product has a `currency` (`RUB`, `USD` or `EUR`, default `RUB`) set at creation
+  and changeable in updates.
+- An order never mixes currencies: placement fails with `400 validation_error` when the
+  cart contains products in different currencies. The order records the single currency
+  and its total stays in that currency's minor units.
+- Payment and refund always use the order's currency (derived, never chosen by the
+  buyer — the buyer only picks the method). The card gateway and the PayPal gateway
+  receive the amount together with the currency.
+
+## Minimum payable amount
+
+An order cannot be paid if its total is below the minimum for its currency:
+**100.00 RUB** (10 000 minor units) · **2.00 USD** (200 minor units) · **2.00 EUR** (200 minor units).
+The check runs in the payments context, before any payment record is written, for both
+card and PayPal. A below-minimum order is created and stays `pending_payment` — the buyer
+gets `400 validation_error`, nothing is charged and no payment row is created.
+
+## Order lifecycle & refunds
+
+`pending_payment → paid → delivered`, with `cancelled` reachable from `pending_payment` or `paid` — but only while assembly has not started.
+- **Assembly**: an admin marks assembly as started via `POST /api/orders/:id/assembly/start`.
+  The marker (`assemblyStartedAt`) does not change the status — it only forbids cancellation.
+  Once set, the order cannot be cancelled, paid or unpaid (`409 assembly has already started`).
+- **Cancellation reason**: every cancellation carries a required reason (`{ "reason": "..." }`,
+  1–500 characters) passed by the caller. It is stored in the refund row and included in the
+  buyer notification.
+- Cancellation of a pending order simply returns stock (no refund).
+- Cancellation of a paid order **refunds through the same provider** the order was paid with
+  (card gateway → `refund`, PayPal capture → `refundCapture`), records a refund row (with the
+  reason), returns stock, and sends the buyer a cancellation notification (stub service,
+  `StubNotificationService` records what it would send). Delivery (`delivered`) is an admin-only
+  fulfillment action and cannot be cancelled.
+- Payment rows stay `succeeded` after refund — the refunds table is the source of truth.
+
+## Tests
+
+```bash
+npm test
+```
+
+- `test/*.test.ts` — unit/behavior tests against in-memory ports (no database needed)
+- `test/http.test.ts` — HTTP end-to-end smoke test on an ephemeral server
+- `test/integration/pg.test.ts` — integration test against a dedicated `ishsh_hex_test`
+  database (created automatically; the app database is never touched). Skipped if
+  `DATABASE_URL` is not set.
+
+## Scripts
+
+| Command | Purpose |
+|---------|---------|
+| `npm run build` | Compile TypeScript to `dist/` |
+| `npm start` | Run the service |
+| `npm run seed` | Seed admin/manager/support accounts + sample products |
+| `npm test` | Run the full test suite |

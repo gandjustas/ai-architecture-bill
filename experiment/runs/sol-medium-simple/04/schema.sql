@@ -1,0 +1,67 @@
+BEGIN;
+
+CREATE TABLE users (
+    id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    email text NOT NULL UNIQUE,
+    password_hash text NOT NULL,
+    role text NOT NULL DEFAULT 'customer' CHECK (role IN ('customer', 'manager', 'admin', 'support'))
+);
+
+CREATE TABLE sessions (
+    token_hash text PRIMARY KEY,
+    user_id integer NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    expires_at timestamptz NOT NULL
+);
+
+CREATE TABLE products (
+    id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    name text NOT NULL,
+    price_kopecks integer NOT NULL CHECK (price_kopecks >= 0),
+    currency text NOT NULL DEFAULT 'RUB' CHECK (currency IN ('RUB', 'USD', 'EUR')),
+    stock bigint NOT NULL CHECK (stock >= 0)
+);
+
+CREATE TABLE cart_items (
+    user_id integer NOT NULL REFERENCES users(id),
+    product_id integer NOT NULL REFERENCES products(id),
+    quantity integer NOT NULL CHECK (quantity > 0),
+    PRIMARY KEY (user_id, product_id)
+);
+
+CREATE TABLE orders (
+    id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    user_id integer NOT NULL REFERENCES users(id),
+    status text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'paid', 'delivered', 'cancelled')),
+    created_at timestamptz NOT NULL DEFAULT now(),
+    payment_method text CHECK (payment_method IN ('card', 'paypal')),
+    payment_reference text,
+    currency text NOT NULL CHECK (currency IN ('RUB', 'USD', 'EUR')),
+    CONSTRAINT orders_payment_pair_check CHECK ((payment_method IS NULL) = (payment_reference IS NULL))
+);
+
+CREATE INDEX orders_user_id_idx ON orders(user_id);
+
+CREATE TABLE order_items (
+    order_id integer NOT NULL REFERENCES orders(id),
+    product_id integer NOT NULL REFERENCES products(id),
+    name text NOT NULL,
+    price_kopecks integer NOT NULL CHECK (price_kopecks >= 0),
+    quantity integer NOT NULL CHECK (quantity > 0),
+    PRIMARY KEY (order_id, product_id)
+);
+
+CREATE TABLE refunds (
+    order_id integer PRIMARY KEY REFERENCES orders(id),
+    provider_reference text NOT NULL,
+    amount_kopecks numeric NOT NULL CHECK (amount_kopecks >= 0),
+    created_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE notifications (
+    order_id integer PRIMARY KEY REFERENCES orders(id),
+    user_id integer NOT NULL REFERENCES users(id),
+    message text NOT NULL,
+    created_at timestamptz NOT NULL DEFAULT now()
+);
+
+COMMIT;

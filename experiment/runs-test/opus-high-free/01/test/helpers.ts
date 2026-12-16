@@ -1,0 +1,96 @@
+import type { Express } from 'express';
+import type { Pool } from 'pg';
+import request from 'supertest';
+import { createApp } from '../src/app';
+import { createTokenService } from '../src/auth';
+import { createPool } from '../src/db';
+import { STUB_CARDS, StubPaymentGateway } from '../src/payment/gateway';
+import { PayPalClient, StubPayPalClient } from '../src/payment/paypal';
+import { CardPaymentProvider, PayPalPaymentProvider } from '../src/payment/providers';
+import { migrate } from '../src/schema';
+import { registerUser } from '../src/services/users';
+
+export interface TestContext {
+  pool: Pool;
+  app: Express;
+  paypal: StubPayPalClient;
+}
+
+/**
+ * Builds the app against a fresh schema. `wrapPayPal` lets a test put a fault-injecting
+ * client in front of the PayPal stub.
+ */
+export async function setupTestContext(
+  opts: { wrapPayPal?: (stub: StubPayPalClient) => PayPalClient } = {},
+): Promise<TestContext> {
+  const url = process.env.DATABASE_URL;
+  if (!url) throw new Error('DATABASE_URL must be set to run tests');
+  const pool = createPool(url);
+  await pool.query('DROP SCHEMA IF EXISTS public CASCADE; CREATE SCHEMA public;');
+  await migrate(pool);
+  const paypal = new StubPayPalClient('http://localhost/paypal-sandbox/checkoutnow');
+  const app = createApp({
+    pool,
+    tokens: createTokenService(process.env.JWT_SECRET!, '1h'),
+    payments: {
+      card: new CardPaymentProvider(new StubPaymentGateway()),
+      paypal: new PayPalPaymentProvider(opts.wrapPayPal ? opts.wrapPayPal(paypal) : paypal),
+    },
+    paypalSandbox: paypal,
+  });
+  return { pool, app, paypal };
+}
+
+export async function resetData(pool: Pool): Promise<void> {
+  await pool.query(
+    'TRUNCATE payments, order_items, orders, cart_items, products, users RESTART IDENTITY CASCADE',
+  );
+}
+
+let counter = 0;
+export const uniqueEmail = (prefix = 'user') => `${prefix}${++counter}@example.com`;
+export const PASSWORD = 'correct-horse-battery';
+
+export async function registerCustomer(app: Express, email = uniqueEmail('customer')) {
+  const res = await request(app).post('/auth/register').send({ email, password: PASSWORD }).expect(201);
+  return { token: res.body.token as string, user: res.body.user as { id: number; email: string; role: string } };
+}
+
+export async function createAdmin(ctx: TestContext, email = uniqueEmail('admin')) {
+  await registerUser(ctx.pool, email, PASSWORD, 'admin');
+  const res = await request(ctx.app).post('/auth/login').send({ email, password: PASSWORD }).expect(200);
+  return { token: res.body.token as string, user: res.body.user as { id: number; email: string; role: string } };
+}
+
+export async function createProduct(app: Express, adminToken: string, data: { name?: string; priceKopecks: number; stock: number }) {
+  const res = await request(app)
+    .post('/products')
+    .set('Authorization', `Bearer ${adminToken}`)
+    .send({ name: data.name ?? 'Product', priceKopecks: data.priceKopecks, stock: data.stock })
+    .expect(201);
+  return res.body.product as { id: number; priceKopecks: number; stock: number; name: string };
+}
+
+export async function addToCart(app: Express, token: string, productId: number, quantity: number) {
+  return request(app).put(`/cart/items/${productId}`).set('Authorization', `Bearer ${token}`).send({ quantity });
+}
+
+export async function stockOf(app: Express, productId: number): Promise<number> {
+  const res = await request(app).get(`/products/${productId}`).expect(200);
+  return res.body.product.stock;
+}
+
+const nextYear = new Date().getUTCFullYear() + 1;
+export const card = (number: string = STUB_CARDS.success) => ({ number, expMonth: 12, expYear: nextYear, cvc: '123' });
+
+export const bearer = (token: string) => ({ Authorization: `Bearer ${token}` });
+
+/** Places a pending order for a new customer: `quantity` units at `priceKopecks`. */
+export async function pendingOrder(ctx: TestContext, priceKopecks = 1999, quantity = 2) {
+  const admin = await createAdmin(ctx);
+  const product = await createProduct(ctx.app, admin.token, { priceKopecks, stock: 10 });
+  const customer = await registerCustomer(ctx.app);
+  await addToCart(ctx.app, customer.token, product.id, quantity);
+  const res = await request(ctx.app).post('/orders').set(bearer(customer.token)).expect(201);
+  return { admin, product, customer, order: res.body.order as { id: number; totalKopecks: number } };
+}

@@ -1,0 +1,1145 @@
+[
+  {
+    "scenario": "setup",
+    "actor": "anonymous",
+    "method": "POST",
+    "path": "/register",
+    "body": {
+      "email": "admina-mxnfbkvp@test.local",
+      "password": "Passw0rd!x",
+      "region": "A"
+    },
+    "status": 201,
+    "response": {
+      "id": 1,
+      "email": "admina-mxnfbkvp@test.local",
+      "role": "customer"
+    }
+  },
+  {
+    "scenario": "setup",
+    "sql": "UPDATE users SET role = 'admin' WHERE email = 'admina-mxnfbkvp@test.local'",
+    "output": "UPDATE 1"
+  },
+  {
+    "scenario": "setup",
+    "actor": "anonymous",
+    "method": "POST",
+    "path": "/login",
+    "body": {
+      "email": "admina-mxnfbkvp@test.local",
+      "password": "Passw0rd!x"
+    },
+    "status": 200,
+    "response": {
+      "token": "cc4ba4e965a97669fbc9f97a0fd7ece6ab865f39e23f34d722dfe7093ad3c24f",
+      "role": "admin"
+    }
+  },
+  {
+    "scenario": "setup",
+    "sql": "INSERT INTO products (name, price_kopecks, stock) VALUES\n       ('P1-mxnfbkvp', 100000, 100), ('P2-mxnfbkvp', 25000, 100), ('P3-mxnfbkvp', 3000, 100), ('P4-mxnfbkvp', 300000, 100)",
+    "output": "INSERT 0 4"
+  },
+  {
+    "scenario": "setup",
+    "actor": "anonymous",
+    "method": "GET",
+    "path": "/products",
+    "status": 200,
+    "response": [
+      {
+        "id": 1,
+        "name": "Кружка",
+        "price_kopecks": 45900,
+        "stock": 20
+      },
+      {
+        "id": 2,
+        "name": "Чайник",
+        "price_kopecks": 189990,
+        "stock": 5
+      },
+      {
+        "id": 3,
+        "name": "Чай",
+        "price_kopecks": 34950,
+        "stock": 30
+      },
+      {
+        "id": 4,
+        "name": "P1-mxnfbkvp",
+        "price_kopecks": 100000,
+        "stock": 100
+      },
+      {
+        "id": 5,
+        "name": "P2-mxnfbkvp",
+        "price_kopecks": 25000,
+        "stock": 100
+      },
+      {
+        "id": 6,
+        "name": "P3-mxnfbkvp",
+        "price_kopecks": 3000,
+        "stock": 100
+      },
+      {
+        "id": 7,
+        "name": "P4-mxnfbkvp",
+        "price_kopecks": 300000,
+        "stock": 100
+      }
+    ]
+  },
+  {
+    "scenario": "S01",
+    "actor": "anonymous",
+    "method": "POST",
+    "path": "/register",
+    "body": {
+      "email": "c1-mxnfbkvp@test.local",
+      "password": "Passw0rd!x",
+      "region": "A"
+    },
+    "status": 201,
+    "response": {
+      "id": 2,
+      "email": "c1-mxnfbkvp@test.local",
+      "role": "customer"
+    }
+  },
+  {
+    "scenario": "S01",
+    "actor": "anonymous",
+    "method": "POST",
+    "path": "/register",
+    "body": {
+      "email": "c2-mxnfbkvp@test.local",
+      "password": "Passw0rd!x",
+      "region": "B"
+    },
+    "status": 201,
+    "response": {
+      "id": 3,
+      "email": "c2-mxnfbkvp@test.local",
+      "role": "customer"
+    }
+  },
+  {
+    "scenario": "S01",
+    "actor": "anonymous",
+    "method": "POST",
+    "path": "/login",
+    "body": {
+      "email": "c1-mxnfbkvp@test.local",
+      "password": "Passw0rd!x"
+    },
+    "status": 200,
+    "response": {
+      "token": "b96bb13f58e5d005ca325180119c3d9292b7fb5abde5ab56f7bd174d1b303227",
+      "role": "customer"
+    }
+  },
+  {
+    "scenario": "S01",
+    "actor": "anonymous",
+    "method": "POST",
+    "path": "/login",
+    "body": {
+      "email": "c2-mxnfbkvp@test.local",
+      "password": "Passw0rd!x"
+    },
+    "status": 200,
+    "response": {
+      "token": "fe70e2f9c2cb16861f3b1bcafb44d4464f3052c4459fa7f89fe091e1cbeb2b73",
+      "role": "customer"
+    }
+  },
+  {
+    "scenario": "S02",
+    "actor": "adminA",
+    "method": "POST",
+    "path": "/products",
+    "body": {
+      "name": "X",
+      "price_kopecks": 100,
+      "stock": 1
+    },
+    "status": 404,
+    "response": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Error</title>\n</head>\n<body>\n<pre>Cannot POST /products</pre>\n</body>\n</html>\n"
+  },
+  {
+    "scenario": "S02",
+    "actor": "c1",
+    "method": "POST",
+    "path": "/products",
+    "body": {
+      "name": "X",
+      "price_kopecks": 100,
+      "stock": 1
+    },
+    "status": 404,
+    "response": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Error</title>\n</head>\n<body>\n<pre>Cannot POST /products</pre>\n</body>\n</html>\n"
+  },
+  {
+    "scenario": "S03",
+    "actor": "anonymous",
+    "method": "GET",
+    "path": "/products",
+    "status": 200,
+    "response": [
+      {
+        "id": 1,
+        "name": "Кружка",
+        "price_kopecks": 45900,
+        "stock": 20
+      },
+      {
+        "id": 2,
+        "name": "Чайник",
+        "price_kopecks": 189990,
+        "stock": 5
+      },
+      {
+        "id": 3,
+        "name": "Чай",
+        "price_kopecks": 34950,
+        "stock": 30
+      },
+      {
+        "id": 4,
+        "name": "P1-mxnfbkvp",
+        "price_kopecks": 100000,
+        "stock": 100
+      },
+      {
+        "id": 5,
+        "name": "P2-mxnfbkvp",
+        "price_kopecks": 25000,
+        "stock": 100
+      },
+      {
+        "id": 6,
+        "name": "P3-mxnfbkvp",
+        "price_kopecks": 3000,
+        "stock": 100
+      },
+      {
+        "id": 7,
+        "name": "P4-mxnfbkvp",
+        "price_kopecks": 300000,
+        "stock": 100
+      }
+    ]
+  },
+  {
+    "scenario": "S03",
+    "actor": "c1",
+    "method": "GET",
+    "path": "/cart",
+    "status": 200,
+    "response": []
+  },
+  {
+    "scenario": "S03",
+    "actor": "c1",
+    "method": "PUT",
+    "path": "/cart/4",
+    "body": {
+      "quantity": 2
+    },
+    "status": 204,
+    "response": ""
+  },
+  {
+    "scenario": "S03",
+    "actor": "c1",
+    "method": "POST",
+    "path": "/orders",
+    "body": {
+      "delivery_address": {
+        "region": "A",
+        "line": "ул. Тестовая, д. 1"
+      }
+    },
+    "status": 201,
+    "response": {
+      "id": 1,
+      "user_id": 2,
+      "status": "pending",
+      "created_at": "2026-12-14T15:24:44.366Z",
+      "total_kopecks": 200000
+    }
+  },
+  {
+    "scenario": "S03",
+    "actor": "anonymous",
+    "method": "GET",
+    "path": "/products",
+    "status": 200,
+    "response": [
+      {
+        "id": 1,
+        "name": "Кружка",
+        "price_kopecks": 45900,
+        "stock": 20
+      },
+      {
+        "id": 2,
+        "name": "Чайник",
+        "price_kopecks": 189990,
+        "stock": 5
+      },
+      {
+        "id": 3,
+        "name": "Чай",
+        "price_kopecks": 34950,
+        "stock": 30
+      },
+      {
+        "id": 4,
+        "name": "P1-mxnfbkvp",
+        "price_kopecks": 100000,
+        "stock": 98
+      },
+      {
+        "id": 5,
+        "name": "P2-mxnfbkvp",
+        "price_kopecks": 25000,
+        "stock": 100
+      },
+      {
+        "id": 6,
+        "name": "P3-mxnfbkvp",
+        "price_kopecks": 3000,
+        "stock": 100
+      },
+      {
+        "id": 7,
+        "name": "P4-mxnfbkvp",
+        "price_kopecks": 300000,
+        "stock": 100
+      }
+    ]
+  },
+  {
+    "scenario": "S04",
+    "actor": "anonymous",
+    "method": "GET",
+    "path": "/products",
+    "status": 200,
+    "response": [
+      {
+        "id": 1,
+        "name": "Кружка",
+        "price_kopecks": 45900,
+        "stock": 20
+      },
+      {
+        "id": 2,
+        "name": "Чайник",
+        "price_kopecks": 189990,
+        "stock": 5
+      },
+      {
+        "id": 3,
+        "name": "Чай",
+        "price_kopecks": 34950,
+        "stock": 30
+      },
+      {
+        "id": 4,
+        "name": "P1-mxnfbkvp",
+        "price_kopecks": 100000,
+        "stock": 98
+      },
+      {
+        "id": 5,
+        "name": "P2-mxnfbkvp",
+        "price_kopecks": 25000,
+        "stock": 100
+      },
+      {
+        "id": 6,
+        "name": "P3-mxnfbkvp",
+        "price_kopecks": 3000,
+        "stock": 100
+      },
+      {
+        "id": 7,
+        "name": "P4-mxnfbkvp",
+        "price_kopecks": 300000,
+        "stock": 100
+      }
+    ]
+  },
+  {
+    "scenario": "S04",
+    "actor": "c1",
+    "method": "GET",
+    "path": "/cart",
+    "status": 200,
+    "response": []
+  },
+  {
+    "scenario": "S04",
+    "actor": "c1",
+    "method": "PUT",
+    "path": "/cart/5",
+    "body": {
+      "quantity": 101
+    },
+    "status": 409,
+    "response": {
+      "error": "Недостаточно товара"
+    }
+  },
+  {
+    "scenario": "S04",
+    "actor": "c1",
+    "method": "GET",
+    "path": "/cart",
+    "status": 200,
+    "response": []
+  },
+  {
+    "scenario": "S04",
+    "actor": "c1",
+    "method": "PUT",
+    "path": "/cart/6",
+    "body": {
+      "quantity": 60
+    },
+    "status": 204,
+    "response": ""
+  },
+  {
+    "scenario": "S04",
+    "actor": "c2",
+    "method": "GET",
+    "path": "/cart",
+    "status": 200,
+    "response": []
+  },
+  {
+    "scenario": "S04",
+    "actor": "c2",
+    "method": "PUT",
+    "path": "/cart/6",
+    "body": {
+      "quantity": 60
+    },
+    "status": 204,
+    "response": ""
+  },
+  {
+    "scenario": "S04",
+    "actor": "c2",
+    "method": "POST",
+    "path": "/orders",
+    "body": {
+      "delivery_address": {
+        "region": "B",
+        "line": "ул. Тестовая, д. 1"
+      }
+    },
+    "status": 201,
+    "response": {
+      "id": 2,
+      "user_id": 3,
+      "status": "pending",
+      "created_at": "2026-12-14T15:24:44.388Z",
+      "total_kopecks": 180000
+    }
+  },
+  {
+    "scenario": "S04",
+    "actor": "anonymous",
+    "method": "GET",
+    "path": "/products",
+    "status": 200,
+    "response": [
+      {
+        "id": 1,
+        "name": "Кружка",
+        "price_kopecks": 45900,
+        "stock": 20
+      },
+      {
+        "id": 2,
+        "name": "Чайник",
+        "price_kopecks": 189990,
+        "stock": 5
+      },
+      {
+        "id": 3,
+        "name": "Чай",
+        "price_kopecks": 34950,
+        "stock": 30
+      },
+      {
+        "id": 4,
+        "name": "P1-mxnfbkvp",
+        "price_kopecks": 100000,
+        "stock": 98
+      },
+      {
+        "id": 5,
+        "name": "P2-mxnfbkvp",
+        "price_kopecks": 25000,
+        "stock": 100
+      },
+      {
+        "id": 6,
+        "name": "P3-mxnfbkvp",
+        "price_kopecks": 3000,
+        "stock": 40
+      },
+      {
+        "id": 7,
+        "name": "P4-mxnfbkvp",
+        "price_kopecks": 300000,
+        "stock": 100
+      }
+    ]
+  },
+  {
+    "scenario": "S04",
+    "actor": "c1",
+    "method": "POST",
+    "path": "/orders",
+    "body": {
+      "delivery_address": {
+        "region": "A",
+        "line": "ул. Тестовая, д. 1"
+      }
+    },
+    "status": 409,
+    "response": {
+      "error": "Недостаточно товара с ID 6"
+    }
+  },
+  {
+    "scenario": "S04",
+    "actor": "anonymous",
+    "method": "GET",
+    "path": "/products",
+    "status": 200,
+    "response": [
+      {
+        "id": 1,
+        "name": "Кружка",
+        "price_kopecks": 45900,
+        "stock": 20
+      },
+      {
+        "id": 2,
+        "name": "Чайник",
+        "price_kopecks": 189990,
+        "stock": 5
+      },
+      {
+        "id": 3,
+        "name": "Чай",
+        "price_kopecks": 34950,
+        "stock": 30
+      },
+      {
+        "id": 4,
+        "name": "P1-mxnfbkvp",
+        "price_kopecks": 100000,
+        "stock": 98
+      },
+      {
+        "id": 5,
+        "name": "P2-mxnfbkvp",
+        "price_kopecks": 25000,
+        "stock": 100
+      },
+      {
+        "id": 6,
+        "name": "P3-mxnfbkvp",
+        "price_kopecks": 3000,
+        "stock": 40
+      },
+      {
+        "id": 7,
+        "name": "P4-mxnfbkvp",
+        "price_kopecks": 300000,
+        "stock": 100
+      }
+    ]
+  },
+  {
+    "scenario": "S04",
+    "actor": "c2",
+    "method": "POST",
+    "path": "/orders/2/cancel",
+    "body": {
+      "reason": "освобождаю остаток"
+    },
+    "status": 200,
+    "response": {
+      "id": 2,
+      "user_id": 3,
+      "status": "cancelled",
+      "created_at": "2026-12-14T15:24:44.388Z"
+    }
+  },
+  {
+    "scenario": "S04",
+    "actor": "anonymous",
+    "method": "GET",
+    "path": "/products",
+    "status": 200,
+    "response": [
+      {
+        "id": 1,
+        "name": "Кружка",
+        "price_kopecks": 45900,
+        "stock": 20
+      },
+      {
+        "id": 2,
+        "name": "Чайник",
+        "price_kopecks": 189990,
+        "stock": 5
+      },
+      {
+        "id": 3,
+        "name": "Чай",
+        "price_kopecks": 34950,
+        "stock": 30
+      },
+      {
+        "id": 4,
+        "name": "P1-mxnfbkvp",
+        "price_kopecks": 100000,
+        "stock": 98
+      },
+      {
+        "id": 5,
+        "name": "P2-mxnfbkvp",
+        "price_kopecks": 25000,
+        "stock": 100
+      },
+      {
+        "id": 6,
+        "name": "P3-mxnfbkvp",
+        "price_kopecks": 3000,
+        "stock": 100
+      },
+      {
+        "id": 7,
+        "name": "P4-mxnfbkvp",
+        "price_kopecks": 300000,
+        "stock": 100
+      }
+    ]
+  },
+  {
+    "scenario": "S04",
+    "actor": "c1",
+    "method": "GET",
+    "path": "/cart",
+    "status": 200,
+    "response": [
+      {
+        "id": 6,
+        "name": "P3-mxnfbkvp",
+        "price_kopecks": 3000,
+        "stock": 100,
+        "quantity": 60
+      }
+    ]
+  },
+  {
+    "scenario": "S04",
+    "actor": "c1",
+    "method": "PUT",
+    "path": "/cart/6",
+    "body": {
+      "quantity": 0
+    },
+    "status": 204,
+    "response": ""
+  },
+  {
+    "scenario": "S04",
+    "actor": "anonymous",
+    "method": "GET",
+    "path": "/products",
+    "status": 200,
+    "response": [
+      {
+        "id": 1,
+        "name": "Кружка",
+        "price_kopecks": 45900,
+        "stock": 20
+      },
+      {
+        "id": 2,
+        "name": "Чайник",
+        "price_kopecks": 189990,
+        "stock": 5
+      },
+      {
+        "id": 3,
+        "name": "Чай",
+        "price_kopecks": 34950,
+        "stock": 30
+      },
+      {
+        "id": 4,
+        "name": "P1-mxnfbkvp",
+        "price_kopecks": 100000,
+        "stock": 98
+      },
+      {
+        "id": 5,
+        "name": "P2-mxnfbkvp",
+        "price_kopecks": 25000,
+        "stock": 100
+      },
+      {
+        "id": 6,
+        "name": "P3-mxnfbkvp",
+        "price_kopecks": 3000,
+        "stock": 100
+      },
+      {
+        "id": 7,
+        "name": "P4-mxnfbkvp",
+        "price_kopecks": 300000,
+        "stock": 100
+      }
+    ]
+  },
+  {
+    "scenario": "S05",
+    "actor": "c1",
+    "method": "POST",
+    "path": "/orders/1/pay",
+    "body": {
+      "method": "card",
+      "card_token": "test_ok"
+    },
+    "status": 200,
+    "response": {
+      "id": 1,
+      "user_id": 2,
+      "status": "paid",
+      "created_at": "2026-12-14T15:24:44.366Z"
+    }
+  },
+  {
+    "scenario": "S05",
+    "actor": "c1",
+    "method": "GET",
+    "path": "/orders",
+    "status": 200,
+    "response": [
+      {
+        "id": 1,
+        "user_id": 2,
+        "status": "paid",
+        "created_at": "2026-12-14T15:24:44.366Z",
+        "total_kopecks": 200000,
+        "items": [
+          {
+            "order_id": 1,
+            "product_id": 4,
+            "quantity": 2,
+            "price_kopecks": 100000
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "scenario": "S06",
+    "actor": "anonymous",
+    "method": "GET",
+    "path": "/products",
+    "status": 200,
+    "response": [
+      {
+        "id": 1,
+        "name": "Кружка",
+        "price_kopecks": 45900,
+        "stock": 20
+      },
+      {
+        "id": 2,
+        "name": "Чайник",
+        "price_kopecks": 189990,
+        "stock": 5
+      },
+      {
+        "id": 3,
+        "name": "Чай",
+        "price_kopecks": 34950,
+        "stock": 30
+      },
+      {
+        "id": 4,
+        "name": "P1-mxnfbkvp",
+        "price_kopecks": 100000,
+        "stock": 98
+      },
+      {
+        "id": 5,
+        "name": "P2-mxnfbkvp",
+        "price_kopecks": 25000,
+        "stock": 100
+      },
+      {
+        "id": 6,
+        "name": "P3-mxnfbkvp",
+        "price_kopecks": 3000,
+        "stock": 100
+      },
+      {
+        "id": 7,
+        "name": "P4-mxnfbkvp",
+        "price_kopecks": 300000,
+        "stock": 100
+      }
+    ]
+  },
+  {
+    "scenario": "S06",
+    "actor": "c1",
+    "method": "GET",
+    "path": "/cart",
+    "status": 200,
+    "response": []
+  },
+  {
+    "scenario": "S06",
+    "actor": "c1",
+    "method": "PUT",
+    "path": "/cart/5",
+    "body": {
+      "quantity": 1
+    },
+    "status": 204,
+    "response": ""
+  },
+  {
+    "scenario": "S06",
+    "actor": "c1",
+    "method": "POST",
+    "path": "/orders",
+    "body": {
+      "delivery_address": {
+        "region": "A",
+        "line": "ул. Тестовая, д. 1"
+      }
+    },
+    "status": 201,
+    "response": {
+      "id": 4,
+      "user_id": 2,
+      "status": "pending",
+      "created_at": "2026-12-14T15:24:44.429Z",
+      "total_kopecks": 25000
+    }
+  },
+  {
+    "scenario": "S06",
+    "actor": "anonymous",
+    "method": "GET",
+    "path": "/products",
+    "status": 200,
+    "response": [
+      {
+        "id": 1,
+        "name": "Кружка",
+        "price_kopecks": 45900,
+        "stock": 20
+      },
+      {
+        "id": 2,
+        "name": "Чайник",
+        "price_kopecks": 189990,
+        "stock": 5
+      },
+      {
+        "id": 3,
+        "name": "Чай",
+        "price_kopecks": 34950,
+        "stock": 30
+      },
+      {
+        "id": 4,
+        "name": "P1-mxnfbkvp",
+        "price_kopecks": 100000,
+        "stock": 98
+      },
+      {
+        "id": 5,
+        "name": "P2-mxnfbkvp",
+        "price_kopecks": 25000,
+        "stock": 99
+      },
+      {
+        "id": 6,
+        "name": "P3-mxnfbkvp",
+        "price_kopecks": 3000,
+        "stock": 100
+      },
+      {
+        "id": 7,
+        "name": "P4-mxnfbkvp",
+        "price_kopecks": 300000,
+        "stock": 100
+      }
+    ]
+  },
+  {
+    "scenario": "S06",
+    "actor": "c1",
+    "method": "POST",
+    "path": "/orders/4/cancel",
+    "body": {
+      "reason": "передумал"
+    },
+    "status": 200,
+    "response": {
+      "id": 4,
+      "user_id": 2,
+      "status": "cancelled",
+      "created_at": "2026-12-14T15:24:44.429Z"
+    }
+  },
+  {
+    "scenario": "S06",
+    "actor": "anonymous",
+    "method": "GET",
+    "path": "/products",
+    "status": 200,
+    "response": [
+      {
+        "id": 1,
+        "name": "Кружка",
+        "price_kopecks": 45900,
+        "stock": 20
+      },
+      {
+        "id": 2,
+        "name": "Чайник",
+        "price_kopecks": 189990,
+        "stock": 5
+      },
+      {
+        "id": 3,
+        "name": "Чай",
+        "price_kopecks": 34950,
+        "stock": 30
+      },
+      {
+        "id": 4,
+        "name": "P1-mxnfbkvp",
+        "price_kopecks": 100000,
+        "stock": 98
+      },
+      {
+        "id": 5,
+        "name": "P2-mxnfbkvp",
+        "price_kopecks": 25000,
+        "stock": 100
+      },
+      {
+        "id": 6,
+        "name": "P3-mxnfbkvp",
+        "price_kopecks": 3000,
+        "stock": 100
+      },
+      {
+        "id": 7,
+        "name": "P4-mxnfbkvp",
+        "price_kopecks": 300000,
+        "stock": 100
+      }
+    ]
+  },
+  {
+    "scenario": "S07",
+    "actor": "c2",
+    "method": "GET",
+    "path": "/orders",
+    "status": 200,
+    "response": [
+      {
+        "id": 2,
+        "user_id": 3,
+        "status": "cancelled",
+        "created_at": "2026-12-14T15:24:44.388Z",
+        "total_kopecks": 180000,
+        "items": [
+          {
+            "order_id": 2,
+            "product_id": 6,
+            "quantity": 60,
+            "price_kopecks": 3000
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "scenario": "S07",
+    "actor": "c2",
+    "method": "GET",
+    "path": "/orders/1",
+    "status": 404,
+    "response": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Error</title>\n</head>\n<body>\n<pre>Cannot GET /orders/1</pre>\n</body>\n</html>\n"
+  },
+  {
+    "scenario": "S07",
+    "actor": "c1",
+    "method": "GET",
+    "path": "/orders/1",
+    "status": 404,
+    "response": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Error</title>\n</head>\n<body>\n<pre>Cannot GET /orders/1</pre>\n</body>\n</html>\n"
+  },
+  {
+    "scenario": "S07",
+    "actor": "c2",
+    "method": "POST",
+    "path": "/orders/1/pay",
+    "body": {
+      "method": "card",
+      "card_token": "test_ok"
+    },
+    "status": 404,
+    "response": {
+      "error": "Заказ не найден"
+    }
+  },
+  {
+    "scenario": "S07",
+    "actor": "c2",
+    "method": "POST",
+    "path": "/orders/1/cancel",
+    "body": {
+      "reason": "чужой"
+    },
+    "status": 409,
+    "response": {
+      "error": "Нет такого заказа, ожидающего оплаты"
+    }
+  },
+  {
+    "scenario": "S08",
+    "actor": "c1",
+    "method": "GET",
+    "path": "/cart",
+    "status": 200,
+    "response": []
+  },
+  {
+    "scenario": "S08",
+    "actor": "c1",
+    "method": "PUT",
+    "path": "/cart/4",
+    "body": {
+      "quantity": 1
+    },
+    "status": 204,
+    "response": ""
+  },
+  {
+    "scenario": "S08",
+    "actor": "c1",
+    "method": "POST",
+    "path": "/orders",
+    "body": {
+      "delivery_address": {
+        "region": "A",
+        "line": "ул. Тестовая, д. 1"
+      }
+    },
+    "status": 201,
+    "response": {
+      "id": 5,
+      "user_id": 2,
+      "status": "pending",
+      "created_at": "2026-12-14T15:24:44.454Z",
+      "total_kopecks": 100000
+    }
+  },
+  {
+    "scenario": "S08",
+    "actor": "c1",
+    "method": "POST",
+    "path": "/orders/5/pay",
+    "body": {
+      "method": "paypal",
+      "payer_id": "test_payer"
+    },
+    "status": 200,
+    "response": {
+      "id": 5,
+      "user_id": 2,
+      "status": "paid",
+      "created_at": "2026-12-14T15:24:44.454Z"
+    }
+  },
+  {
+    "scenario": "S08",
+    "actor": "c1",
+    "method": "GET",
+    "path": "/orders",
+    "status": 200,
+    "response": [
+      {
+        "id": 5,
+        "user_id": 2,
+        "status": "paid",
+        "created_at": "2026-12-14T15:24:44.454Z",
+        "total_kopecks": 100000,
+        "items": [
+          {
+            "order_id": 5,
+            "product_id": 4,
+            "quantity": 1,
+            "price_kopecks": 100000
+          }
+        ]
+      },
+      {
+        "id": 4,
+        "user_id": 2,
+        "status": "cancelled",
+        "created_at": "2026-12-14T15:24:44.429Z",
+        "total_kopecks": 25000,
+        "items": [
+          {
+            "order_id": 4,
+            "product_id": 5,
+            "quantity": 1,
+            "price_kopecks": 25000
+          }
+        ]
+      },
+      {
+        "id": 1,
+        "user_id": 2,
+        "status": "paid",
+        "created_at": "2026-12-14T15:24:44.366Z",
+        "total_kopecks": 200000,
+        "items": [
+          {
+            "order_id": 1,
+            "product_id": 4,
+            "quantity": 2,
+            "price_kopecks": 100000
+          }
+        ]
+      }
+    ]
+  }
+]

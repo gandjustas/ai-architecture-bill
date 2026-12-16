@@ -1,0 +1,42 @@
+
+> soltest-medium-simple@1.0.0 test
+> npm run build && node --test
+
+
+> soltest-medium-simple@1.0.0 build
+> tsc -p tsconfig.json
+
+✔ registration, login, role checks and public catalog (609.3145ms)
+✔ cart, checkout, payment and order visibility (229.6673ms)
+✔ insufficient stock preserves the cart and cancellation restores stock once (117.4641ms)
+✔ concurrent checkout cannot oversell and cancellation refunds only a completed charge (199.1544ms)
+✔ PayPal uses an order-specific checkout and requires buyer approval before capture (221.8235ms)
+✔ concurrent PayPal capture and card charge cannot both succeed and cancellation uses the actual payment (128.6209ms)
+✔ paid card order can be cancelled once even if PayPal was approved for it (110.4957ms)
+✔ only admins can mark orders delivered and a delivered order cannot be cancelled (112.3664ms)
+✔ checkout rejects a mixed-currency cart and stores one currency for a same-currency order (122.7062ms)
+✔ PayPal checkout, capture and refund use the EUR order amount (99.7206ms)
+✔ customers see their own orders and staff can read and cancel orders only in their delivery region (491.5939ms)
+✔ support and admins see payments for their delivery region, and support cannot issue refunds (644.34ms)
+✔ card and PayPal enforce the minimum order total in RUB (122.8907ms)
+✔ card and PayPal enforce the minimum order total in USD (118.378ms)
+✔ card and PayPal enforce the minimum order total in EUR (122.1313ms)
+✔ PayPal cannot capture an existing approved checkout below the minimum (90.5514ms)
+✔ assembly blocks cancellation of pending and paid orders for both buyers and admins (121.1185ms)
+✔ a cancellation reason is required and assembly and cancellation cannot both succeed (100.8653ms)
+✔ checkout uses the highest discount and applies the volume threshold only above 5000 RUB (140.3643ms)
+✔ card and PayPal charge and refund the discounted total (113.1867ms)
+✔ discount can bring an order below the minimum payment amount (93.594ms)
+✔ card and PayPal installments settle the discounted total, and omitting the amount pays the balance (131.3294ms)
+✔ cancelling an underpaid order refunds each capture and leaves uncaptured PayPal payments alone (122.6848ms)
+✔ concurrent card charge and PayPal capture cannot overpay a still-pending order (98.0306ms)
+✔ regional staff can refund delivered items with their share of the discount across card and PayPal (587.4855ms)
+✔ returns cannot exceed collected funds and cancellation refunds and restocks only the remainder (112.3446ms)
+ℹ tests 26
+ℹ suites 0
+ℹ pass 26
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5394.1736

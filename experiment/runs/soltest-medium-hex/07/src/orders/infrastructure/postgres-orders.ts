@@ -1,0 +1,118 @@
+import type { Queryable } from '../../infrastructure/database';
+import type { CartItem, Order, OrderItem, OrderStatus } from '../domain';
+import type { OrdersRepository } from '../ports';
+
+type OrderRow = Omit<Order, 'items' | 'subtotalMinorUnits' | 'discountMinorUnits' | 'totalMinorUnits'> & {
+  subtotalMinorUnits: string;
+  discountMinorUnits: string;
+  totalMinorUnits: string;
+};
+type ItemRow = OrderItem & { orderId: string };
+
+const orderFields = `id, customer_id AS "customerId", status, currency,
+  subtotal_minor_units AS "subtotalMinorUnits", discount_minor_units AS "discountMinorUnits",
+  total_minor_units AS "totalMinorUnits", promo_code AS "promoCode",
+  created_at AS "createdAt", assembly_started AS "assemblyStarted"`;
+
+export class PostgresOrders implements OrdersRepository {
+  constructor(private readonly db: Queryable) {}
+
+  async lockCart(customerId: string): Promise<void> {
+    await this.db.query('INSERT INTO carts (customer_id) VALUES ($1) ON CONFLICT DO NOTHING', [customerId]);
+    await this.db.query('SELECT customer_id FROM carts WHERE customer_id = $1 FOR UPDATE', [customerId]);
+  }
+
+  async listCart(customerId: string): Promise<CartItem[]> {
+    const result = await this.db.query<CartItem>(
+      'SELECT product_id AS "productId", quantity FROM cart_items WHERE customer_id = $1 ORDER BY product_id',
+      [customerId],
+    );
+    return result.rows;
+  }
+
+  async setCartItem(customerId: string, productId: string, quantity: number): Promise<void> {
+    if (quantity === 0) {
+      await this.db.query('DELETE FROM cart_items WHERE customer_id = $1 AND product_id = $2', [customerId, productId]);
+      return;
+    }
+
+    await this.db.query(
+      `INSERT INTO cart_items (customer_id, product_id, quantity) VALUES ($1, $2, $3)
+       ON CONFLICT (customer_id, product_id) DO UPDATE SET quantity = EXCLUDED.quantity`,
+      [customerId, productId, quantity],
+    );
+  }
+
+  async clearCart(customerId: string): Promise<void> {
+    await this.db.query('DELETE FROM cart_items WHERE customer_id = $1', [customerId]);
+  }
+
+  async insert(order: Order): Promise<void> {
+    await this.db.query(
+      `INSERT INTO orders (
+         id, customer_id, status, subtotal_minor_units, discount_minor_units, total_minor_units, promo_code,
+         currency, created_at, assembly_started
+       ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+      [
+        order.id, order.customerId, order.status, order.subtotalMinorUnits, order.discountMinorUnits,
+        order.totalMinorUnits, order.promoCode, order.currency, order.createdAt, order.assemblyStarted,
+      ],
+    );
+    for (const item of order.items) {
+      await this.db.query(
+        'INSERT INTO order_items (order_id, product_id, name, unit_price_minor_units, quantity) VALUES ($1, $2, $3, $4, $5)',
+        [order.id, item.productId, item.name, item.unitPriceMinorUnits, item.quantity],
+      );
+    }
+  }
+
+  async list(customerId?: string): Promise<Order[]> {
+    const filter = customerId === undefined ? '' : 'WHERE customer_id = $1';
+    const result = await this.db.query<OrderRow>(
+      `SELECT ${orderFields} FROM orders ${filter} ORDER BY created_at DESC, id`,
+      customerId === undefined ? [] : [customerId],
+    );
+    return this.withItems(result.rows);
+  }
+
+  async find(id: string, lock: boolean): Promise<Order | null> {
+    const result = await this.db.query<OrderRow>(
+      `SELECT ${orderFields} FROM orders WHERE id = $1 ${lock ? 'FOR UPDATE' : ''}`, [id],
+    );
+    const [order] = await this.withItems(result.rows);
+    return order ?? null;
+  }
+
+  async setStatus(id: string, status: OrderStatus): Promise<void> {
+    await this.db.query('UPDATE orders SET status = $2 WHERE id = $1', [id, status]);
+  }
+
+  async markAssemblyStarted(id: string): Promise<void> {
+    await this.db.query('UPDATE orders SET assembly_started = true WHERE id = $1', [id]);
+  }
+
+  private async withItems(rows: OrderRow[]): Promise<Order[]> {
+    if (rows.length === 0) return [];
+
+    const result = await this.db.query<ItemRow>(
+      `SELECT order_id AS "orderId", product_id AS "productId", quantity, name,
+              unit_price_minor_units AS "unitPriceMinorUnits"
+       FROM order_items WHERE order_id = ANY($1::uuid[]) ORDER BY product_id`,
+      [rows.map(row => row.id)],
+    );
+    const itemsByOrder = new Map<string, OrderItem[]>();
+    for (const { orderId, ...item } of result.rows) {
+      const items = itemsByOrder.get(orderId);
+      if (items) items.push(item);
+      else itemsByOrder.set(orderId, [item]);
+    }
+
+    return rows.map(row => ({
+      ...row,
+      subtotalMinorUnits: Number(row.subtotalMinorUnits),
+      discountMinorUnits: Number(row.discountMinorUnits),
+      totalMinorUnits: Number(row.totalMinorUnits),
+      items: itemsByOrder.get(row.id) ?? [],
+    }));
+  }
+}

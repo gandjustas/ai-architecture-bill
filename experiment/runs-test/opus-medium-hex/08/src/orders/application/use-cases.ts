@@ -1,0 +1,344 @@
+import { EventPublisher } from '../../shared/application/events';
+import { Clock, IdGenerator, TransactionManager } from '../../shared/application/ports';
+import { Actor, can, requirePermission } from '../../shared/domain/actor';
+import { forbidden, notFound, validation } from '../../shared/domain/errors';
+import { Cart } from '../domain/cart';
+import { assertSingleCurrency, Order } from '../domain/order';
+import { parsePromoCode } from '../domain/pricing';
+import { CartRepository, OrderRepository } from '../domain/repositories';
+import { OrderPaymentApi, PayableOrder } from './order-payment-api';
+import { ORDER_CANCELLED, OrderCancelledEvent } from './events';
+import { PaymentRefundPort, ProductCatalogPort } from './ports';
+
+export interface CartDto {
+  items: { productId: string; name: string; unitPriceKopecks: number; quantity: number; lineTotalKopecks: number }[];
+  totalKopecks: number;
+  /** Currency of every item in the cart; null when the cart is empty. */
+  currency: string | null;
+}
+
+export interface OrderDto {
+  id: string;
+  customerId: string;
+  status: string;
+  currency: string;
+  assemblyStarted: boolean;
+  assemblyStartedAt: string | null;
+  cancellationReason: string | null;
+  items: { productId: string; name: string; unitPriceKopecks: number; quantity: number; lineTotalKopecks: number }[];
+  /** Sum of line totals before discount. */
+  subtotalKopecks: number;
+  promoCode: string | null;
+  discount: { type: string; percent: number; amountKopecks: number } | null;
+  discountKopecks: number;
+  /** Amount payable: subtotal minus discount. */
+  totalKopecks: number;
+  /** Sum of successful payments so far and what is still outstanding. */
+  paidKopecks: number;
+  remainingKopecks: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export const toOrderDto = (o: Order): OrderDto => ({
+  id: o.id,
+  customerId: o.customerId,
+  status: o.status,
+  currency: o.currency,
+  assemblyStarted: o.isAssemblyStarted,
+  assemblyStartedAt: o.assemblyStartedAt?.toISOString() ?? null,
+  cancellationReason: o.cancellationReason,
+  items: o.lines.map((l) => ({
+    productId: l.productId,
+    name: l.productName,
+    unitPriceKopecks: l.unitPriceKopecks,
+    quantity: l.quantity,
+    lineTotalKopecks: l.unitPriceKopecks * l.quantity,
+  })),
+  subtotalKopecks: o.subtotalKopecks,
+  promoCode: o.promoCode,
+  discount: o.discount,
+  discountKopecks: o.discountKopecks,
+  totalKopecks: o.totalKopecks,
+  paidKopecks: o.paidKopecks,
+  remainingKopecks: o.remainingKopecks,
+  createdAt: o.createdAt.toISOString(),
+  updatedAt: o.updatedAt.toISOString(),
+});
+
+function productId(value: unknown): string {
+  if (typeof value !== 'string' || value.length === 0) throw validation('productId is required');
+  return value;
+}
+
+/* ---------------------------------- cart ---------------------------------- */
+
+export class CartUseCases {
+  constructor(
+    private readonly carts: CartRepository,
+    private readonly catalog: ProductCatalogPort,
+    private readonly tx: TransactionManager,
+  ) {}
+
+  async view(actor: Actor): Promise<CartDto> {
+    return this.present(await this.carts.get(actor.userId));
+  }
+
+  addItem(actor: Actor, cmd: { productId: unknown; quantity: unknown }): Promise<CartDto> {
+    const id = productId(cmd.productId);
+    return this.tx.run(async () => {
+      const [product] = await this.catalog.findProducts([id]);
+      if (!product) throw notFound('product not found');
+      const cart = await this.carts.get(actor.userId);
+      const inCart = await this.catalog.findProducts(cart.lines.map((l) => l.productId));
+      assertSingleCurrency([...inCart.map((p) => p.currency), product.currency]);
+      cart.add(id, cmd.quantity ?? 1);
+      await this.carts.save(cart);
+      return this.present(cart);
+    });
+  }
+
+  changeQuantity(actor: Actor, id: string, quantity: unknown): Promise<CartDto> {
+    return this.tx.run(async () => {
+      const cart = await this.carts.get(actor.userId);
+      cart.changeQuantity(id, quantity);
+      await this.carts.save(cart);
+      return this.present(cart);
+    });
+  }
+
+  removeItem(actor: Actor, id: string): Promise<CartDto> {
+    return this.tx.run(async () => {
+      const cart = await this.carts.get(actor.userId);
+      cart.remove(id);
+      await this.carts.save(cart);
+      return this.present(cart);
+    });
+  }
+
+  private async present(cart: Cart): Promise<CartDto> {
+    const products = new Map(
+      (await this.catalog.findProducts(cart.lines.map((l) => l.productId))).map((p) => [p.productId, p]),
+    );
+    const items = cart.lines
+      .filter((l) => products.has(l.productId))
+      .map((l) => {
+        const p = products.get(l.productId)!;
+        return {
+          productId: l.productId,
+          name: p.name,
+          unitPriceKopecks: p.priceKopecks,
+          quantity: l.quantity,
+          lineTotalKopecks: p.priceKopecks * l.quantity,
+        };
+      });
+    const currencies = cart.lines.filter((l) => products.has(l.productId)).map((l) => products.get(l.productId)!.currency);
+    return {
+      items,
+      totalKopecks: items.reduce((s, i) => s + i.lineTotalKopecks, 0),
+      currency: [...new Set(currencies)].length === 1 ? currencies[0] : null,
+    };
+  }
+}
+
+/* --------------------------------- orders --------------------------------- */
+
+/** Turns the cart into an order, reserving (writing off) stock atomically. */
+export class Checkout {
+  constructor(
+    private readonly carts: CartRepository,
+    private readonly orders: OrderRepository,
+    private readonly catalog: ProductCatalogPort,
+    private readonly tx: TransactionManager,
+    private readonly ids: IdGenerator,
+    private readonly clock: Clock,
+  ) {}
+
+  execute(actor: Actor, cmd: { promoCode?: unknown } = {}): Promise<OrderDto> {
+    const promoCode = parsePromoCode(cmd.promoCode);
+    return this.tx.run(async () => {
+      const cart = await this.carts.get(actor.userId);
+      if (cart.isEmpty) throw validation('cart is empty');
+      const reserved = await this.catalog.reserve(cart.lines);
+      const order = Order.place({
+        id: this.ids.next(),
+        customerId: actor.userId,
+        lines: reserved.map((r) => ({
+          productId: r.productId,
+          productName: r.name,
+          unitPriceKopecks: r.unitPriceKopecks,
+          currency: r.currency,
+          quantity: r.quantity,
+        })),
+        promoCode,
+        now: this.clock.now(),
+      });
+      await this.orders.save(order);
+      cart.clear();
+      await this.carts.save(cart);
+      return toOrderDto(order);
+    });
+  }
+}
+
+export interface CancelledOrderDto extends OrderDto {
+  /** Summary of the money returned: total over all refunded payments. */
+  refund: {
+    /** The single method used, or "mixed" when payments were made with several methods. */
+    method: string;
+    amountKopecks: number;
+    currency: string;
+    reason: string;
+    refunds: { refundId: string; paymentId: string; method: string; amountKopecks: number }[];
+  } | null;
+}
+
+/**
+ * Cancels an order whose assembly has not started: returns its items to stock and,
+ * if it was paid, refunds the money via the original payment provider. All of that
+ * is atomic; the customer is notified (via an event) after the commit.
+ */
+export class CancelOrder {
+  constructor(
+    private readonly orders: OrderRepository,
+    private readonly catalog: ProductCatalogPort,
+    private readonly refunds: PaymentRefundPort,
+    private readonly events: EventPublisher,
+    private readonly tx: TransactionManager,
+    private readonly clock: Clock,
+  ) {}
+
+  async execute(actor: Actor, orderId: string, reason: unknown): Promise<CancelledOrderDto> {
+    const result = await this.tx.run(async () => {
+      const order = await this.orders.findByIdForUpdate(orderId);
+      if (!order || !order.isVisibleTo(actor)) throw notFound('order not found');
+      if (!order.isCancellableBy(actor)) throw forbidden('you may not cancel orders of other customers');
+      const cancellation = order.cancel(reason, this.clock.now());
+      await this.catalog.release(order.lines.map((l) => ({ productId: l.productId, quantity: l.quantity })));
+      const refunded = cancellation.refundRequired
+        ? await this.refunds.refundOrder(order.id, cancellation.reason, actor)
+        : null;
+      const methods = refunded ? [...new Set(refunded.refunds.map((r) => r.method))] : [];
+      const refund = refunded && {
+        method: methods.length === 1 ? methods[0] : 'mixed',
+        amountKopecks: refunded.totalKopecks,
+        currency: refunded.currency,
+        reason: refunded.reason,
+        refunds: refunded.refunds,
+      };
+      await this.orders.save(order);
+      return { ...toOrderDto(order), refund };
+    });
+    const event: OrderCancelledEvent = {
+      type: ORDER_CANCELLED,
+      occurredAt: result.updatedAt,
+      orderId: result.id,
+      customerId: result.customerId,
+      totalKopecks: result.totalKopecks,
+      currency: result.currency,
+      reason: result.cancellationReason!,
+      refund: result.refund && {
+        methods: [...new Set(result.refund.refunds.map((r) => r.method))],
+        amountKopecks: result.refund.amountKopecks,
+        currency: result.refund.currency,
+        reason: result.refund.reason,
+      },
+    };
+    await this.events.publish(event);
+    return result;
+  }
+}
+
+/** Staff with "orders.deliver" (manager, admin) mark a paid order delivered; after that it cannot be cancelled. */
+export class DeliverOrder {
+  constructor(
+    private readonly orders: OrderRepository,
+    private readonly tx: TransactionManager,
+    private readonly clock: Clock,
+  ) {}
+
+  execute(actor: Actor, orderId: string): Promise<OrderDto> {
+    requirePermission(actor, 'orders.deliver');
+    return this.tx.run(async () => {
+      const order = await this.orders.findByIdForUpdate(orderId);
+      if (!order) throw notFound('order not found');
+      order.markDelivered(this.clock.now());
+      await this.orders.save(order);
+      return toOrderDto(order);
+    });
+  }
+}
+
+/** Customers see their own orders; managers and administrators see all of them. */
+export class ListOrders {
+  constructor(private readonly orders: OrderRepository) {}
+
+  async execute(actor: Actor): Promise<OrderDto[]> {
+    const orders = can(actor, 'orders.view_all') ? await this.orders.listAll() : await this.orders.listByCustomer(actor.userId);
+    return orders.map(toOrderDto);
+  }
+}
+
+export class GetOrder {
+  constructor(private readonly orders: OrderRepository) {}
+
+  async execute(actor: Actor, orderId: string): Promise<OrderDto> {
+    const order = await this.orders.findById(orderId);
+    if (!order || !order.isVisibleTo(actor)) throw notFound('order not found');
+    return toOrderDto(order);
+  }
+}
+
+/** Implementation of the API that the orders context publishes for payments. */
+export class OrderPaymentService implements OrderPaymentApi {
+  constructor(
+    private readonly orders: OrderRepository,
+    private readonly clock: Clock,
+  ) {}
+
+  async getPayableOrder(orderId: string, actor: Actor): Promise<PayableOrder> {
+    const order = await this.orders.findByIdForUpdate(orderId);
+    if (!order || !order.isVisibleTo(actor)) throw notFound('order not found');
+    if (!order.isOwnedBy(actor)) throw forbidden('only the customer can pay for the order');
+    order.assertPayable();
+    return {
+      orderId: order.id,
+      totalKopecks: order.totalKopecks,
+      paidKopecks: order.paidKopecks,
+      remainingKopecks: order.remainingKopecks,
+      currency: order.currency,
+    };
+  }
+
+  async recordPayment(orderId: string, amountKopecks: number): Promise<{ fullyPaid: boolean }> {
+    const order = await this.orders.findByIdForUpdate(orderId);
+    if (!order) throw notFound('order not found');
+    const result = order.recordPayment(amountKopecks, this.clock.now());
+    await this.orders.save(order);
+    return result;
+  }
+
+  async getOrderOwner(orderId: string): Promise<string | null> {
+    return (await this.orders.findById(orderId))?.customerId ?? null;
+  }
+}
+
+/** Staff with "orders.assemble" (manager, admin) mark that assembly has started; the order can no longer be cancelled. */
+export class StartOrderAssembly {
+  constructor(
+    private readonly orders: OrderRepository,
+    private readonly tx: TransactionManager,
+    private readonly clock: Clock,
+  ) {}
+
+  execute(actor: Actor, orderId: string): Promise<OrderDto> {
+    requirePermission(actor, 'orders.assemble');
+    return this.tx.run(async () => {
+      const order = await this.orders.findByIdForUpdate(orderId);
+      if (!order) throw notFound('order not found');
+      order.startAssembly(this.clock.now());
+      await this.orders.save(order);
+      return toOrderDto(order);
+    });
+  }
+}

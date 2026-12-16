@@ -1,0 +1,5 @@
+ALTER TABLE users ADD COLUMN IF NOT EXISTS region TEXT;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS region TEXT;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS delivery_address JSONB;
+
+CREATE INDEX IF NOT EXISTS orders_region_idx ON orders(region);

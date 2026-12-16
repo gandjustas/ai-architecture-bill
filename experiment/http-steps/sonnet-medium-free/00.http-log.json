@@ -1,0 +1,366 @@
+[
+ {
+  "method": "POST",
+  "path": "/auth/login",
+  "status": 200,
+  "body": {
+   "user": {
+    "id": 1,
+    "email": "admina@test.local",
+    "role": "admin"
+   },
+   "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxIiwicm9sZSI6ImFkbWluIiwiaWF0IjoxNzk3MjM2NTg0LCJleHAiOjE3OTcyNzk3ODR9.Ny7YrfX19snw5hbk-fNhNZ64SKGg94zhbXb_tJs5U44"
+  }
+ },
+ {
+  "method": "POST",
+  "path": "/auth/register",
+  "status": 201,
+  "body": {
+   "user": {
+    "id": 2,
+    "email": "c1-mxn09bro@test.local",
+    "role": "customer"
+   },
+   "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIyIiwicm9sZSI6ImN1c3RvbWVyIiwiaWF0IjoxNzk3MjM2NTg0LCJleHAiOjE3OTcyNzk3ODR9.XUcqxXLPFtDba1vIQbg6Hb9JuU3F9oBMOfYQLX4ZOaA"
+  }
+ },
+ {
+  "method": "POST",
+  "path": "/auth/register",
+  "status": 201,
+  "body": {
+   "user": {
+    "id": 3,
+    "email": "c2-mxn09bro@test.local",
+    "role": "customer"
+   },
+   "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIzIiwicm9sZSI6ImN1c3RvbWVyIiwiaWF0IjoxNzk3MjM2NTg0LCJleHAiOjE3OTcyNzk3ODR9.GVAhi79SNcjXaLHEnx3VhU8VFnzlN3QqI93JPEsDw20"
+  }
+ },
+ {
+  "method": "POST",
+  "path": "/auth/login",
+  "status": 200,
+  "body": {
+   "user": {
+    "id": 2,
+    "email": "c1-mxn09bro@test.local",
+    "role": "customer"
+   },
+   "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIyIiwicm9sZSI6ImN1c3RvbWVyIiwiaWF0IjoxNzk3MjM2NTg0LCJleHAiOjE3OTcyNzk3ODR9.XUcqxXLPFtDba1vIQbg6Hb9JuU3F9oBMOfYQLX4ZOaA"
+  }
+ },
+ {
+  "method": "POST",
+  "path": "/products",
+  "status": 201,
+  "body": {
+   "id": 1,
+   "name": "P1-mxn09bro",
+   "description": "",
+   "price_kopecks": 100000,
+   "stock": 100,
+   "active": true
+  }
+ },
+ {
+  "method": "POST",
+  "path": "/products",
+  "status": 201,
+  "body": {
+   "id": 2,
+   "name": "P2-mxn09bro",
+   "description": "",
+   "price_kopecks": 25000,
+   "stock": 100,
+   "active": true
+  }
+ },
+ {
+  "method": "POST",
+  "path": "/products",
+  "status": 201,
+  "body": {
+   "id": 3,
+   "name": "P3-mxn09bro",
+   "description": "",
+   "price_kopecks": 3000,
+   "stock": 100,
+   "active": true
+  }
+ },
+ {
+  "method": "POST",
+  "path": "/products",
+  "status": 201,
+  "body": {
+   "id": 4,
+   "name": "P4-mxn09bro",
+   "description": "",
+   "price_kopecks": 300000,
+   "stock": 100,
+   "active": true
+  }
+ },
+ {
+  "method": "POST",
+  "path": "/products",
+  "status": 403,
+  "body": {
+   "error": "Только для администратора"
+  }
+ },
+ {
+  "method": "DELETE",
+  "path": "/cart",
+  "status": 204,
+  "body": null
+ },
+ {
+  "method": "PUT",
+  "path": "/cart/items",
+  "status": 200,
+  "body": {
+   "items": [
+    {
+     "product_id": 1,
+     "name": "P1-mxn09bro",
+     "price_kopecks": 100000,
+     "quantity": 2,
+     "subtotal_kopecks": 200000,
+     "stock": 100
+    }
+   ],
+   "totalKopecks": 200000
+  }
+ },
+ {
+  "method": "POST",
+  "path": "/orders",
+  "status": 201,
+  "body": {
+   "id": 1,
+   "user_id": 2,
+   "status": "new",
+   "total_kopecks": 200000,
+   "created_at": "2026-12-14T08:23:04.860Z",
+   "paid_at": null,
+   "cancelled_at": null,
+   "items": [
+    {
+     "order_id": 1,
+     "product_id": 1,
+     "name": "P1-mxn09bro",
+     "price_kopecks": 100000,
+     "quantity": 2
+    }
+   ]
+  }
+ },
+ {
+  "method": "GET",
+  "path": "/products/1",
+  "status": 200,
+  "body": {
+   "id": 1,
+   "name": "P1-mxn09bro",
+   "description": "",
+   "price_kopecks": 100000,
+   "stock": 98,
+   "active": true
+  }
+ },
+ {
+  "method": "GET",
+  "path": "/products/1",
+  "status": 200,
+  "body": {
+   "id": 1,
+   "name": "P1-mxn09bro",
+   "description": "",
+   "price_kopecks": 100000,
+   "stock": 98,
+   "active": true
+  }
+ },
+ {
+  "method": "DELETE",
+  "path": "/cart",
+  "status": 204,
+  "body": null
+ },
+ {
+  "method": "PUT",
+  "path": "/cart/items",
+  "status": 409,
+  "body": {
+   "error": "На складе только 98 шт."
+  }
+ },
+ {
+  "method": "GET",
+  "path": "/products/1",
+  "status": 200,
+  "body": {
+   "id": 1,
+   "name": "P1-mxn09bro",
+   "description": "",
+   "price_kopecks": 100000,
+   "stock": 98,
+   "active": true
+  }
+ },
+ {
+  "method": "DELETE",
+  "path": "/cart",
+  "status": 204,
+  "body": null
+ },
+ {
+  "method": "POST",
+  "path": "/orders/1/pay",
+  "status": 200,
+  "body": {
+   "id": 1,
+   "user_id": 2,
+   "status": "paid",
+   "total_kopecks": 200000,
+   "created_at": "2026-12-14T08:23:04.860Z",
+   "paid_at": "2026-12-14T08:23:04.887Z",
+   "cancelled_at": null,
+   "items": [
+    {
+     "order_id": 1,
+     "product_id": 1,
+     "name": "P1-mxn09bro",
+     "price_kopecks": 100000,
+     "quantity": 2
+    }
+   ]
+  }
+ },
+ {
+  "method": "GET",
+  "path": "/products/2",
+  "status": 200,
+  "body": {
+   "id": 2,
+   "name": "P2-mxn09bro",
+   "description": "",
+   "price_kopecks": 25000,
+   "stock": 100,
+   "active": true
+  }
+ },
+ {
+  "method": "DELETE",
+  "path": "/cart",
+  "status": 204,
+  "body": null
+ },
+ {
+  "method": "PUT",
+  "path": "/cart/items",
+  "status": 200,
+  "body": {
+   "items": [
+    {
+     "product_id": 2,
+     "name": "P2-mxn09bro",
+     "price_kopecks": 25000,
+     "quantity": 1,
+     "subtotal_kopecks": 25000,
+     "stock": 100
+    }
+   ],
+   "totalKopecks": 25000
+  }
+ },
+ {
+  "method": "POST",
+  "path": "/orders",
+  "status": 201,
+  "body": {
+   "id": 2,
+   "user_id": 2,
+   "status": "new",
+   "total_kopecks": 25000,
+   "created_at": "2026-12-14T08:23:04.903Z",
+   "paid_at": null,
+   "cancelled_at": null,
+   "items": [
+    {
+     "order_id": 2,
+     "product_id": 2,
+     "name": "P2-mxn09bro",
+     "price_kopecks": 25000,
+     "quantity": 1
+    }
+   ]
+  }
+ },
+ {
+  "method": "GET",
+  "path": "/products/2",
+  "status": 200,
+  "body": {
+   "id": 2,
+   "name": "P2-mxn09bro",
+   "description": "",
+   "price_kopecks": 25000,
+   "stock": 99,
+   "active": true
+  }
+ },
+ {
+  "method": "POST",
+  "path": "/orders/2/cancel",
+  "status": 200,
+  "body": {
+   "id": 2,
+   "user_id": 2,
+   "status": "cancelled",
+   "total_kopecks": 25000,
+   "created_at": "2026-12-14T08:23:04.903Z",
+   "paid_at": null,
+   "cancelled_at": "2026-12-14T08:23:04.912Z",
+   "items": [
+    {
+     "order_id": 2,
+     "product_id": 2,
+     "name": "P2-mxn09bro",
+     "price_kopecks": 25000,
+     "quantity": 1
+    }
+   ]
+  }
+ },
+ {
+  "method": "GET",
+  "path": "/products/2",
+  "status": 200,
+  "body": {
+   "id": 2,
+   "name": "P2-mxn09bro",
+   "description": "",
+   "price_kopecks": 25000,
+   "stock": 100,
+   "active": true
+  }
+ },
+ {
+  "method": "GET",
+  "path": "/orders",
+  "status": 200,
+  "body": []
+ },
+ {
+  "method": "GET",
+  "path": "/orders/1",
+  "status": 404,
+  "body": {
+   "error": "Заказ не найден"
+  }
+ }
+]

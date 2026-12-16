@@ -1,0 +1,686 @@
+/**
+ * Тесты домена и use cases на in-memory адаптерах — без Express и PostgreSQL.
+ * Запуск: npm test
+ */
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { Money } from '../src/shared/domain/money';
+import { Actor } from '../src/shared/domain/actor';
+import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../src/shared/domain/errors';
+import { InProcessEventBus } from '../src/shared/infrastructure/inProcessEventBus';
+import { Clock, IdGenerator, TransactionRunner } from '../src/shared/application/ports';
+import { Product } from '../src/catalog/domain/product';
+import { ProductRepository } from '../src/catalog/application/ports';
+import { CatalogService } from '../src/catalog/application/catalogApi';
+import { Cart } from '../src/orders/domain/cart';
+import { Order } from '../src/orders/domain/order';
+import { CartRepository, OrderRepository } from '../src/orders/application/ports';
+import { AddItemToCart, GetCart } from '../src/orders/application/cartUseCases';
+import { CurrencyMismatchError } from '../src/shared/domain/money';
+import { formatMoney } from '../src/notifications/domain/notification';
+import { PayPalCreateOrderRequest } from '../src/payments/infrastructure/paypal/payPalApi';
+import {
+  CancelOrder,
+  ListOrders,
+  MarkOrderDelivered,
+  MarkOrderPaid,
+  PlaceOrder,
+  StartOrderAssembly,
+} from '../src/orders/application/orderUseCases';
+import { OrdersPaymentService } from '../src/orders/application/ordersPaymentApi';
+import { CatalogGatewayAdapter } from '../src/orders/infrastructure/catalogGatewayAdapter';
+import { subscribeOrdersToPaymentEvents } from '../src/orders/infrastructure/paymentEventsSubscriber';
+import { Payment } from '../src/payments/domain/payment';
+import { Refund } from '../src/payments/domain/refund';
+import { PaymentRepository, RefundRepository } from '../src/payments/application/ports';
+import {
+  CapturePayPalPayment,
+  ListOrderPayments,
+  ListOrderRefunds,
+  PayByCard,
+  RefundPayment,
+  StartPayPalPayment,
+} from '../src/payments/application/useCases';
+import { subscribePaymentsToOrderEvents } from '../src/payments/infrastructure/orderEventsSubscriber';
+import { NotifyOrderCancelled, NotifyRefundIssued } from '../src/notifications/application/useCases';
+import { ConsoleNotificationSender } from '../src/notifications/infrastructure/consoleNotificationSender';
+import { subscribeNotifications } from '../src/notifications/infrastructure/eventSubscriptions';
+import { OrdersGatewayAdapter } from '../src/payments/infrastructure/ordersGatewayAdapter';
+import { StubCardPaymentGateway } from '../src/payments/infrastructure/stubPaymentGateway';
+import { FakePayPalApi } from '../src/payments/infrastructure/paypal/payPalApi';
+import { PayPalGatewayAdapter, toPayPalValue } from '../src/payments/infrastructure/paypal/payPalGatewayAdapter';
+
+// --- in-memory адаптеры ---------------------------------------------------
+class MemoryProducts implements ProductRepository {
+  readonly items = new Map<string, Product>();
+  async findById(id: string) {
+    return this.items.get(id) ?? null;
+  }
+  async findByIds(ids: readonly string[]) {
+    return [...ids].sort().flatMap((id) => (this.items.has(id) ? [this.items.get(id)!] : []));
+  }
+  async list() {
+    return [...this.items.values()];
+  }
+  async save(p: Product) {
+    this.items.set(p.id, p);
+  }
+}
+
+class MemoryCarts implements CartRepository {
+  private readonly items = new Map<string, Cart>();
+  async get(customerId: string) {
+    return Cart.restore(customerId, this.items.get(customerId)?.lines ?? []);
+  }
+  async save(cart: Cart) {
+    this.items.set(cart.customerId, Cart.restore(cart.customerId, cart.lines));
+  }
+}
+
+class MemoryOrders implements OrderRepository {
+  private readonly items = new Map<string, Order>();
+  async findById(id: string) {
+    return this.items.get(id) ?? null;
+  }
+  async listByCustomer(customerId: string) {
+    return [...this.items.values()].filter((o) => o.customerId === customerId);
+  }
+  async listAll() {
+    return [...this.items.values()];
+  }
+  async save(o: Order) {
+    this.items.set(o.id, o);
+  }
+}
+
+class MemoryPayments implements PaymentRepository {
+  readonly items: Payment[] = [];
+  async findById(id: string) {
+    return this.items.find((p) => p.id === id) ?? null;
+  }
+  async save(p: Payment) {
+    if (!this.items.includes(p)) this.items.push(p);
+  }
+  async listByOrder(orderId: string) {
+    return this.items.filter((p) => p.orderId === orderId);
+  }
+}
+
+class MemoryRefunds implements RefundRepository {
+  readonly items: Refund[] = [];
+  async save(r: Refund) {
+    if (this.items.some((x) => x.paymentId === r.paymentId)) throw new ConflictError('уже возвращён');
+    this.items.push(r);
+  }
+  async listByOrder(orderId: string) {
+    return this.items.filter((r) => r.orderId === orderId);
+  }
+}
+
+/** Транзакция без отката данных, но с честной семантикой afterCommit. */
+class MemoryTx implements TransactionRunner {
+  private depth = 0;
+  private queue: (() => Promise<void>)[] = [];
+
+  async run<T>(work: () => Promise<T>): Promise<T> {
+    this.depth++;
+    try {
+      const result = await work();
+      if (this.depth === 1) {
+        const actions = this.queue;
+        this.queue = [];
+        for (const action of actions) await action();
+      }
+      return result;
+    } catch (error) {
+      if (this.depth === 1) this.queue = [];
+      throw error;
+    } finally {
+      this.depth--;
+    }
+  }
+
+  async afterCommit(action: () => Promise<void>) {
+    if (this.depth > 0) this.queue.push(action);
+    else await action();
+  }
+}
+
+const tx = new MemoryTx();
+const clock: Clock = { now: () => new Date('2026-06-01T00:00:00Z') };
+let seq = 0;
+const ids: IdGenerator = { next: () => `id-${++seq}` };
+
+function setup() {
+  const products = new MemoryProducts();
+  const carts = new MemoryCarts();
+  const orders = new MemoryOrders();
+  const payments = new MemoryPayments();
+  const bus = new InProcessEventBus();
+  const catalog = new CatalogGatewayAdapter(new CatalogService(products, tx, clock));
+  subscribeOrdersToPaymentEvents(bus, new MarkOrderPaid(orders, bus, tx, clock));
+  const ordersGateway = new OrdersGatewayAdapter(new OrdersPaymentService(orders, tx));
+  const paypal = new PayPalGatewayAdapter(new FakePayPalApi());
+  const card = new StubCardPaymentGateway();
+  const refunds = new MemoryRefunds();
+  const sender = new ConsoleNotificationSender(() => undefined);
+  const recipients = { emailOf: async (id: string) => `${id}@example.com` };
+  subscribeNotifications(bus, {
+    orderCancelled: new NotifyOrderCancelled(recipients, sender, tx),
+    refundIssued: new NotifyRefundIssued(recipients, sender, tx),
+  });
+  const refundPayment = new RefundPayment(payments, refunds, card, paypal, bus, tx, ids, clock);
+  subscribePaymentsToOrderEvents(bus, refundPayment);
+  return {
+    refundPayment,
+    listOrderPayments: new ListOrderPayments(ordersGateway, payments),
+    listOrderRefunds: new ListOrderRefunds(ordersGateway, refunds),
+    products,
+    carts,
+    payments,
+    refunds,
+    sender,
+    markDelivered: new MarkOrderDelivered(orders, bus, tx, clock),
+    startAssembly: new StartOrderAssembly(orders, bus, tx, clock),
+    addToCart: new AddItemToCart(carts, catalog, tx),
+    getCart: new GetCart(carts, catalog),
+    placeOrder: new PlaceOrder(carts, orders, catalog, bus, tx, ids, clock),
+    cancelOrder: new CancelOrder(orders, catalog, bus, tx, clock),
+    listOrders: new ListOrders(orders),
+    payByCard: new PayByCard(ordersGateway, card, payments, bus, tx, ids, clock),
+    startPayPal: new StartPayPalPayment(ordersGateway, paypal, payments, bus, tx, ids, clock),
+    capturePayPal: new CapturePayPalPayment(ordersGateway, paypal, payments, bus, tx, clock),
+  };
+}
+
+const alice: Actor = { userId: 'alice', role: 'customer' };
+const bob: Actor = { userId: 'bob', role: 'customer' };
+const admin: Actor = { userId: 'root', role: 'admin' };
+const manager: Actor = { userId: 'mary', role: 'manager' };
+const support: Actor = { userId: 'sam', role: 'support' };
+const goodCard = { number: '4242 4242 4242 4242', expMonth: 12, expYear: 2030, cvc: '123', holder: 'ALICE' };
+const redirects = { returnUrl: 'https://shop.example/return', cancelUrl: 'https://shop.example/cancel' };
+const changedMind = 'Передумал покупать';
+
+async function seed(ctx: ReturnType<typeof setup>, stock = 5) {
+  await ctx.products.save(Product.create({ id: 'p1', name: 'Чайник', price: Money.of(199_900, 'RUB'), stock, now: clock.now() }));
+  const cart = Cart.empty(alice.userId);
+  cart.add('p1', 2);
+  await ctx.carts.save(cart);
+}
+
+// --- тесты ----------------------------------------------------------------
+test('оформление заказа списывает остатки и очищает корзину', async () => {
+  const ctx = setup();
+  await seed(ctx);
+  const order = await ctx.placeOrder.execute(alice);
+  assert.deepEqual(order.total, { amountMinor: 399_800, currency: 'RUB' });
+  assert.equal(order.currency, 'RUB');
+  assert.equal(order.status, 'PENDING_PAYMENT');
+  assert.equal(ctx.products.items.get('p1')!.stock, 3);
+  assert.ok((await ctx.carts.get(alice.userId)).isEmpty);
+});
+
+test('нельзя заказать больше, чем есть на складе', async () => {
+  const ctx = setup();
+  await seed(ctx, 1);
+  await assert.rejects(ctx.placeOrder.execute(alice), ConflictError);
+  assert.equal(ctx.products.items.get('p1')!.stock, 1);
+});
+
+test('отмена неоплаченного заказа возвращает остатки', async () => {
+  const ctx = setup();
+  await seed(ctx);
+  const order = await ctx.placeOrder.execute(alice);
+  const cancelled = await ctx.cancelOrder.execute(alice, order.id, changedMind);
+  assert.equal(cancelled.status, 'CANCELLED');
+  assert.equal(ctx.products.items.get('p1')!.stock, 5);
+});
+
+test('оплата картой переводит заказ в PAID, повторная оплата запрещена', async () => {
+  const ctx = setup();
+  await seed(ctx);
+  const order = await ctx.placeOrder.execute(alice);
+  const payment = await ctx.payByCard.execute(alice, order.id, goodCard);
+  assert.equal(payment.status, 'SUCCEEDED');
+  assert.equal(payment.method, 'CARD');
+  assert.deepEqual(payment.amount, { amountMinor: 399_800, currency: 'RUB' });
+  const [paid] = await ctx.listOrders.execute(alice);
+  assert.equal(paid.status, 'PAID');
+  await assert.rejects(ctx.payByCard.execute(alice, order.id, goodCard), ConflictError);
+});
+
+test('отмена неоплаченного заказа: уведомление без возврата', async () => {
+  const ctx = setup();
+  await seed(ctx);
+  const order = await ctx.placeOrder.execute(alice);
+  await ctx.cancelOrder.execute(alice, order.id, changedMind);
+  assert.equal(ctx.refunds.items.length, 0);
+  assert.equal(ctx.sender.sent.length, 1);
+  assert.equal(ctx.sender.sent[0].recipientEmail, 'alice@example.com');
+});
+
+test('отмена оплаченного картой заказа: возврат на карту, остатки на склад, уведомления', async () => {
+  const ctx = setup();
+  await seed(ctx);
+  const order = await ctx.placeOrder.execute(alice);
+  await ctx.payByCard.execute(alice, order.id, goodCard);
+
+  const cancelled = await ctx.cancelOrder.execute(alice, order.id, changedMind);
+  assert.equal(cancelled.status, 'CANCELLED');
+  assert.equal(ctx.products.items.get('p1')!.stock, 5);
+  assert.equal(ctx.refunds.items.length, 1);
+  assert.equal(ctx.refunds.items[0].method, 'CARD');
+  assert.ok(ctx.refunds.items[0].amount.equals(Money.of(399_800, 'RUB')));
+  assert.equal(ctx.payments.items[0].status, 'REFUNDED');
+  assert.deepEqual(
+    ctx.sender.sent.map((n) => n.subject),
+    [`Заказ ${order.id} отменён`, `Возврат по заказу ${order.id}`],
+  );
+  assert.match(ctx.sender.sent[1].body, /3 998,00 ₽ на банковскую карту/);
+  // Причину отмены передаёт отменяющий — она попадает в заказ, возврат и оба уведомления.
+  assert.equal(cancelled.cancellationReason, changedMind);
+  assert.equal(ctx.refunds.items[0].reason, changedMind);
+  assert.match(ctx.sender.sent[0].body, /Причина: Передумал покупать/);
+  assert.match(ctx.sender.sent[1].body, /Причина возврата: Передумал покупать/);
+});
+
+test('отмена оплаченного через PayPal заказа: возврат через PayPal', async () => {
+  const ctx = setup();
+  await seed(ctx);
+  const order = await ctx.placeOrder.execute(alice);
+  const started = await ctx.startPayPal.execute(alice, order.id, redirects);
+  await ctx.capturePayPal.execute(alice, started.id);
+
+  await ctx.cancelOrder.execute(alice, order.id, changedMind);
+  assert.equal(ctx.refunds.items[0].method, 'PAYPAL');
+  assert.match(ctx.refunds.items[0].providerRefundId, /^REF-/);
+  assert.match(ctx.sender.sent[1].body, /на счёт PayPal/);
+});
+
+test('доставленный заказ отменить нельзя; доставку отмечает только администратор', async () => {
+  const ctx = setup();
+  await seed(ctx);
+  const order = await ctx.placeOrder.execute(alice);
+  await assert.rejects(ctx.markDelivered.execute(admin, order.id), ConflictError); // ещё не оплачен
+  await ctx.payByCard.execute(alice, order.id, goodCard);
+  await assert.rejects(ctx.markDelivered.execute(alice, order.id), ForbiddenError);
+  await assert.rejects(
+    ctx.markDelivered.execute(admin, order.id),
+    (error: Error & { code?: string }) => error.code === 'ORDER_NOT_ASSEMBLED',
+  );
+  await ctx.startAssembly.execute(admin, order.id);
+
+  const delivered = await ctx.markDelivered.execute(admin, order.id);
+  assert.equal(delivered.status, 'DELIVERED');
+  await assert.rejects(
+    ctx.cancelOrder.execute(alice, order.id, changedMind),
+    (error: Error & { code?: string }) => error.code === 'ORDER_ALREADY_DELIVERED',
+  );
+  assert.equal(ctx.refunds.items.length, 0);
+  assert.equal(ctx.sender.sent.length, 0);
+});
+
+test('отклонённый платёж сохраняется, заказ остаётся неоплаченным', async () => {
+  const ctx = setup();
+  await seed(ctx);
+  const order = await ctx.placeOrder.execute(alice);
+  await assert.rejects(
+    ctx.payByCard.execute(alice, order.id, { ...goodCard, number: '4000000000000002' }),
+    (error: Error & { code?: string }) => error.code === 'PAYMENT_DECLINED',
+  );
+  assert.equal(ctx.payments.items[0].status, 'DECLINED');
+  const [pending] = await ctx.listOrders.execute(alice);
+  assert.equal(pending.status, 'PENDING_PAYMENT');
+});
+
+test('покупатель видит только свои заказы, администратор — все', async () => {
+  const ctx = setup();
+  await seed(ctx);
+  await ctx.placeOrder.execute(alice);
+  assert.equal((await ctx.listOrders.execute(bob)).length, 0);
+  assert.equal((await ctx.listOrders.execute(alice)).length, 1);
+  assert.equal((await ctx.listOrders.execute(admin)).length, 1);
+});
+
+// --- Сборка и причина отмены ---------------------------------------------------
+
+const assemblyStarted = (error: Error & { code?: string }) => error.code === 'ORDER_ASSEMBLY_STARTED';
+
+test('оплаченный заказ после начала сборки отменить нельзя: ни денег, ни остатков не трогаем', async () => {
+  const ctx = setup();
+  await seed(ctx);
+  const order = await ctx.placeOrder.execute(alice);
+  await ctx.payByCard.execute(alice, order.id, goodCard);
+
+  const assembling = await ctx.startAssembly.execute(manager, order.id);
+  assert.equal(assembling.assemblyStarted, true);
+  assert.equal(assembling.cancellable, false);
+  assert.equal(assembling.status, 'PAID');
+
+  await assert.rejects(ctx.cancelOrder.execute(alice, order.id, changedMind), assemblyStarted);
+  await assert.rejects(ctx.cancelOrder.execute(admin, order.id, 'Нет на складе'), assemblyStarted);
+  assert.equal(ctx.products.items.get('p1')!.stock, 3);
+  assert.equal(ctx.refunds.items.length, 0);
+  assert.equal(ctx.payments.items[0].status, 'SUCCEEDED');
+  assert.equal(ctx.sender.sent.length, 0);
+});
+
+test('неоплаченный заказ после начала сборки тоже отменить нельзя, но оплатить можно', async () => {
+  const ctx = setup();
+  await seed(ctx);
+  const order = await ctx.placeOrder.execute(alice);
+  await ctx.startAssembly.execute(admin, order.id);
+
+  await assert.rejects(ctx.cancelOrder.execute(alice, order.id, changedMind), assemblyStarted);
+  assert.equal(ctx.products.items.get('p1')!.stock, 3);
+  const payment = await ctx.payByCard.execute(alice, order.id, goodCard);
+  assert.equal(payment.status, 'SUCCEEDED');
+});
+
+test('сборку начинают менеджер и администратор, один раз и только у действующего заказа', async () => {
+  const ctx = setup();
+  await seed(ctx);
+  const order = await ctx.placeOrder.execute(alice);
+  await assert.rejects(ctx.startAssembly.execute(alice, order.id), ForbiddenError);
+  await assert.rejects(ctx.startAssembly.execute(support, order.id), ForbiddenError);
+
+  await ctx.startAssembly.execute(manager, order.id);
+  await assert.rejects(
+    ctx.startAssembly.execute(admin, order.id),
+    (error: Error & { code?: string }) => error.code === 'ORDER_ASSEMBLY_ALREADY_STARTED',
+  );
+
+  await ctx.addToCart.execute(alice, 'p1', 1);
+  const other = await ctx.placeOrder.execute(alice);
+  await ctx.cancelOrder.execute(alice, other.id, changedMind);
+  await assert.rejects(
+    ctx.startAssembly.execute(manager, other.id),
+    (error: Error & { code?: string }) => error.code === 'ORDER_NOT_ASSEMBLABLE',
+  );
+});
+
+test('без причины заказ не отменить', async () => {
+  const ctx = setup();
+  await seed(ctx);
+  const order = await ctx.placeOrder.execute(alice);
+  for (const reason of ['', '   ', 'x'.repeat(501)]) {
+    await assert.rejects(ctx.cancelOrder.execute(alice, order.id, reason), ValidationError);
+  }
+  const [still] = await ctx.listOrders.execute(alice);
+  assert.equal(still.status, 'PENDING_PAYMENT');
+
+  const cancelled = await ctx.cancelOrder.execute(alice, order.id, '  Нашёл дешевле  ');
+  assert.equal(cancelled.cancellationReason, 'Нашёл дешевле');
+  assert.match(ctx.sender.sent[0].body, /Причина: Нашёл дешевле\./);
+});
+
+test('причина отмены администратором приходит покупателю в возврате', async () => {
+  const ctx = setup();
+  await seed(ctx);
+  const order = await ctx.placeOrder.execute(alice);
+  const started = await ctx.startPayPal.execute(alice, order.id, redirects);
+  await ctx.capturePayPal.execute(alice, started.id);
+
+  await ctx.cancelOrder.execute(admin, order.id, 'Товар снят с продажи');
+  assert.equal(ctx.refunds.items[0].reason, 'Товар снят с продажи');
+  assert.match(ctx.sender.sent[1].body, /на счёт PayPal.*Причина возврата: Товар снят с продажи/);
+});
+
+// --- Роли --------------------------------------------------------------------
+
+test('менеджер видит все заказы, но не может отменить чужой', async () => {
+  const ctx = setup();
+  await seed(ctx);
+  const order = await ctx.placeOrder.execute(alice);
+  const all = await ctx.listOrders.execute(manager);
+  assert.deepEqual(all.map((o) => o.id), [order.id]);
+  await assert.rejects(ctx.cancelOrder.execute(manager, order.id, changedMind), ForbiddenError);
+  await assert.rejects(ctx.markDelivered.execute(manager, order.id), ForbiddenError);
+  assert.equal(ctx.products.items.get('p1')!.stock, 3);
+});
+
+test('администратор отменяет чужой оплаченный заказ: возврат и остатки', async () => {
+  const ctx = setup();
+  await seed(ctx);
+  const order = await ctx.placeOrder.execute(alice);
+  await ctx.payByCard.execute(alice, order.id, goodCard);
+
+  const cancelled = await ctx.cancelOrder.execute(admin, order.id, 'Товар повреждён на складе');
+  assert.equal(cancelled.status, 'CANCELLED');
+  assert.equal(ctx.products.items.get('p1')!.stock, 5);
+  assert.equal(ctx.refunds.items.length, 1);
+  assert.equal(ctx.payments.items[0].status, 'REFUNDED');
+  assert.ok(ctx.sender.sent.every((n) => n.recipientEmail === 'alice@example.com'));
+});
+
+test('поддержка видит платежи и возвраты по любому заказу, но не чужие заказы', async () => {
+  const ctx = setup();
+  await seed(ctx);
+  const order = await ctx.placeOrder.execute(alice);
+  await ctx.payByCard.execute(alice, order.id, goodCard);
+
+  const payments = await ctx.listOrderPayments.execute(support, order.id);
+  assert.equal(payments.length, 1);
+  assert.equal(payments[0].status, 'SUCCEEDED');
+  await assert.rejects(ctx.listOrderPayments.execute(bob, order.id), NotFoundError);
+  await assert.rejects(ctx.listOrderPayments.execute(manager, order.id), NotFoundError);
+
+  assert.equal((await ctx.listOrders.execute(support)).length, 0);
+  await assert.rejects(ctx.cancelOrder.execute(support, order.id, changedMind), NotFoundError);
+
+  await ctx.cancelOrder.execute(alice, order.id, changedMind);
+  assert.equal((await ctx.listOrderRefunds.execute(support, order.id)).length, 1);
+});
+
+test('поддержка не может сделать возврат', async () => {
+  const ctx = setup();
+  await seed(ctx);
+  const order = await ctx.placeOrder.execute(alice);
+  const payment = await ctx.payByCard.execute(alice, order.id, goodCard);
+
+  await assert.rejects(
+    ctx.refundPayment.execute({
+      orderId: order.id,
+      paymentId: payment.id,
+      amount: payment.amount,
+      reason: 'попытка возврата поддержкой',
+      initiatedBy: support,
+    }),
+    (error: Error & { code?: string }) => error.code === 'FORBIDDEN_PAYMENTS_REFUND',
+  );
+  assert.equal(ctx.refunds.items.length, 0);
+  assert.equal(ctx.payments.items[0].status, 'SUCCEEDED');
+});
+
+// --- PayPal ------------------------------------------------------------------
+
+test('копейки переводятся в формат сумм PayPal', () => {
+  assert.equal(toPayPalValue(Money.of(399_800, 'RUB')), '3998.00');
+  assert.equal(toPayPalValue(Money.of(5, 'USD')), '0.05');
+});
+
+test('PayPal: создание платежа, подтверждение и списание переводят заказ в PAID', async () => {
+  const ctx = setup();
+  await seed(ctx);
+  const order = await ctx.placeOrder.execute(alice);
+
+  const started = await ctx.startPayPal.execute(alice, order.id, redirects);
+  assert.equal(started.method, 'PAYPAL');
+  assert.equal(started.status, 'PENDING');
+  assert.match(started.approvalUrl ?? '', /^https:\/\//);
+  assert.equal((await ctx.listOrders.execute(alice))[0].status, 'PENDING_PAYMENT');
+
+  const captured = await ctx.capturePayPal.execute(alice, started.id);
+  assert.equal(captured.status, 'SUCCEEDED');
+  assert.equal(captured.approvalUrl, null);
+  assert.equal((await ctx.listOrders.execute(alice))[0].status, 'PAID');
+
+  // Повторный capture идемпотентен.
+  assert.equal((await ctx.capturePayPal.execute(alice, started.id)).status, 'SUCCEEDED');
+});
+
+test('PayPal: если заказ отменили до списания, платёж прерывается без списания', async () => {
+  const ctx = setup();
+  await seed(ctx);
+  const order = await ctx.placeOrder.execute(alice);
+  const started = await ctx.startPayPal.execute(alice, order.id, redirects);
+  await ctx.cancelOrder.execute(alice, order.id, changedMind);
+
+  await assert.rejects(ctx.capturePayPal.execute(alice, started.id), ConflictError);
+  assert.equal(ctx.payments.items[0].status, 'CANCELLED');
+  assert.equal(ctx.payments.items[0].providerTransactionId, null);
+});
+
+test('PayPal: отказ провайдера сохраняется, заказ можно оплатить картой', async () => {
+  const ctx = setup();
+  // 1 500 000 ₽ — выше порога, на котором заглушка PayPal отклоняет списание.
+  await ctx.products.save(Product.create({ id: 'p1', name: 'Рояль', price: Money.of(150_000_000, 'RUB'), stock: 1, now: clock.now() }));
+  const cart = Cart.empty(alice.userId);
+  cart.add('p1', 1);
+  await ctx.carts.save(cart);
+  const order = await ctx.placeOrder.execute(alice);
+
+  const started = await ctx.startPayPal.execute(alice, order.id, redirects);
+  await assert.rejects(
+    ctx.capturePayPal.execute(alice, started.id),
+    (error: Error & { code?: string }) => error.code === 'PAYMENT_DECLINED',
+  );
+  assert.equal(ctx.payments.items[0].status, 'DECLINED');
+
+  const byCard = await ctx.payByCard.execute(alice, order.id, goodCard);
+  assert.equal(byCard.status, 'SUCCEEDED');
+});
+
+test('PayPal: чужой платёж подтвердить нельзя', async () => {
+  const ctx = setup();
+  await seed(ctx);
+  const order = await ctx.placeOrder.execute(alice);
+  const started = await ctx.startPayPal.execute(alice, order.id, redirects);
+  await assert.rejects(ctx.capturePayPal.execute(bob, started.id), NotFoundError);
+});
+
+// --- Многовалютность -----------------------------------------------------------
+async function addProduct(ctx: ReturnType<typeof setup>, id: string, amountMinor: number, currency: 'RUB' | 'USD' | 'EUR') {
+  await ctx.products.save(Product.create({ id, name: id, price: Money.of(amountMinor, currency), stock: 10, now: clock.now() }));
+}
+
+test('Money: суммы в разных валютах не складываются', () => {
+  assert.throws(() => Money.of(100, 'RUB').add(Money.of(100, 'USD')), CurrencyMismatchError);
+  assert.ok(!Money.of(100, 'USD').equals(Money.of(100, 'EUR')));
+});
+
+test('в корзину нельзя добавить товар в другой валюте', async () => {
+  const ctx = setup();
+  await addProduct(ctx, 'rub', 10_000, 'RUB');
+  await addProduct(ctx, 'usd', 1_000, 'USD');
+  await ctx.addToCart.execute(alice, 'rub', 1);
+  await assert.rejects(
+    ctx.addToCart.execute(alice, 'usd', 1),
+    (error: Error & { code?: string }) => error.code === 'MIXED_CURRENCIES',
+  );
+  const cart = await ctx.getCart.execute(alice);
+  assert.equal(cart.items.length, 1);
+  assert.equal(cart.currency, 'RUB');
+  assert.deepEqual(cart.total, { amountMinor: 10_000, currency: 'RUB' });
+});
+
+test('если валюта товара сменилась после добавления в корзину, заказ не оформляется', async () => {
+  const ctx = setup();
+  await addProduct(ctx, 'a', 1_000, 'EUR');
+  await addProduct(ctx, 'b', 2_000, 'EUR');
+  await ctx.addToCart.execute(alice, 'a', 1);
+  await ctx.addToCart.execute(alice, 'b', 1);
+  ctx.products.items.get('b')!.changePrice(Money.of(2_000, 'USD'), clock.now());
+
+  const cart = await ctx.getCart.execute(alice);
+  assert.equal(cart.mixedCurrencies, true);
+  assert.equal(cart.total, null);
+  await assert.rejects(
+    ctx.placeOrder.execute(alice),
+    (error: Error & { code?: string }) => error.code === 'MIXED_CURRENCIES',
+  );
+});
+
+test('заказ в USD: оплата и возврат проходят в долларах', async () => {
+  const ctx = setup();
+  await addProduct(ctx, 'book', 4_999, 'USD');
+  await ctx.addToCart.execute(alice, 'book', 2);
+  const order = await ctx.placeOrder.execute(alice);
+  assert.equal(order.currency, 'USD');
+  assert.deepEqual(order.total, { amountMinor: 9_998, currency: 'USD' });
+
+  const payment = await ctx.payByCard.execute(alice, order.id, goodCard);
+  assert.deepEqual(payment.amount, { amountMinor: 9_998, currency: 'USD' });
+
+  await ctx.cancelOrder.execute(alice, order.id, changedMind);
+  assert.ok(ctx.refunds.items[0].amount.equals(Money.of(9_998, 'USD')));
+  assert.match(ctx.sender.sent[1].body, /99,98 \$/);
+});
+
+test('PayPal получает сумму в валюте заказа', async () => {
+  class SpyPayPalApi extends FakePayPalApi {
+    readonly created: PayPalCreateOrderRequest[] = [];
+    override async createOrder(request: PayPalCreateOrderRequest) {
+      this.created.push(request);
+      return super.createOrder(request);
+    }
+  }
+  const api = new SpyPayPalApi();
+  await new PayPalGatewayAdapter(api).createCheckout({
+    amount: Money.of(4_999, 'EUR'),
+    reference: 'p-1',
+    description: 'test',
+    ...redirects,
+  });
+  assert.deepEqual(api.created[0].purchase_units[0].amount, { currency_code: 'EUR', value: '49.99' });
+});
+
+test('форматирование сумм в уведомлениях', () => {
+  assert.equal(formatMoney(Money.of(399_800, 'RUB')), '3 998,00 ₽');
+  assert.equal(formatMoney(Money.of(4_999, 'USD')), '49,99 $');
+  assert.equal(formatMoney(Money.of(100_000_05, 'EUR')), '100 000,05 €');
+});
+
+// --- Минимальная сумма оплаты ----------------------------------------------------
+
+const belowMinimum = (error: Error & { code?: string }) => error.code === 'PAYMENT_BELOW_MINIMUM';
+
+test('заказ меньше 100 ₽ оплатить нельзя ни картой, ни через PayPal', async () => {
+  const ctx = setup();
+  await addProduct(ctx, 'cheap', 99_99, 'RUB');
+  await ctx.addToCart.execute(alice, 'cheap', 1);
+  const order = await ctx.placeOrder.execute(alice);
+
+  await assert.rejects(ctx.payByCard.execute(alice, order.id, goodCard), belowMinimum);
+  await assert.rejects(ctx.startPayPal.execute(alice, order.id, redirects), belowMinimum);
+  assert.equal(ctx.payments.items.length, 0); // до провайдера дело не дошло
+  const [pending] = await ctx.listOrders.execute(alice);
+  assert.equal(pending.status, 'PENDING_PAYMENT');
+});
+
+test('ровно 100 ₽ оплатить можно', async () => {
+  const ctx = setup();
+  await addProduct(ctx, 'hundred', 100_00, 'RUB');
+  await ctx.addToCart.execute(alice, 'hundred', 1);
+  const order = await ctx.placeOrder.execute(alice);
+  const payment = await ctx.payByCard.execute(alice, order.id, goodCard);
+  assert.equal(payment.status, 'SUCCEEDED');
+});
+
+test('минимум для USD и EUR — 2 единицы валюты', async () => {
+  for (const currency of ['USD', 'EUR'] as const) {
+    const ctx = setup();
+    await addProduct(ctx, 'low', 1_99, currency);
+    await addProduct(ctx, 'ok', 2_00, currency);
+
+    await ctx.addToCart.execute(alice, 'low', 1);
+    const low = await ctx.placeOrder.execute(alice);
+    await assert.rejects(ctx.payByCard.execute(alice, low.id, goodCard), belowMinimum);
+
+    await ctx.addToCart.execute(alice, 'ok', 1);
+    const ok = await ctx.placeOrder.execute(alice);
+    const payment = await ctx.payByCard.execute(alice, ok.id, goodCard);
+    assert.deepEqual(payment.amount, { amountMinor: 2_00, currency });
+  }
+});

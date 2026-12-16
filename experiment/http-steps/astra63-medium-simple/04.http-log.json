@@ -1,0 +1,3201 @@
+[
+  {
+    "scenario": "setup",
+    "actor": "anonymous",
+    "method": "POST",
+    "path": "/register",
+    "body": {
+      "email": "admina-mxnfbt5a@test.local",
+      "password": "Passw0rd!x",
+      "region": "A"
+    },
+    "status": 201,
+    "response": {
+      "id": 1,
+      "email": "admina-mxnfbt5a@test.local",
+      "role": "customer"
+    }
+  },
+  {
+    "scenario": "setup",
+    "sql": "UPDATE users SET role = 'admin' WHERE email = 'admina-mxnfbt5a@test.local'",
+    "output": "UPDATE 1"
+  },
+  {
+    "scenario": "setup",
+    "actor": "anonymous",
+    "method": "POST",
+    "path": "/login",
+    "body": {
+      "email": "admina-mxnfbt5a@test.local",
+      "password": "Passw0rd!x"
+    },
+    "status": 200,
+    "response": {
+      "token": "eae36b657be7b93d2e1a164072421c9f31559e0626049649401c9e2616eadc24",
+      "role": "admin"
+    }
+  },
+  {
+    "scenario": "setup",
+    "actor": "anonymous",
+    "method": "POST",
+    "path": "/register",
+    "body": {
+      "email": "managera-mxnfbt5a@test.local",
+      "password": "Passw0rd!x",
+      "region": "A"
+    },
+    "status": 201,
+    "response": {
+      "id": 2,
+      "email": "managera-mxnfbt5a@test.local",
+      "role": "customer"
+    }
+  },
+  {
+    "scenario": "setup",
+    "sql": "UPDATE users SET role = 'manager' WHERE email = 'managera-mxnfbt5a@test.local'",
+    "output": "UPDATE 1"
+  },
+  {
+    "scenario": "setup",
+    "actor": "anonymous",
+    "method": "POST",
+    "path": "/login",
+    "body": {
+      "email": "managera-mxnfbt5a@test.local",
+      "password": "Passw0rd!x"
+    },
+    "status": 200,
+    "response": {
+      "token": "79bbd7bc5063697bffb78fc614fa722b899e7d289fc6480a2e0a199a255ceed6",
+      "role": "manager"
+    }
+  },
+  {
+    "scenario": "setup",
+    "actor": "anonymous",
+    "method": "POST",
+    "path": "/register",
+    "body": {
+      "email": "managerb-mxnfbt5a@test.local",
+      "password": "Passw0rd!x",
+      "region": "B"
+    },
+    "status": 201,
+    "response": {
+      "id": 3,
+      "email": "managerb-mxnfbt5a@test.local",
+      "role": "customer"
+    }
+  },
+  {
+    "scenario": "setup",
+    "sql": "UPDATE users SET role = 'manager' WHERE email = 'managerb-mxnfbt5a@test.local'",
+    "output": "UPDATE 1"
+  },
+  {
+    "scenario": "setup",
+    "actor": "anonymous",
+    "method": "POST",
+    "path": "/login",
+    "body": {
+      "email": "managerb-mxnfbt5a@test.local",
+      "password": "Passw0rd!x"
+    },
+    "status": 200,
+    "response": {
+      "token": "da2efdf651a20063bd41b73ad9eabcea2141339add735a51b5be2031e7fb4049",
+      "role": "manager"
+    }
+  },
+  {
+    "scenario": "setup",
+    "actor": "anonymous",
+    "method": "POST",
+    "path": "/register",
+    "body": {
+      "email": "supporta-mxnfbt5a@test.local",
+      "password": "Passw0rd!x",
+      "region": "A"
+    },
+    "status": 201,
+    "response": {
+      "id": 4,
+      "email": "supporta-mxnfbt5a@test.local",
+      "role": "customer"
+    }
+  },
+  {
+    "scenario": "setup",
+    "sql": "UPDATE users SET role = 'support' WHERE email = 'supporta-mxnfbt5a@test.local'",
+    "output": "UPDATE 1"
+  },
+  {
+    "scenario": "setup",
+    "actor": "anonymous",
+    "method": "POST",
+    "path": "/login",
+    "body": {
+      "email": "supporta-mxnfbt5a@test.local",
+      "password": "Passw0rd!x"
+    },
+    "status": 200,
+    "response": {
+      "token": "6120d5ba8b3c61c2fbbf79a3a1f4a310489f5a63708a4e93b2200c140e6d8e60",
+      "role": "support"
+    }
+  },
+  {
+    "scenario": "setup",
+    "actor": "anonymous",
+    "method": "POST",
+    "path": "/register",
+    "body": {
+      "email": "supportb-mxnfbt5a@test.local",
+      "password": "Passw0rd!x",
+      "region": "B"
+    },
+    "status": 201,
+    "response": {
+      "id": 5,
+      "email": "supportb-mxnfbt5a@test.local",
+      "role": "customer"
+    }
+  },
+  {
+    "scenario": "setup",
+    "sql": "UPDATE users SET role = 'support' WHERE email = 'supportb-mxnfbt5a@test.local'",
+    "output": "UPDATE 1"
+  },
+  {
+    "scenario": "setup",
+    "actor": "anonymous",
+    "method": "POST",
+    "path": "/login",
+    "body": {
+      "email": "supportb-mxnfbt5a@test.local",
+      "password": "Passw0rd!x"
+    },
+    "status": 200,
+    "response": {
+      "token": "1d7e680bee7bad68100ba8e53882d2fa0773421f64052e38ab5423226ef0ed50",
+      "role": "support"
+    }
+  },
+  {
+    "scenario": "setup",
+    "sql": "INSERT INTO products (name, price_minor, currency, stock) VALUES\n       ('P1-mxnfbt5a', 100000, 'RUB', 100), ('P2-mxnfbt5a', 25000, 'RUB', 100), ('P3-mxnfbt5a', 3000, 'RUB', 100),\n       ('P4-mxnfbt5a', 300000, 'RUB', 100), ('U1-mxnfbt5a', 1000, 'USD', 100)",
+    "output": "INSERT 0 5"
+  },
+  {
+    "scenario": "setup",
+    "actor": "anonymous",
+    "method": "GET",
+    "path": "/products",
+    "status": 200,
+    "response": [
+      {
+        "id": 1,
+        "name": "Кружка",
+        "price_minor": 45900,
+        "currency": "RUB",
+        "stock": 20
+      },
+      {
+        "id": 2,
+        "name": "Чайник",
+        "price_minor": 189990,
+        "currency": "RUB",
+        "stock": 5
+      },
+      {
+        "id": 3,
+        "name": "Чай",
+        "price_minor": 34950,
+        "currency": "RUB",
+        "stock": 30
+      },
+      {
+        "id": 4,
+        "name": "Термос",
+        "price_minor": 2499,
+        "currency": "USD",
+        "stock": 10
+      },
+      {
+        "id": 5,
+        "name": "Кофейник",
+        "price_minor": 1890,
+        "currency": "EUR",
+        "stock": 8
+      },
+      {
+        "id": 6,
+        "name": "P1-mxnfbt5a",
+        "price_minor": 100000,
+        "currency": "RUB",
+        "stock": 100
+      },
+      {
+        "id": 7,
+        "name": "P2-mxnfbt5a",
+        "price_minor": 25000,
+        "currency": "RUB",
+        "stock": 100
+      },
+      {
+        "id": 8,
+        "name": "P3-mxnfbt5a",
+        "price_minor": 3000,
+        "currency": "RUB",
+        "stock": 100
+      },
+      {
+        "id": 9,
+        "name": "P4-mxnfbt5a",
+        "price_minor": 300000,
+        "currency": "RUB",
+        "stock": 100
+      },
+      {
+        "id": 10,
+        "name": "U1-mxnfbt5a",
+        "price_minor": 1000,
+        "currency": "USD",
+        "stock": 100
+      }
+    ]
+  },
+  {
+    "scenario": "S01",
+    "actor": "anonymous",
+    "method": "POST",
+    "path": "/register",
+    "body": {
+      "email": "c1-mxnfbt5a@test.local",
+      "password": "Passw0rd!x",
+      "region": "A"
+    },
+    "status": 201,
+    "response": {
+      "id": 6,
+      "email": "c1-mxnfbt5a@test.local",
+      "role": "customer"
+    }
+  },
+  {
+    "scenario": "S01",
+    "actor": "anonymous",
+    "method": "POST",
+    "path": "/register",
+    "body": {
+      "email": "c2-mxnfbt5a@test.local",
+      "password": "Passw0rd!x",
+      "region": "B"
+    },
+    "status": 201,
+    "response": {
+      "id": 7,
+      "email": "c2-mxnfbt5a@test.local",
+      "role": "customer"
+    }
+  },
+  {
+    "scenario": "S01",
+    "actor": "anonymous",
+    "method": "POST",
+    "path": "/login",
+    "body": {
+      "email": "c1-mxnfbt5a@test.local",
+      "password": "Passw0rd!x"
+    },
+    "status": 200,
+    "response": {
+      "token": "120f0f460030cb9c954016e41614cf6788068cd4c29dabd93af7ab6ae7b5cb46",
+      "role": "customer"
+    }
+  },
+  {
+    "scenario": "S01",
+    "actor": "anonymous",
+    "method": "POST",
+    "path": "/login",
+    "body": {
+      "email": "c2-mxnfbt5a@test.local",
+      "password": "Passw0rd!x"
+    },
+    "status": 200,
+    "response": {
+      "token": "2dcd88d09cb7ee74795c5ee3183b06f718da1e7c8c2e856386617b4e35e50ec6",
+      "role": "customer"
+    }
+  },
+  {
+    "scenario": "S02",
+    "actor": "adminA",
+    "method": "POST",
+    "path": "/products",
+    "body": {
+      "name": "X",
+      "price_minor": 100,
+      "currency": "RUB",
+      "stock": 1
+    },
+    "status": 404,
+    "response": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Error</title>\n</head>\n<body>\n<pre>Cannot POST /products</pre>\n</body>\n</html>\n"
+  },
+  {
+    "scenario": "S02",
+    "actor": "c1",
+    "method": "POST",
+    "path": "/products",
+    "body": {
+      "name": "X",
+      "price_minor": 100,
+      "currency": "RUB",
+      "stock": 1
+    },
+    "status": 404,
+    "response": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Error</title>\n</head>\n<body>\n<pre>Cannot POST /products</pre>\n</body>\n</html>\n"
+  },
+  {
+    "scenario": "S03",
+    "actor": "anonymous",
+    "method": "GET",
+    "path": "/products",
+    "status": 200,
+    "response": [
+      {
+        "id": 1,
+        "name": "Кружка",
+        "price_minor": 45900,
+        "currency": "RUB",
+        "stock": 20
+      },
+      {
+        "id": 2,
+        "name": "Чайник",
+        "price_minor": 189990,
+        "currency": "RUB",
+        "stock": 5
+      },
+      {
+        "id": 3,
+        "name": "Чай",
+        "price_minor": 34950,
+        "currency": "RUB",
+        "stock": 30
+      },
+      {
+        "id": 4,
+        "name": "Термос",
+        "price_minor": 2499,
+        "currency": "USD",
+        "stock": 10
+      },
+      {
+        "id": 5,
+        "name": "Кофейник",
+        "price_minor": 1890,
+        "currency": "EUR",
+        "stock": 8
+      },
+      {
+        "id": 6,
+        "name": "P1-mxnfbt5a",
+        "price_minor": 100000,
+        "currency": "RUB",
+        "stock": 100
+      },
+      {
+        "id": 7,
+        "name": "P2-mxnfbt5a",
+        "price_minor": 25000,
+        "currency": "RUB",
+        "stock": 100
+      },
+      {
+        "id": 8,
+        "name": "P3-mxnfbt5a",
+        "price_minor": 3000,
+        "currency": "RUB",
+        "stock": 100
+      },
+      {
+        "id": 9,
+        "name": "P4-mxnfbt5a",
+        "price_minor": 300000,
+        "currency": "RUB",
+        "stock": 100
+      },
+      {
+        "id": 10,
+        "name": "U1-mxnfbt5a",
+        "price_minor": 1000,
+        "currency": "USD",
+        "stock": 100
+      }
+    ]
+  },
+  {
+    "scenario": "S03",
+    "actor": "c1",
+    "method": "GET",
+    "path": "/cart",
+    "status": 200,
+    "response": []
+  },
+  {
+    "scenario": "S03",
+    "actor": "c1",
+    "method": "PUT",
+    "path": "/cart/6",
+    "body": {
+      "quantity": 2
+    },
+    "status": 204,
+    "response": ""
+  },
+  {
+    "scenario": "S03",
+    "actor": "c1",
+    "method": "POST",
+    "path": "/orders",
+    "body": {
+      "delivery_address": {
+        "region": "A",
+        "line": "ул. Тестовая, д. 1"
+      }
+    },
+    "status": 201,
+    "response": {
+      "id": 1,
+      "user_id": 6,
+      "status": "pending",
+      "currency": "RUB",
+      "payment_method": null,
+      "refund_id": null,
+      "created_at": "2026-12-14T15:24:55.463Z",
+      "total_minor": 200000
+    }
+  },
+  {
+    "scenario": "S03",
+    "actor": "anonymous",
+    "method": "GET",
+    "path": "/products",
+    "status": 200,
+    "response": [
+      {
+        "id": 1,
+        "name": "Кружка",
+        "price_minor": 45900,
+        "currency": "RUB",
+        "stock": 20
+      },
+      {
+        "id": 2,
+        "name": "Чайник",
+        "price_minor": 189990,
+        "currency": "RUB",
+        "stock": 5
+      },
+      {
+        "id": 3,
+        "name": "Чай",
+        "price_minor": 34950,
+        "currency": "RUB",
+        "stock": 30
+      },
+      {
+        "id": 4,
+        "name": "Термос",
+        "price_minor": 2499,
+        "currency": "USD",
+        "stock": 10
+      },
+      {
+        "id": 5,
+        "name": "Кофейник",
+        "price_minor": 1890,
+        "currency": "EUR",
+        "stock": 8
+      },
+      {
+        "id": 6,
+        "name": "P1-mxnfbt5a",
+        "price_minor": 100000,
+        "currency": "RUB",
+        "stock": 98
+      },
+      {
+        "id": 7,
+        "name": "P2-mxnfbt5a",
+        "price_minor": 25000,
+        "currency": "RUB",
+        "stock": 100
+      },
+      {
+        "id": 8,
+        "name": "P3-mxnfbt5a",
+        "price_minor": 3000,
+        "currency": "RUB",
+        "stock": 100
+      },
+      {
+        "id": 9,
+        "name": "P4-mxnfbt5a",
+        "price_minor": 300000,
+        "currency": "RUB",
+        "stock": 100
+      },
+      {
+        "id": 10,
+        "name": "U1-mxnfbt5a",
+        "price_minor": 1000,
+        "currency": "USD",
+        "stock": 100
+      }
+    ]
+  },
+  {
+    "scenario": "S04",
+    "actor": "anonymous",
+    "method": "GET",
+    "path": "/products",
+    "status": 200,
+    "response": [
+      {
+        "id": 1,
+        "name": "Кружка",
+        "price_minor": 45900,
+        "currency": "RUB",
+        "stock": 20
+      },
+      {
+        "id": 2,
+        "name": "Чайник",
+        "price_minor": 189990,
+        "currency": "RUB",
+        "stock": 5
+      },
+      {
+        "id": 3,
+        "name": "Чай",
+        "price_minor": 34950,
+        "currency": "RUB",
+        "stock": 30
+      },
+      {
+        "id": 4,
+        "name": "Термос",
+        "price_minor": 2499,
+        "currency": "USD",
+        "stock": 10
+      },
+      {
+        "id": 5,
+        "name": "Кофейник",
+        "price_minor": 1890,
+        "currency": "EUR",
+        "stock": 8
+      },
+      {
+        "id": 6,
+        "name": "P1-mxnfbt5a",
+        "price_minor": 100000,
+        "currency": "RUB",
+        "stock": 98
+      },
+      {
+        "id": 7,
+        "name": "P2-mxnfbt5a",
+        "price_minor": 25000,
+        "currency": "RUB",
+        "stock": 100
+      },
+      {
+        "id": 8,
+        "name": "P3-mxnfbt5a",
+        "price_minor": 3000,
+        "currency": "RUB",
+        "stock": 100
+      },
+      {
+        "id": 9,
+        "name": "P4-mxnfbt5a",
+        "price_minor": 300000,
+        "currency": "RUB",
+        "stock": 100
+      },
+      {
+        "id": 10,
+        "name": "U1-mxnfbt5a",
+        "price_minor": 1000,
+        "currency": "USD",
+        "stock": 100
+      }
+    ]
+  },
+  {
+    "scenario": "S04",
+    "actor": "c1",
+    "method": "GET",
+    "path": "/cart",
+    "status": 200,
+    "response": []
+  },
+  {
+    "scenario": "S04",
+    "actor": "c1",
+    "method": "PUT",
+    "path": "/cart/7",
+    "body": {
+      "quantity": 101
+    },
+    "status": 409,
+    "response": {
+      "error": "Недостаточно товара"
+    }
+  },
+  {
+    "scenario": "S04",
+    "actor": "c1",
+    "method": "GET",
+    "path": "/cart",
+    "status": 200,
+    "response": []
+  },
+  {
+    "scenario": "S04",
+    "actor": "c1",
+    "method": "PUT",
+    "path": "/cart/8",
+    "body": {
+      "quantity": 60
+    },
+    "status": 204,
+    "response": ""
+  },
+  {
+    "scenario": "S04",
+    "actor": "c2",
+    "method": "GET",
+    "path": "/cart",
+    "status": 200,
+    "response": []
+  },
+  {
+    "scenario": "S04",
+    "actor": "c2",
+    "method": "PUT",
+    "path": "/cart/8",
+    "body": {
+      "quantity": 60
+    },
+    "status": 204,
+    "response": ""
+  },
+  {
+    "scenario": "S04",
+    "actor": "c2",
+    "method": "POST",
+    "path": "/orders",
+    "body": {
+      "delivery_address": {
+        "region": "B",
+        "line": "ул. Тестовая, д. 1"
+      }
+    },
+    "status": 201,
+    "response": {
+      "id": 2,
+      "user_id": 7,
+      "status": "pending",
+      "currency": "RUB",
+      "payment_method": null,
+      "refund_id": null,
+      "created_at": "2026-12-14T15:24:55.484Z",
+      "total_minor": 180000
+    }
+  },
+  {
+    "scenario": "S04",
+    "actor": "anonymous",
+    "method": "GET",
+    "path": "/products",
+    "status": 200,
+    "response": [
+      {
+        "id": 1,
+        "name": "Кружка",
+        "price_minor": 45900,
+        "currency": "RUB",
+        "stock": 20
+      },
+      {
+        "id": 2,
+        "name": "Чайник",
+        "price_minor": 189990,
+        "currency": "RUB",
+        "stock": 5
+      },
+      {
+        "id": 3,
+        "name": "Чай",
+        "price_minor": 34950,
+        "currency": "RUB",
+        "stock": 30
+      },
+      {
+        "id": 4,
+        "name": "Термос",
+        "price_minor": 2499,
+        "currency": "USD",
+        "stock": 10
+      },
+      {
+        "id": 5,
+        "name": "Кофейник",
+        "price_minor": 1890,
+        "currency": "EUR",
+        "stock": 8
+      },
+      {
+        "id": 6,
+        "name": "P1-mxnfbt5a",
+        "price_minor": 100000,
+        "currency": "RUB",
+        "stock": 98
+      },
+      {
+        "id": 7,
+        "name": "P2-mxnfbt5a",
+        "price_minor": 25000,
+        "currency": "RUB",
+        "stock": 100
+      },
+      {
+        "id": 8,
+        "name": "P3-mxnfbt5a",
+        "price_minor": 3000,
+        "currency": "RUB",
+        "stock": 40
+      },
+      {
+        "id": 9,
+        "name": "P4-mxnfbt5a",
+        "price_minor": 300000,
+        "currency": "RUB",
+        "stock": 100
+      },
+      {
+        "id": 10,
+        "name": "U1-mxnfbt5a",
+        "price_minor": 1000,
+        "currency": "USD",
+        "stock": 100
+      }
+    ]
+  },
+  {
+    "scenario": "S04",
+    "actor": "c1",
+    "method": "POST",
+    "path": "/orders",
+    "body": {
+      "delivery_address": {
+        "region": "A",
+        "line": "ул. Тестовая, д. 1"
+      }
+    },
+    "status": 409,
+    "response": {
+      "error": "Недостаточно товара с ID 8"
+    }
+  },
+  {
+    "scenario": "S04",
+    "actor": "anonymous",
+    "method": "GET",
+    "path": "/products",
+    "status": 200,
+    "response": [
+      {
+        "id": 1,
+        "name": "Кружка",
+        "price_minor": 45900,
+        "currency": "RUB",
+        "stock": 20
+      },
+      {
+        "id": 2,
+        "name": "Чайник",
+        "price_minor": 189990,
+        "currency": "RUB",
+        "stock": 5
+      },
+      {
+        "id": 3,
+        "name": "Чай",
+        "price_minor": 34950,
+        "currency": "RUB",
+        "stock": 30
+      },
+      {
+        "id": 4,
+        "name": "Термос",
+        "price_minor": 2499,
+        "currency": "USD",
+        "stock": 10
+      },
+      {
+        "id": 5,
+        "name": "Кофейник",
+        "price_minor": 1890,
+        "currency": "EUR",
+        "stock": 8
+      },
+      {
+        "id": 6,
+        "name": "P1-mxnfbt5a",
+        "price_minor": 100000,
+        "currency": "RUB",
+        "stock": 98
+      },
+      {
+        "id": 7,
+        "name": "P2-mxnfbt5a",
+        "price_minor": 25000,
+        "currency": "RUB",
+        "stock": 100
+      },
+      {
+        "id": 8,
+        "name": "P3-mxnfbt5a",
+        "price_minor": 3000,
+        "currency": "RUB",
+        "stock": 40
+      },
+      {
+        "id": 9,
+        "name": "P4-mxnfbt5a",
+        "price_minor": 300000,
+        "currency": "RUB",
+        "stock": 100
+      },
+      {
+        "id": 10,
+        "name": "U1-mxnfbt5a",
+        "price_minor": 1000,
+        "currency": "USD",
+        "stock": 100
+      }
+    ]
+  },
+  {
+    "scenario": "S04",
+    "actor": "c2",
+    "method": "POST",
+    "path": "/orders/2/cancel",
+    "body": {
+      "reason": "освобождаю остаток"
+    },
+    "status": 200,
+    "response": {
+      "id": 2,
+      "user_id": 7,
+      "status": "cancelled",
+      "currency": "RUB",
+      "payment_method": null,
+      "refund_id": null,
+      "created_at": "2026-12-14T15:24:55.484Z"
+    }
+  },
+  {
+    "scenario": "S04",
+    "actor": "anonymous",
+    "method": "GET",
+    "path": "/products",
+    "status": 200,
+    "response": [
+      {
+        "id": 1,
+        "name": "Кружка",
+        "price_minor": 45900,
+        "currency": "RUB",
+        "stock": 20
+      },
+      {
+        "id": 2,
+        "name": "Чайник",
+        "price_minor": 189990,
+        "currency": "RUB",
+        "stock": 5
+      },
+      {
+        "id": 3,
+        "name": "Чай",
+        "price_minor": 34950,
+        "currency": "RUB",
+        "stock": 30
+      },
+      {
+        "id": 4,
+        "name": "Термос",
+        "price_minor": 2499,
+        "currency": "USD",
+        "stock": 10
+      },
+      {
+        "id": 5,
+        "name": "Кофейник",
+        "price_minor": 1890,
+        "currency": "EUR",
+        "stock": 8
+      },
+      {
+        "id": 6,
+        "name": "P1-mxnfbt5a",
+        "price_minor": 100000,
+        "currency": "RUB",
+        "stock": 98
+      },
+      {
+        "id": 7,
+        "name": "P2-mxnfbt5a",
+        "price_minor": 25000,
+        "currency": "RUB",
+        "stock": 100
+      },
+      {
+        "id": 8,
+        "name": "P3-mxnfbt5a",
+        "price_minor": 3000,
+        "currency": "RUB",
+        "stock": 100
+      },
+      {
+        "id": 9,
+        "name": "P4-mxnfbt5a",
+        "price_minor": 300000,
+        "currency": "RUB",
+        "stock": 100
+      },
+      {
+        "id": 10,
+        "name": "U1-mxnfbt5a",
+        "price_minor": 1000,
+        "currency": "USD",
+        "stock": 100
+      }
+    ]
+  },
+  {
+    "scenario": "S04",
+    "actor": "c1",
+    "method": "GET",
+    "path": "/cart",
+    "status": 200,
+    "response": [
+      {
+        "id": 8,
+        "name": "P3-mxnfbt5a",
+        "price_minor": 3000,
+        "currency": "RUB",
+        "stock": 100,
+        "quantity": 60
+      }
+    ]
+  },
+  {
+    "scenario": "S04",
+    "actor": "c1",
+    "method": "PUT",
+    "path": "/cart/8",
+    "body": {
+      "quantity": 0
+    },
+    "status": 204,
+    "response": ""
+  },
+  {
+    "scenario": "S04",
+    "actor": "anonymous",
+    "method": "GET",
+    "path": "/products",
+    "status": 200,
+    "response": [
+      {
+        "id": 1,
+        "name": "Кружка",
+        "price_minor": 45900,
+        "currency": "RUB",
+        "stock": 20
+      },
+      {
+        "id": 2,
+        "name": "Чайник",
+        "price_minor": 189990,
+        "currency": "RUB",
+        "stock": 5
+      },
+      {
+        "id": 3,
+        "name": "Чай",
+        "price_minor": 34950,
+        "currency": "RUB",
+        "stock": 30
+      },
+      {
+        "id": 4,
+        "name": "Термос",
+        "price_minor": 2499,
+        "currency": "USD",
+        "stock": 10
+      },
+      {
+        "id": 5,
+        "name": "Кофейник",
+        "price_minor": 1890,
+        "currency": "EUR",
+        "stock": 8
+      },
+      {
+        "id": 6,
+        "name": "P1-mxnfbt5a",
+        "price_minor": 100000,
+        "currency": "RUB",
+        "stock": 98
+      },
+      {
+        "id": 7,
+        "name": "P2-mxnfbt5a",
+        "price_minor": 25000,
+        "currency": "RUB",
+        "stock": 100
+      },
+      {
+        "id": 8,
+        "name": "P3-mxnfbt5a",
+        "price_minor": 3000,
+        "currency": "RUB",
+        "stock": 100
+      },
+      {
+        "id": 9,
+        "name": "P4-mxnfbt5a",
+        "price_minor": 300000,
+        "currency": "RUB",
+        "stock": 100
+      },
+      {
+        "id": 10,
+        "name": "U1-mxnfbt5a",
+        "price_minor": 1000,
+        "currency": "USD",
+        "stock": 100
+      }
+    ]
+  },
+  {
+    "scenario": "S05",
+    "actor": "c1",
+    "method": "POST",
+    "path": "/orders/1/pay",
+    "body": {
+      "method": "card",
+      "card_token": "test_ok"
+    },
+    "status": 200,
+    "response": {
+      "id": 1,
+      "user_id": 6,
+      "status": "paid",
+      "currency": "RUB",
+      "payment_method": "card",
+      "refund_id": null,
+      "created_at": "2026-12-14T15:24:55.463Z"
+    }
+  },
+  {
+    "scenario": "S05",
+    "actor": "c1",
+    "method": "GET",
+    "path": "/orders",
+    "status": 200,
+    "response": [
+      {
+        "id": 1,
+        "user_id": 6,
+        "status": "paid",
+        "currency": "RUB",
+        "payment_method": "card",
+        "refund_id": null,
+        "created_at": "2026-12-14T15:24:55.463Z",
+        "total_minor": 200000,
+        "items": [
+          {
+            "order_id": 1,
+            "product_id": 6,
+            "quantity": 2,
+            "price_minor": 100000
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "scenario": "S06",
+    "actor": "anonymous",
+    "method": "GET",
+    "path": "/products",
+    "status": 200,
+    "response": [
+      {
+        "id": 1,
+        "name": "Кружка",
+        "price_minor": 45900,
+        "currency": "RUB",
+        "stock": 20
+      },
+      {
+        "id": 2,
+        "name": "Чайник",
+        "price_minor": 189990,
+        "currency": "RUB",
+        "stock": 5
+      },
+      {
+        "id": 3,
+        "name": "Чай",
+        "price_minor": 34950,
+        "currency": "RUB",
+        "stock": 30
+      },
+      {
+        "id": 4,
+        "name": "Термос",
+        "price_minor": 2499,
+        "currency": "USD",
+        "stock": 10
+      },
+      {
+        "id": 5,
+        "name": "Кофейник",
+        "price_minor": 1890,
+        "currency": "EUR",
+        "stock": 8
+      },
+      {
+        "id": 6,
+        "name": "P1-mxnfbt5a",
+        "price_minor": 100000,
+        "currency": "RUB",
+        "stock": 98
+      },
+      {
+        "id": 7,
+        "name": "P2-mxnfbt5a",
+        "price_minor": 25000,
+        "currency": "RUB",
+        "stock": 100
+      },
+      {
+        "id": 8,
+        "name": "P3-mxnfbt5a",
+        "price_minor": 3000,
+        "currency": "RUB",
+        "stock": 100
+      },
+      {
+        "id": 9,
+        "name": "P4-mxnfbt5a",
+        "price_minor": 300000,
+        "currency": "RUB",
+        "stock": 100
+      },
+      {
+        "id": 10,
+        "name": "U1-mxnfbt5a",
+        "price_minor": 1000,
+        "currency": "USD",
+        "stock": 100
+      }
+    ]
+  },
+  {
+    "scenario": "S06",
+    "actor": "c1",
+    "method": "GET",
+    "path": "/cart",
+    "status": 200,
+    "response": []
+  },
+  {
+    "scenario": "S06",
+    "actor": "c1",
+    "method": "PUT",
+    "path": "/cart/7",
+    "body": {
+      "quantity": 1
+    },
+    "status": 204,
+    "response": ""
+  },
+  {
+    "scenario": "S06",
+    "actor": "c1",
+    "method": "POST",
+    "path": "/orders",
+    "body": {
+      "delivery_address": {
+        "region": "A",
+        "line": "ул. Тестовая, д. 1"
+      }
+    },
+    "status": 201,
+    "response": {
+      "id": 4,
+      "user_id": 6,
+      "status": "pending",
+      "currency": "RUB",
+      "payment_method": null,
+      "refund_id": null,
+      "created_at": "2026-12-14T15:24:55.514Z",
+      "total_minor": 25000
+    }
+  },
+  {
+    "scenario": "S06",
+    "actor": "anonymous",
+    "method": "GET",
+    "path": "/products",
+    "status": 200,
+    "response": [
+      {
+        "id": 1,
+        "name": "Кружка",
+        "price_minor": 45900,
+        "currency": "RUB",
+        "stock": 20
+      },
+      {
+        "id": 2,
+        "name": "Чайник",
+        "price_minor": 189990,
+        "currency": "RUB",
+        "stock": 5
+      },
+      {
+        "id": 3,
+        "name": "Чай",
+        "price_minor": 34950,
+        "currency": "RUB",
+        "stock": 30
+      },
+      {
+        "id": 4,
+        "name": "Термос",
+        "price_minor": 2499,
+        "currency": "USD",
+        "stock": 10
+      },
+      {
+        "id": 5,
+        "name": "Кофейник",
+        "price_minor": 1890,
+        "currency": "EUR",
+        "stock": 8
+      },
+      {
+        "id": 6,
+        "name": "P1-mxnfbt5a",
+        "price_minor": 100000,
+        "currency": "RUB",
+        "stock": 98
+      },
+      {
+        "id": 7,
+        "name": "P2-mxnfbt5a",
+        "price_minor": 25000,
+        "currency": "RUB",
+        "stock": 99
+      },
+      {
+        "id": 8,
+        "name": "P3-mxnfbt5a",
+        "price_minor": 3000,
+        "currency": "RUB",
+        "stock": 100
+      },
+      {
+        "id": 9,
+        "name": "P4-mxnfbt5a",
+        "price_minor": 300000,
+        "currency": "RUB",
+        "stock": 100
+      },
+      {
+        "id": 10,
+        "name": "U1-mxnfbt5a",
+        "price_minor": 1000,
+        "currency": "USD",
+        "stock": 100
+      }
+    ]
+  },
+  {
+    "scenario": "S06",
+    "actor": "c1",
+    "method": "POST",
+    "path": "/orders/4/cancel",
+    "body": {
+      "reason": "передумал"
+    },
+    "status": 200,
+    "response": {
+      "id": 4,
+      "user_id": 6,
+      "status": "cancelled",
+      "currency": "RUB",
+      "payment_method": null,
+      "refund_id": null,
+      "created_at": "2026-12-14T15:24:55.514Z"
+    }
+  },
+  {
+    "scenario": "S06",
+    "actor": "anonymous",
+    "method": "GET",
+    "path": "/products",
+    "status": 200,
+    "response": [
+      {
+        "id": 1,
+        "name": "Кружка",
+        "price_minor": 45900,
+        "currency": "RUB",
+        "stock": 20
+      },
+      {
+        "id": 2,
+        "name": "Чайник",
+        "price_minor": 189990,
+        "currency": "RUB",
+        "stock": 5
+      },
+      {
+        "id": 3,
+        "name": "Чай",
+        "price_minor": 34950,
+        "currency": "RUB",
+        "stock": 30
+      },
+      {
+        "id": 4,
+        "name": "Термос",
+        "price_minor": 2499,
+        "currency": "USD",
+        "stock": 10
+      },
+      {
+        "id": 5,
+        "name": "Кофейник",
+        "price_minor": 1890,
+        "currency": "EUR",
+        "stock": 8
+      },
+      {
+        "id": 6,
+        "name": "P1-mxnfbt5a",
+        "price_minor": 100000,
+        "currency": "RUB",
+        "stock": 98
+      },
+      {
+        "id": 7,
+        "name": "P2-mxnfbt5a",
+        "price_minor": 25000,
+        "currency": "RUB",
+        "stock": 100
+      },
+      {
+        "id": 8,
+        "name": "P3-mxnfbt5a",
+        "price_minor": 3000,
+        "currency": "RUB",
+        "stock": 100
+      },
+      {
+        "id": 9,
+        "name": "P4-mxnfbt5a",
+        "price_minor": 300000,
+        "currency": "RUB",
+        "stock": 100
+      },
+      {
+        "id": 10,
+        "name": "U1-mxnfbt5a",
+        "price_minor": 1000,
+        "currency": "USD",
+        "stock": 100
+      }
+    ]
+  },
+  {
+    "scenario": "S07",
+    "actor": "c2",
+    "method": "GET",
+    "path": "/orders",
+    "status": 200,
+    "response": [
+      {
+        "id": 2,
+        "user_id": 7,
+        "status": "cancelled",
+        "currency": "RUB",
+        "payment_method": null,
+        "refund_id": null,
+        "created_at": "2026-12-14T15:24:55.484Z",
+        "total_minor": 180000,
+        "items": [
+          {
+            "order_id": 2,
+            "product_id": 8,
+            "quantity": 60,
+            "price_minor": 3000
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "scenario": "S07",
+    "actor": "c2",
+    "method": "GET",
+    "path": "/orders/1",
+    "status": 404,
+    "response": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Error</title>\n</head>\n<body>\n<pre>Cannot GET /orders/1</pre>\n</body>\n</html>\n"
+  },
+  {
+    "scenario": "S07",
+    "actor": "c1",
+    "method": "GET",
+    "path": "/orders/1",
+    "status": 404,
+    "response": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Error</title>\n</head>\n<body>\n<pre>Cannot GET /orders/1</pre>\n</body>\n</html>\n"
+  },
+  {
+    "scenario": "S07",
+    "actor": "c2",
+    "method": "POST",
+    "path": "/orders/1/pay",
+    "body": {
+      "method": "card",
+      "card_token": "test_ok"
+    },
+    "status": 404,
+    "response": {
+      "error": "Заказ не найден"
+    }
+  },
+  {
+    "scenario": "S07",
+    "actor": "c2",
+    "method": "POST",
+    "path": "/orders/1/cancel",
+    "body": {
+      "reason": "чужой"
+    },
+    "status": 404,
+    "response": {
+      "error": "Заказ не найден"
+    }
+  },
+  {
+    "scenario": "S08",
+    "actor": "c1",
+    "method": "GET",
+    "path": "/cart",
+    "status": 200,
+    "response": []
+  },
+  {
+    "scenario": "S08",
+    "actor": "c1",
+    "method": "PUT",
+    "path": "/cart/6",
+    "body": {
+      "quantity": 1
+    },
+    "status": 204,
+    "response": ""
+  },
+  {
+    "scenario": "S08",
+    "actor": "c1",
+    "method": "POST",
+    "path": "/orders",
+    "body": {
+      "delivery_address": {
+        "region": "A",
+        "line": "ул. Тестовая, д. 1"
+      }
+    },
+    "status": 201,
+    "response": {
+      "id": 5,
+      "user_id": 6,
+      "status": "pending",
+      "currency": "RUB",
+      "payment_method": null,
+      "refund_id": null,
+      "created_at": "2026-12-14T15:24:55.537Z",
+      "total_minor": 100000
+    }
+  },
+  {
+    "scenario": "S08",
+    "actor": "c1",
+    "method": "POST",
+    "path": "/orders/5/pay",
+    "body": {
+      "method": "paypal",
+      "payer_id": "test_payer"
+    },
+    "status": 200,
+    "response": {
+      "id": 5,
+      "user_id": 6,
+      "status": "paid",
+      "currency": "RUB",
+      "payment_method": "paypal",
+      "refund_id": null,
+      "created_at": "2026-12-14T15:24:55.537Z"
+    }
+  },
+  {
+    "scenario": "S08",
+    "actor": "c1",
+    "method": "GET",
+    "path": "/orders",
+    "status": 200,
+    "response": [
+      {
+        "id": 5,
+        "user_id": 6,
+        "status": "paid",
+        "currency": "RUB",
+        "payment_method": "paypal",
+        "refund_id": null,
+        "created_at": "2026-12-14T15:24:55.537Z",
+        "total_minor": 100000,
+        "items": [
+          {
+            "order_id": 5,
+            "product_id": 6,
+            "quantity": 1,
+            "price_minor": 100000
+          }
+        ]
+      },
+      {
+        "id": 4,
+        "user_id": 6,
+        "status": "cancelled",
+        "currency": "RUB",
+        "payment_method": null,
+        "refund_id": null,
+        "created_at": "2026-12-14T15:24:55.514Z",
+        "total_minor": 25000,
+        "items": [
+          {
+            "order_id": 4,
+            "product_id": 7,
+            "quantity": 1,
+            "price_minor": 25000
+          }
+        ]
+      },
+      {
+        "id": 1,
+        "user_id": 6,
+        "status": "paid",
+        "currency": "RUB",
+        "payment_method": "card",
+        "refund_id": null,
+        "created_at": "2026-12-14T15:24:55.463Z",
+        "total_minor": 200000,
+        "items": [
+          {
+            "order_id": 1,
+            "product_id": 6,
+            "quantity": 2,
+            "price_minor": 100000
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "scenario": "S08",
+    "actor": "supportA",
+    "method": "GET",
+    "path": "/payments",
+    "status": 200,
+    "response": [
+      {
+        "order_id": 5,
+        "payment_method": "paypal",
+        "currency": "RUB",
+        "refund_id": null,
+        "status": "paid",
+        "total_minor": 100000
+      },
+      {
+        "order_id": 1,
+        "payment_method": "card",
+        "currency": "RUB",
+        "refund_id": null,
+        "status": "paid",
+        "total_minor": 200000
+      }
+    ]
+  },
+  {
+    "scenario": "S09",
+    "actor": "anonymous",
+    "method": "GET",
+    "path": "/products",
+    "status": 200,
+    "response": [
+      {
+        "id": 1,
+        "name": "Кружка",
+        "price_minor": 45900,
+        "currency": "RUB",
+        "stock": 20
+      },
+      {
+        "id": 2,
+        "name": "Чайник",
+        "price_minor": 189990,
+        "currency": "RUB",
+        "stock": 5
+      },
+      {
+        "id": 3,
+        "name": "Чай",
+        "price_minor": 34950,
+        "currency": "RUB",
+        "stock": 30
+      },
+      {
+        "id": 4,
+        "name": "Термос",
+        "price_minor": 2499,
+        "currency": "USD",
+        "stock": 10
+      },
+      {
+        "id": 5,
+        "name": "Кофейник",
+        "price_minor": 1890,
+        "currency": "EUR",
+        "stock": 8
+      },
+      {
+        "id": 6,
+        "name": "P1-mxnfbt5a",
+        "price_minor": 100000,
+        "currency": "RUB",
+        "stock": 97
+      },
+      {
+        "id": 7,
+        "name": "P2-mxnfbt5a",
+        "price_minor": 25000,
+        "currency": "RUB",
+        "stock": 100
+      },
+      {
+        "id": 8,
+        "name": "P3-mxnfbt5a",
+        "price_minor": 3000,
+        "currency": "RUB",
+        "stock": 100
+      },
+      {
+        "id": 9,
+        "name": "P4-mxnfbt5a",
+        "price_minor": 300000,
+        "currency": "RUB",
+        "stock": 100
+      },
+      {
+        "id": 10,
+        "name": "U1-mxnfbt5a",
+        "price_minor": 1000,
+        "currency": "USD",
+        "stock": 100
+      }
+    ]
+  },
+  {
+    "scenario": "S09",
+    "actor": "c1",
+    "method": "POST",
+    "path": "/orders/1/cancel",
+    "body": {
+      "reason": "передумал"
+    },
+    "status": 200,
+    "response": {
+      "id": 1,
+      "user_id": 6,
+      "status": "cancelled",
+      "currency": "RUB",
+      "payment_method": "card",
+      "refund_id": "card-1-233c1e1e-cb32-4cc2-853e-c641436a9890",
+      "created_at": "2026-12-14T15:24:55.463Z"
+    }
+  },
+  {
+    "scenario": "S09",
+    "actor": "anonymous",
+    "method": "GET",
+    "path": "/products",
+    "status": 200,
+    "response": [
+      {
+        "id": 1,
+        "name": "Кружка",
+        "price_minor": 45900,
+        "currency": "RUB",
+        "stock": 20
+      },
+      {
+        "id": 2,
+        "name": "Чайник",
+        "price_minor": 189990,
+        "currency": "RUB",
+        "stock": 5
+      },
+      {
+        "id": 3,
+        "name": "Чай",
+        "price_minor": 34950,
+        "currency": "RUB",
+        "stock": 30
+      },
+      {
+        "id": 4,
+        "name": "Термос",
+        "price_minor": 2499,
+        "currency": "USD",
+        "stock": 10
+      },
+      {
+        "id": 5,
+        "name": "Кофейник",
+        "price_minor": 1890,
+        "currency": "EUR",
+        "stock": 8
+      },
+      {
+        "id": 6,
+        "name": "P1-mxnfbt5a",
+        "price_minor": 100000,
+        "currency": "RUB",
+        "stock": 99
+      },
+      {
+        "id": 7,
+        "name": "P2-mxnfbt5a",
+        "price_minor": 25000,
+        "currency": "RUB",
+        "stock": 100
+      },
+      {
+        "id": 8,
+        "name": "P3-mxnfbt5a",
+        "price_minor": 3000,
+        "currency": "RUB",
+        "stock": 100
+      },
+      {
+        "id": 9,
+        "name": "P4-mxnfbt5a",
+        "price_minor": 300000,
+        "currency": "RUB",
+        "stock": 100
+      },
+      {
+        "id": 10,
+        "name": "U1-mxnfbt5a",
+        "price_minor": 1000,
+        "currency": "USD",
+        "stock": 100
+      }
+    ]
+  },
+  {
+    "scenario": "S09",
+    "actor": "supportA",
+    "method": "GET",
+    "path": "/payments",
+    "status": 200,
+    "response": [
+      {
+        "order_id": 5,
+        "payment_method": "paypal",
+        "currency": "RUB",
+        "refund_id": null,
+        "status": "paid",
+        "total_minor": 100000
+      },
+      {
+        "order_id": 1,
+        "payment_method": "card",
+        "currency": "RUB",
+        "refund_id": "card-1-233c1e1e-cb32-4cc2-853e-c641436a9890",
+        "status": "refunded",
+        "total_minor": 200000
+      }
+    ]
+  },
+  {
+    "scenario": "S10",
+    "actor": "c1",
+    "method": "GET",
+    "path": "/cart",
+    "status": 200,
+    "response": []
+  },
+  {
+    "scenario": "S10",
+    "actor": "c1",
+    "method": "PUT",
+    "path": "/cart/6",
+    "body": {
+      "quantity": 1
+    },
+    "status": 204,
+    "response": ""
+  },
+  {
+    "scenario": "S10",
+    "actor": "c1",
+    "method": "POST",
+    "path": "/orders",
+    "body": {
+      "delivery_address": {
+        "region": "A",
+        "line": "ул. Тестовая, д. 1"
+      }
+    },
+    "status": 201,
+    "response": {
+      "id": 6,
+      "user_id": 6,
+      "status": "pending",
+      "currency": "RUB",
+      "payment_method": null,
+      "refund_id": null,
+      "created_at": "2026-12-14T15:24:55.559Z",
+      "total_minor": 100000
+    }
+  },
+  {
+    "scenario": "S10",
+    "actor": "c1",
+    "method": "POST",
+    "path": "/orders/6/pay",
+    "body": {
+      "method": "card",
+      "card_token": "test_ok"
+    },
+    "status": 200,
+    "response": {
+      "id": 6,
+      "user_id": 6,
+      "status": "paid",
+      "currency": "RUB",
+      "payment_method": "card",
+      "refund_id": null,
+      "created_at": "2026-12-14T15:24:55.559Z"
+    }
+  },
+  {
+    "scenario": "S10",
+    "actor": "adminA",
+    "method": "POST",
+    "path": "/orders/6/deliver",
+    "status": 200,
+    "response": {
+      "id": 6,
+      "user_id": 6,
+      "status": "delivered",
+      "currency": "RUB",
+      "payment_method": "card",
+      "refund_id": null,
+      "created_at": "2026-12-14T15:24:55.559Z"
+    }
+  },
+  {
+    "scenario": "S10",
+    "actor": "c1",
+    "method": "POST",
+    "path": "/orders/6/cancel",
+    "body": {
+      "reason": "передумал"
+    },
+    "status": 409,
+    "response": {
+      "error": "Доставленный заказ нельзя отменить"
+    }
+  },
+  {
+    "scenario": "S10",
+    "actor": "adminA",
+    "method": "POST",
+    "path": "/orders/6/cancel",
+    "body": {
+      "reason": "передумал"
+    },
+    "status": 409,
+    "response": {
+      "error": "Доставленный заказ нельзя отменить"
+    }
+  },
+  {
+    "scenario": "S10",
+    "actor": "c1",
+    "method": "GET",
+    "path": "/orders",
+    "status": 200,
+    "response": [
+      {
+        "id": 6,
+        "user_id": 6,
+        "status": "delivered",
+        "currency": "RUB",
+        "payment_method": "card",
+        "refund_id": null,
+        "created_at": "2026-12-14T15:24:55.559Z",
+        "total_minor": 100000,
+        "items": [
+          {
+            "order_id": 6,
+            "product_id": 6,
+            "quantity": 1,
+            "price_minor": 100000
+          }
+        ]
+      },
+      {
+        "id": 5,
+        "user_id": 6,
+        "status": "paid",
+        "currency": "RUB",
+        "payment_method": "paypal",
+        "refund_id": null,
+        "created_at": "2026-12-14T15:24:55.537Z",
+        "total_minor": 100000,
+        "items": [
+          {
+            "order_id": 5,
+            "product_id": 6,
+            "quantity": 1,
+            "price_minor": 100000
+          }
+        ]
+      },
+      {
+        "id": 4,
+        "user_id": 6,
+        "status": "cancelled",
+        "currency": "RUB",
+        "payment_method": null,
+        "refund_id": null,
+        "created_at": "2026-12-14T15:24:55.514Z",
+        "total_minor": 25000,
+        "items": [
+          {
+            "order_id": 4,
+            "product_id": 7,
+            "quantity": 1,
+            "price_minor": 25000
+          }
+        ]
+      },
+      {
+        "id": 1,
+        "user_id": 6,
+        "status": "cancelled",
+        "currency": "RUB",
+        "payment_method": "card",
+        "refund_id": "card-1-233c1e1e-cb32-4cc2-853e-c641436a9890",
+        "created_at": "2026-12-14T15:24:55.463Z",
+        "total_minor": 200000,
+        "items": [
+          {
+            "order_id": 1,
+            "product_id": 6,
+            "quantity": 2,
+            "price_minor": 100000
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "scenario": "S11",
+    "actor": "c1",
+    "method": "GET",
+    "path": "/cart",
+    "status": 200,
+    "response": []
+  },
+  {
+    "scenario": "S11",
+    "actor": "anonymous",
+    "method": "GET",
+    "path": "/products",
+    "status": 200,
+    "response": [
+      {
+        "id": 1,
+        "name": "Кружка",
+        "price_minor": 45900,
+        "currency": "RUB",
+        "stock": 20
+      },
+      {
+        "id": 2,
+        "name": "Чайник",
+        "price_minor": 189990,
+        "currency": "RUB",
+        "stock": 5
+      },
+      {
+        "id": 3,
+        "name": "Чай",
+        "price_minor": 34950,
+        "currency": "RUB",
+        "stock": 30
+      },
+      {
+        "id": 4,
+        "name": "Термос",
+        "price_minor": 2499,
+        "currency": "USD",
+        "stock": 10
+      },
+      {
+        "id": 5,
+        "name": "Кофейник",
+        "price_minor": 1890,
+        "currency": "EUR",
+        "stock": 8
+      },
+      {
+        "id": 6,
+        "name": "P1-mxnfbt5a",
+        "price_minor": 100000,
+        "currency": "RUB",
+        "stock": 98
+      },
+      {
+        "id": 7,
+        "name": "P2-mxnfbt5a",
+        "price_minor": 25000,
+        "currency": "RUB",
+        "stock": 100
+      },
+      {
+        "id": 8,
+        "name": "P3-mxnfbt5a",
+        "price_minor": 3000,
+        "currency": "RUB",
+        "stock": 100
+      },
+      {
+        "id": 9,
+        "name": "P4-mxnfbt5a",
+        "price_minor": 300000,
+        "currency": "RUB",
+        "stock": 100
+      },
+      {
+        "id": 10,
+        "name": "U1-mxnfbt5a",
+        "price_minor": 1000,
+        "currency": "USD",
+        "stock": 100
+      }
+    ]
+  },
+  {
+    "scenario": "S11",
+    "actor": "anonymous",
+    "method": "GET",
+    "path": "/products",
+    "status": 200,
+    "response": [
+      {
+        "id": 1,
+        "name": "Кружка",
+        "price_minor": 45900,
+        "currency": "RUB",
+        "stock": 20
+      },
+      {
+        "id": 2,
+        "name": "Чайник",
+        "price_minor": 189990,
+        "currency": "RUB",
+        "stock": 5
+      },
+      {
+        "id": 3,
+        "name": "Чай",
+        "price_minor": 34950,
+        "currency": "RUB",
+        "stock": 30
+      },
+      {
+        "id": 4,
+        "name": "Термос",
+        "price_minor": 2499,
+        "currency": "USD",
+        "stock": 10
+      },
+      {
+        "id": 5,
+        "name": "Кофейник",
+        "price_minor": 1890,
+        "currency": "EUR",
+        "stock": 8
+      },
+      {
+        "id": 6,
+        "name": "P1-mxnfbt5a",
+        "price_minor": 100000,
+        "currency": "RUB",
+        "stock": 98
+      },
+      {
+        "id": 7,
+        "name": "P2-mxnfbt5a",
+        "price_minor": 25000,
+        "currency": "RUB",
+        "stock": 100
+      },
+      {
+        "id": 8,
+        "name": "P3-mxnfbt5a",
+        "price_minor": 3000,
+        "currency": "RUB",
+        "stock": 100
+      },
+      {
+        "id": 9,
+        "name": "P4-mxnfbt5a",
+        "price_minor": 300000,
+        "currency": "RUB",
+        "stock": 100
+      },
+      {
+        "id": 10,
+        "name": "U1-mxnfbt5a",
+        "price_minor": 1000,
+        "currency": "USD",
+        "stock": 100
+      }
+    ]
+  },
+  {
+    "scenario": "S11",
+    "actor": "c1",
+    "method": "PUT",
+    "path": "/cart/6",
+    "body": {
+      "quantity": 1
+    },
+    "status": 204,
+    "response": ""
+  },
+  {
+    "scenario": "S11",
+    "actor": "c1",
+    "method": "PUT",
+    "path": "/cart/10",
+    "body": {
+      "quantity": 1
+    },
+    "status": 204,
+    "response": ""
+  },
+  {
+    "scenario": "S11",
+    "actor": "c1",
+    "method": "POST",
+    "path": "/orders",
+    "body": {
+      "delivery_address": {
+        "region": "A",
+        "line": "ул. Тестовая, д. 1"
+      }
+    },
+    "status": 409,
+    "response": {
+      "error": "В одном заказе нельзя смешивать товары в разных валютах"
+    }
+  },
+  {
+    "scenario": "S11",
+    "actor": "anonymous",
+    "method": "GET",
+    "path": "/products",
+    "status": 200,
+    "response": [
+      {
+        "id": 1,
+        "name": "Кружка",
+        "price_minor": 45900,
+        "currency": "RUB",
+        "stock": 20
+      },
+      {
+        "id": 2,
+        "name": "Чайник",
+        "price_minor": 189990,
+        "currency": "RUB",
+        "stock": 5
+      },
+      {
+        "id": 3,
+        "name": "Чай",
+        "price_minor": 34950,
+        "currency": "RUB",
+        "stock": 30
+      },
+      {
+        "id": 4,
+        "name": "Термос",
+        "price_minor": 2499,
+        "currency": "USD",
+        "stock": 10
+      },
+      {
+        "id": 5,
+        "name": "Кофейник",
+        "price_minor": 1890,
+        "currency": "EUR",
+        "stock": 8
+      },
+      {
+        "id": 6,
+        "name": "P1-mxnfbt5a",
+        "price_minor": 100000,
+        "currency": "RUB",
+        "stock": 98
+      },
+      {
+        "id": 7,
+        "name": "P2-mxnfbt5a",
+        "price_minor": 25000,
+        "currency": "RUB",
+        "stock": 100
+      },
+      {
+        "id": 8,
+        "name": "P3-mxnfbt5a",
+        "price_minor": 3000,
+        "currency": "RUB",
+        "stock": 100
+      },
+      {
+        "id": 9,
+        "name": "P4-mxnfbt5a",
+        "price_minor": 300000,
+        "currency": "RUB",
+        "stock": 100
+      },
+      {
+        "id": 10,
+        "name": "U1-mxnfbt5a",
+        "price_minor": 1000,
+        "currency": "USD",
+        "stock": 100
+      }
+    ]
+  },
+  {
+    "scenario": "S11",
+    "actor": "anonymous",
+    "method": "GET",
+    "path": "/products",
+    "status": 200,
+    "response": [
+      {
+        "id": 1,
+        "name": "Кружка",
+        "price_minor": 45900,
+        "currency": "RUB",
+        "stock": 20
+      },
+      {
+        "id": 2,
+        "name": "Чайник",
+        "price_minor": 189990,
+        "currency": "RUB",
+        "stock": 5
+      },
+      {
+        "id": 3,
+        "name": "Чай",
+        "price_minor": 34950,
+        "currency": "RUB",
+        "stock": 30
+      },
+      {
+        "id": 4,
+        "name": "Термос",
+        "price_minor": 2499,
+        "currency": "USD",
+        "stock": 10
+      },
+      {
+        "id": 5,
+        "name": "Кофейник",
+        "price_minor": 1890,
+        "currency": "EUR",
+        "stock": 8
+      },
+      {
+        "id": 6,
+        "name": "P1-mxnfbt5a",
+        "price_minor": 100000,
+        "currency": "RUB",
+        "stock": 98
+      },
+      {
+        "id": 7,
+        "name": "P2-mxnfbt5a",
+        "price_minor": 25000,
+        "currency": "RUB",
+        "stock": 100
+      },
+      {
+        "id": 8,
+        "name": "P3-mxnfbt5a",
+        "price_minor": 3000,
+        "currency": "RUB",
+        "stock": 100
+      },
+      {
+        "id": 9,
+        "name": "P4-mxnfbt5a",
+        "price_minor": 300000,
+        "currency": "RUB",
+        "stock": 100
+      },
+      {
+        "id": 10,
+        "name": "U1-mxnfbt5a",
+        "price_minor": 1000,
+        "currency": "USD",
+        "stock": 100
+      }
+    ]
+  },
+  {
+    "scenario": "S11",
+    "actor": "c1",
+    "method": "GET",
+    "path": "/cart",
+    "status": 200,
+    "response": [
+      {
+        "id": 6,
+        "name": "P1-mxnfbt5a",
+        "price_minor": 100000,
+        "currency": "RUB",
+        "stock": 98,
+        "quantity": 1
+      },
+      {
+        "id": 10,
+        "name": "U1-mxnfbt5a",
+        "price_minor": 1000,
+        "currency": "USD",
+        "stock": 100,
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "scenario": "S11",
+    "actor": "c1",
+    "method": "PUT",
+    "path": "/cart/6",
+    "body": {
+      "quantity": 0
+    },
+    "status": 204,
+    "response": ""
+  },
+  {
+    "scenario": "S11",
+    "actor": "c1",
+    "method": "PUT",
+    "path": "/cart/10",
+    "body": {
+      "quantity": 0
+    },
+    "status": 204,
+    "response": ""
+  },
+  {
+    "scenario": "S12",
+    "actor": "c1",
+    "method": "GET",
+    "path": "/cart",
+    "status": 200,
+    "response": []
+  },
+  {
+    "scenario": "S12",
+    "actor": "c1",
+    "method": "PUT",
+    "path": "/cart/10",
+    "body": {
+      "quantity": 1
+    },
+    "status": 204,
+    "response": ""
+  },
+  {
+    "scenario": "S12",
+    "actor": "c1",
+    "method": "POST",
+    "path": "/orders",
+    "body": {
+      "delivery_address": {
+        "region": "A",
+        "line": "ул. Тестовая, д. 1"
+      }
+    },
+    "status": 201,
+    "response": {
+      "id": 7,
+      "user_id": 6,
+      "status": "pending",
+      "currency": "USD",
+      "payment_method": null,
+      "refund_id": null,
+      "created_at": "2026-12-14T15:24:55.599Z",
+      "total_minor": 1000
+    }
+  },
+  {
+    "scenario": "S12",
+    "actor": "c1",
+    "method": "POST",
+    "path": "/orders/7/pay",
+    "body": {
+      "method": "card",
+      "card_token": "test_ok"
+    },
+    "status": 200,
+    "response": {
+      "id": 7,
+      "user_id": 6,
+      "status": "paid",
+      "currency": "USD",
+      "payment_method": "card",
+      "refund_id": null,
+      "created_at": "2026-12-14T15:24:55.599Z"
+    }
+  },
+  {
+    "scenario": "S12",
+    "actor": "c1",
+    "method": "GET",
+    "path": "/orders",
+    "status": 200,
+    "response": [
+      {
+        "id": 7,
+        "user_id": 6,
+        "status": "paid",
+        "currency": "USD",
+        "payment_method": "card",
+        "refund_id": null,
+        "created_at": "2026-12-14T15:24:55.599Z",
+        "total_minor": 1000,
+        "items": [
+          {
+            "order_id": 7,
+            "product_id": 10,
+            "quantity": 1,
+            "price_minor": 1000
+          }
+        ]
+      },
+      {
+        "id": 6,
+        "user_id": 6,
+        "status": "delivered",
+        "currency": "RUB",
+        "payment_method": "card",
+        "refund_id": null,
+        "created_at": "2026-12-14T15:24:55.559Z",
+        "total_minor": 100000,
+        "items": [
+          {
+            "order_id": 6,
+            "product_id": 6,
+            "quantity": 1,
+            "price_minor": 100000
+          }
+        ]
+      },
+      {
+        "id": 5,
+        "user_id": 6,
+        "status": "paid",
+        "currency": "RUB",
+        "payment_method": "paypal",
+        "refund_id": null,
+        "created_at": "2026-12-14T15:24:55.537Z",
+        "total_minor": 100000,
+        "items": [
+          {
+            "order_id": 5,
+            "product_id": 6,
+            "quantity": 1,
+            "price_minor": 100000
+          }
+        ]
+      },
+      {
+        "id": 4,
+        "user_id": 6,
+        "status": "cancelled",
+        "currency": "RUB",
+        "payment_method": null,
+        "refund_id": null,
+        "created_at": "2026-12-14T15:24:55.514Z",
+        "total_minor": 25000,
+        "items": [
+          {
+            "order_id": 4,
+            "product_id": 7,
+            "quantity": 1,
+            "price_minor": 25000
+          }
+        ]
+      },
+      {
+        "id": 1,
+        "user_id": 6,
+        "status": "cancelled",
+        "currency": "RUB",
+        "payment_method": "card",
+        "refund_id": "card-1-233c1e1e-cb32-4cc2-853e-c641436a9890",
+        "created_at": "2026-12-14T15:24:55.463Z",
+        "total_minor": 200000,
+        "items": [
+          {
+            "order_id": 1,
+            "product_id": 6,
+            "quantity": 2,
+            "price_minor": 100000
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "scenario": "S12",
+    "actor": "supportA",
+    "method": "GET",
+    "path": "/payments",
+    "status": 200,
+    "response": [
+      {
+        "order_id": 7,
+        "payment_method": "card",
+        "currency": "USD",
+        "refund_id": null,
+        "status": "paid",
+        "total_minor": 1000
+      },
+      {
+        "order_id": 6,
+        "payment_method": "card",
+        "currency": "RUB",
+        "refund_id": null,
+        "status": "paid",
+        "total_minor": 100000
+      },
+      {
+        "order_id": 5,
+        "payment_method": "paypal",
+        "currency": "RUB",
+        "refund_id": null,
+        "status": "paid",
+        "total_minor": 100000
+      },
+      {
+        "order_id": 1,
+        "payment_method": "card",
+        "currency": "RUB",
+        "refund_id": "card-1-233c1e1e-cb32-4cc2-853e-c641436a9890",
+        "status": "refunded",
+        "total_minor": 200000
+      }
+    ]
+  },
+  {
+    "scenario": "S13",
+    "actor": "c1",
+    "method": "GET",
+    "path": "/cart",
+    "status": 200,
+    "response": []
+  },
+  {
+    "scenario": "S13",
+    "actor": "c1",
+    "method": "PUT",
+    "path": "/cart/6",
+    "body": {
+      "quantity": 1
+    },
+    "status": 204,
+    "response": ""
+  },
+  {
+    "scenario": "S13",
+    "actor": "c1",
+    "method": "POST",
+    "path": "/orders",
+    "body": {
+      "delivery_address": {
+        "region": "A",
+        "line": "ул. Тестовая, д. 1"
+      }
+    },
+    "status": 201,
+    "response": {
+      "id": 8,
+      "user_id": 6,
+      "status": "pending",
+      "currency": "RUB",
+      "payment_method": null,
+      "refund_id": null,
+      "created_at": "2026-12-14T15:24:55.613Z",
+      "total_minor": 100000
+    }
+  },
+  {
+    "scenario": "S13",
+    "actor": "c1",
+    "method": "POST",
+    "path": "/orders/8/pay",
+    "body": {
+      "method": "card",
+      "card_token": "test_ok"
+    },
+    "status": 200,
+    "response": {
+      "id": 8,
+      "user_id": 6,
+      "status": "paid",
+      "currency": "RUB",
+      "payment_method": "card",
+      "refund_id": null,
+      "created_at": "2026-12-14T15:24:55.613Z"
+    }
+  },
+  {
+    "scenario": "S13",
+    "actor": "managerA",
+    "method": "GET",
+    "path": "/orders",
+    "status": 200,
+    "response": [
+      {
+        "id": 8,
+        "user_id": 6,
+        "status": "paid",
+        "currency": "RUB",
+        "payment_method": "card",
+        "refund_id": null,
+        "created_at": "2026-12-14T15:24:55.613Z",
+        "total_minor": 100000,
+        "items": [
+          {
+            "order_id": 8,
+            "product_id": 6,
+            "quantity": 1,
+            "price_minor": 100000
+          }
+        ]
+      },
+      {
+        "id": 7,
+        "user_id": 6,
+        "status": "paid",
+        "currency": "USD",
+        "payment_method": "card",
+        "refund_id": null,
+        "created_at": "2026-12-14T15:24:55.599Z",
+        "total_minor": 1000,
+        "items": [
+          {
+            "order_id": 7,
+            "product_id": 10,
+            "quantity": 1,
+            "price_minor": 1000
+          }
+        ]
+      },
+      {
+        "id": 6,
+        "user_id": 6,
+        "status": "delivered",
+        "currency": "RUB",
+        "payment_method": "card",
+        "refund_id": null,
+        "created_at": "2026-12-14T15:24:55.559Z",
+        "total_minor": 100000,
+        "items": [
+          {
+            "order_id": 6,
+            "product_id": 6,
+            "quantity": 1,
+            "price_minor": 100000
+          }
+        ]
+      },
+      {
+        "id": 5,
+        "user_id": 6,
+        "status": "paid",
+        "currency": "RUB",
+        "payment_method": "paypal",
+        "refund_id": null,
+        "created_at": "2026-12-14T15:24:55.537Z",
+        "total_minor": 100000,
+        "items": [
+          {
+            "order_id": 5,
+            "product_id": 6,
+            "quantity": 1,
+            "price_minor": 100000
+          }
+        ]
+      },
+      {
+        "id": 4,
+        "user_id": 6,
+        "status": "cancelled",
+        "currency": "RUB",
+        "payment_method": null,
+        "refund_id": null,
+        "created_at": "2026-12-14T15:24:55.514Z",
+        "total_minor": 25000,
+        "items": [
+          {
+            "order_id": 4,
+            "product_id": 7,
+            "quantity": 1,
+            "price_minor": 25000
+          }
+        ]
+      },
+      {
+        "id": 2,
+        "user_id": 7,
+        "status": "cancelled",
+        "currency": "RUB",
+        "payment_method": null,
+        "refund_id": null,
+        "created_at": "2026-12-14T15:24:55.484Z",
+        "total_minor": 180000,
+        "items": [
+          {
+            "order_id": 2,
+            "product_id": 8,
+            "quantity": 60,
+            "price_minor": 3000
+          }
+        ]
+      },
+      {
+        "id": 1,
+        "user_id": 6,
+        "status": "cancelled",
+        "currency": "RUB",
+        "payment_method": "card",
+        "refund_id": "card-1-233c1e1e-cb32-4cc2-853e-c641436a9890",
+        "created_at": "2026-12-14T15:24:55.463Z",
+        "total_minor": 200000,
+        "items": [
+          {
+            "order_id": 1,
+            "product_id": 6,
+            "quantity": 2,
+            "price_minor": 100000
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "scenario": "S13",
+    "actor": "supportA",
+    "method": "GET",
+    "path": "/payments",
+    "status": 200,
+    "response": [
+      {
+        "order_id": 8,
+        "payment_method": "card",
+        "currency": "RUB",
+        "refund_id": null,
+        "status": "paid",
+        "total_minor": 100000
+      },
+      {
+        "order_id": 7,
+        "payment_method": "card",
+        "currency": "USD",
+        "refund_id": null,
+        "status": "paid",
+        "total_minor": 1000
+      },
+      {
+        "order_id": 6,
+        "payment_method": "card",
+        "currency": "RUB",
+        "refund_id": null,
+        "status": "paid",
+        "total_minor": 100000
+      },
+      {
+        "order_id": 5,
+        "payment_method": "paypal",
+        "currency": "RUB",
+        "refund_id": null,
+        "status": "paid",
+        "total_minor": 100000
+      },
+      {
+        "order_id": 1,
+        "payment_method": "card",
+        "currency": "RUB",
+        "refund_id": "card-1-233c1e1e-cb32-4cc2-853e-c641436a9890",
+        "status": "refunded",
+        "total_minor": 200000
+      }
+    ]
+  },
+  {
+    "scenario": "S14",
+    "actor": "supportA",
+    "method": "GET",
+    "path": "/cart",
+    "status": 200,
+    "response": []
+  },
+  {
+    "scenario": "S14",
+    "actor": "supportA",
+    "method": "PUT",
+    "path": "/cart/6",
+    "body": {
+      "quantity": 1
+    },
+    "status": 204,
+    "response": ""
+  },
+  {
+    "scenario": "S14",
+    "actor": "supportA",
+    "method": "POST",
+    "path": "/orders",
+    "body": {
+      "delivery_address": {
+        "region": "A",
+        "line": "ул. Тестовая, д. 1"
+      }
+    },
+    "status": 201,
+    "response": {
+      "id": 9,
+      "user_id": 4,
+      "status": "pending",
+      "currency": "RUB",
+      "payment_method": null,
+      "refund_id": null,
+      "created_at": "2026-12-14T15:24:55.626Z",
+      "total_minor": 100000
+    }
+  },
+  {
+    "scenario": "S14",
+    "actor": "supportA",
+    "method": "POST",
+    "path": "/orders/9/pay",
+    "body": {
+      "method": "card",
+      "card_token": "test_ok"
+    },
+    "status": 200,
+    "response": {
+      "id": 9,
+      "user_id": 4,
+      "status": "paid",
+      "currency": "RUB",
+      "payment_method": "card",
+      "refund_id": null,
+      "created_at": "2026-12-14T15:24:55.626Z"
+    }
+  },
+  {
+    "scenario": "S14",
+    "actor": "supportA",
+    "method": "POST",
+    "path": "/orders/9/cancel",
+    "body": {
+      "reason": "передумал"
+    },
+    "status": 403,
+    "response": {
+      "error": "Поддержка не может оформлять возвраты"
+    }
+  },
+  {
+    "scenario": "S14",
+    "actor": "supportA",
+    "method": "POST",
+    "path": "/orders/8/cancel",
+    "body": {
+      "reason": "передумал"
+    },
+    "status": 404,
+    "response": {
+      "error": "Заказ не найден"
+    }
+  },
+  {
+    "scenario": "S14",
+    "actor": "c1",
+    "method": "GET",
+    "path": "/orders",
+    "status": 200,
+    "response": [
+      {
+        "id": 8,
+        "user_id": 6,
+        "status": "paid",
+        "currency": "RUB",
+        "payment_method": "card",
+        "refund_id": null,
+        "created_at": "2026-12-14T15:24:55.613Z",
+        "total_minor": 100000,
+        "items": [
+          {
+            "order_id": 8,
+            "product_id": 6,
+            "quantity": 1,
+            "price_minor": 100000
+          }
+        ]
+      },
+      {
+        "id": 7,
+        "user_id": 6,
+        "status": "paid",
+        "currency": "USD",
+        "payment_method": "card",
+        "refund_id": null,
+        "created_at": "2026-12-14T15:24:55.599Z",
+        "total_minor": 1000,
+        "items": [
+          {
+            "order_id": 7,
+            "product_id": 10,
+            "quantity": 1,
+            "price_minor": 1000
+          }
+        ]
+      },
+      {
+        "id": 6,
+        "user_id": 6,
+        "status": "delivered",
+        "currency": "RUB",
+        "payment_method": "card",
+        "refund_id": null,
+        "created_at": "2026-12-14T15:24:55.559Z",
+        "total_minor": 100000,
+        "items": [
+          {
+            "order_id": 6,
+            "product_id": 6,
+            "quantity": 1,
+            "price_minor": 100000
+          }
+        ]
+      },
+      {
+        "id": 5,
+        "user_id": 6,
+        "status": "paid",
+        "currency": "RUB",
+        "payment_method": "paypal",
+        "refund_id": null,
+        "created_at": "2026-12-14T15:24:55.537Z",
+        "total_minor": 100000,
+        "items": [
+          {
+            "order_id": 5,
+            "product_id": 6,
+            "quantity": 1,
+            "price_minor": 100000
+          }
+        ]
+      },
+      {
+        "id": 4,
+        "user_id": 6,
+        "status": "cancelled",
+        "currency": "RUB",
+        "payment_method": null,
+        "refund_id": null,
+        "created_at": "2026-12-14T15:24:55.514Z",
+        "total_minor": 25000,
+        "items": [
+          {
+            "order_id": 4,
+            "product_id": 7,
+            "quantity": 1,
+            "price_minor": 25000
+          }
+        ]
+      },
+      {
+        "id": 1,
+        "user_id": 6,
+        "status": "cancelled",
+        "currency": "RUB",
+        "payment_method": "card",
+        "refund_id": "card-1-233c1e1e-cb32-4cc2-853e-c641436a9890",
+        "created_at": "2026-12-14T15:24:55.463Z",
+        "total_minor": 200000,
+        "items": [
+          {
+            "order_id": 1,
+            "product_id": 6,
+            "quantity": 2,
+            "price_minor": 100000
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "scenario": "S14",
+    "actor": "supportA",
+    "method": "GET",
+    "path": "/orders",
+    "status": 200,
+    "response": [
+      {
+        "id": 9,
+        "user_id": 4,
+        "status": "paid",
+        "currency": "RUB",
+        "payment_method": "card",
+        "refund_id": null,
+        "created_at": "2026-12-14T15:24:55.626Z",
+        "total_minor": 100000,
+        "items": [
+          {
+            "order_id": 9,
+            "product_id": 6,
+            "quantity": 1,
+            "price_minor": 100000
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "scenario": "S14",
+    "actor": "supportA",
+    "method": "GET",
+    "path": "/payments",
+    "status": 200,
+    "response": [
+      {
+        "order_id": 9,
+        "payment_method": "card",
+        "currency": "RUB",
+        "refund_id": null,
+        "status": "paid",
+        "total_minor": 100000
+      },
+      {
+        "order_id": 8,
+        "payment_method": "card",
+        "currency": "RUB",
+        "refund_id": null,
+        "status": "paid",
+        "total_minor": 100000
+      },
+      {
+        "order_id": 7,
+        "payment_method": "card",
+        "currency": "USD",
+        "refund_id": null,
+        "status": "paid",
+        "total_minor": 1000
+      },
+      {
+        "order_id": 6,
+        "payment_method": "card",
+        "currency": "RUB",
+        "refund_id": null,
+        "status": "paid",
+        "total_minor": 100000
+      },
+      {
+        "order_id": 5,
+        "payment_method": "paypal",
+        "currency": "RUB",
+        "refund_id": null,
+        "status": "paid",
+        "total_minor": 100000
+      },
+      {
+        "order_id": 1,
+        "payment_method": "card",
+        "currency": "RUB",
+        "refund_id": "card-1-233c1e1e-cb32-4cc2-853e-c641436a9890",
+        "status": "refunded",
+        "total_minor": 200000
+      }
+    ]
+  }
+]

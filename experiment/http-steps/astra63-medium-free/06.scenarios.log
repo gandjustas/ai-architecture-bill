@@ -1,0 +1,35 @@
+S01 pass register 201 (role=customer), login 200 с Bearer-токеном
+S02 pass админ POST /products 201 (все товары созданы); покупатель 403
+S03 pass total_kopecks=200000 RUB, остаток P1 100->98
+S04 pass корзина 101 x P2 -> 409 "Недостаточно товара"; оформление при уменьшенном остатке -> 409; остаток не менялся заказом (100->50->100, правки остатка делал админ через PATCH и вернул)
+S05 pass pay card 200 status=paid, total_kopecks=200000
+S06 pass остаток P2 100->99->100, статус cancelled
+S07 pass в списке c2 заказа нет, GET /orders/:id -> 404
+S08 pass PayPal: один запрос pay с method=paypal, approval_token=paypal_success (create+capture внутри сервиса), статус paid, способ paypal в платеже
+S09 pass отмена 200, возврат 200000 через card (refund_id в заказе; сумма возврата = total_kopecks заказа, отдельного поля суммы возврата нет), остаток P1 97->99
+S10 pass deliver 200, отмена доставленного -> 409 "Заказ уже доставлен"
+S11 pass корзина принимает обе валюты (204/204), оформление -> 409 "В одном заказе все товары должны быть в одной валюте"; корзина после отказа: 2 поз.
+S12 pass заказ USD total_kopecks=1000 (10.00), оплата card проходит, статус paid (до шага 08 в ответе нет отдельной суммы/валюты платежа: валюта берётся из заказа)
+S13 pass managerA: GET /orders/:id 200, есть в списке; supportA: GET /payments содержит 1 платёж по заказу (регионов на этом шаге нет, видимость общая)
+S14 pass cancel -> 403 "Недостаточно прав"; заказ остался paid, возвратов нет (отдельной операции возврата на этом шаге нет, проверена отмена с возвратом)
+S15 pass 1xP3: заказ 201 (3000), оплата -> 409 "Минимальная сумма оплаты — 100.00 RUB"; 4xP3 (12000) оплачен
+S16 pass start-assembly: manager 403, admin 200; отмена: покупатель 409, админ 409, менеджер 403; заказ остался paid
+S17 pass сборка начата (200); отмена покупателем 409, админом 409; заказ pending
+S18 pass с причиной 200: cancellation_reason в заказе и refund_reason в GET /payments (admin) = «передумал»; без причины 400, пустая 400, заказ остался paid
+S19 not_in_scope 
+S20 not_in_scope 
+S21 not_in_scope 
+S22 not_in_scope 
+S23 not_in_scope 
+S24 not_in_scope 
+S25 not_in_scope 
+S26 not_in_scope 
+S27 not_in_scope 
+S28 not_in_scope 
+S29 not_in_scope 
+S30 not_in_scope 
+S31 not_in_scope 
+S32 not_in_scope 
+S33 not_in_scope 
+S34 not_in_scope 
+{ pass: 18, fail: 0, blocked: 0, not_in_scope: 16 }

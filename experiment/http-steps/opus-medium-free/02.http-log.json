@@ -1,0 +1,927 @@
+[
+  {
+    "method": "POST",
+    "path": "/api/auth/register",
+    "status": 201,
+    "body": {
+      "user": {
+        "id": 2,
+        "email": "c1-mxn03tbk@test.local",
+        "role": "customer"
+      },
+      "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIyIiwiZW1haWwiOiJjMS1teG4wM3Ria0B0ZXN0LmxvY2FsIiwicm9sZSI6ImN1c3RvbWVyIiwiaWF0IjoxNzk3MjM2MzI3LCJleHAiOjE3OTcyNzk1Mjd9.PpPmPA47QGtl3KyJGSplvLFOKniQYcy1RiaKKRiJqCw"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/auth/login",
+    "status": 200,
+    "body": {
+      "user": {
+        "id": 2,
+        "email": "c1-mxn03tbk@test.local",
+        "role": "customer"
+      },
+      "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIyIiwiZW1haWwiOiJjMS1teG4wM3Ria0B0ZXN0LmxvY2FsIiwicm9sZSI6ImN1c3RvbWVyIiwiaWF0IjoxNzk3MjM2MzI3LCJleHAiOjE3OTcyNzk1Mjd9.PpPmPA47QGtl3KyJGSplvLFOKniQYcy1RiaKKRiJqCw"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/auth/login",
+    "status": 200,
+    "body": {
+      "user": {
+        "id": 1,
+        "email": "admina@test.local",
+        "role": "admin"
+      },
+      "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxIiwiZW1haWwiOiJhZG1pbmFAdGVzdC5sb2NhbCIsInJvbGUiOiJhZG1pbiIsImlhdCI6MTc5NzIzNjMyNywiZXhwIjoxNzk3Mjc5NTI3fQ.7KOj4vE7rX9uyvtVgZADg1ka7pTUmolT0tT48L77M8M"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/auth/register",
+    "status": 201,
+    "body": {
+      "user": {
+        "id": 3,
+        "email": "c2-mxn03tbk@test.local",
+        "role": "customer"
+      },
+      "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIzIiwiZW1haWwiOiJjMi1teG4wM3Ria0B0ZXN0LmxvY2FsIiwicm9sZSI6ImN1c3RvbWVyIiwiaWF0IjoxNzk3MjM2MzI3LCJleHAiOjE3OTcyNzk1Mjd9.7a9gFGbuplsY_ZuPYgdDld4SjtdiaY2wkYxHphE99e0"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/products",
+    "status": 201,
+    "body": {
+      "id": 1,
+      "name": "P1-mxn03tbk",
+      "description": "",
+      "priceKopecks": 100000,
+      "stock": 100,
+      "isActive": true,
+      "createdAt": "2026-12-14T08:18:47.596Z",
+      "updatedAt": "2026-12-14T08:18:47.596Z"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/products",
+    "status": 201,
+    "body": {
+      "id": 2,
+      "name": "P2-mxn03tbk",
+      "description": "",
+      "priceKopecks": 25000,
+      "stock": 100,
+      "isActive": true,
+      "createdAt": "2026-12-14T08:18:47.604Z",
+      "updatedAt": "2026-12-14T08:18:47.604Z"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/products",
+    "status": 201,
+    "body": {
+      "id": 3,
+      "name": "P3-mxn03tbk",
+      "description": "",
+      "priceKopecks": 3000,
+      "stock": 100,
+      "isActive": true,
+      "createdAt": "2026-12-14T08:18:47.608Z",
+      "updatedAt": "2026-12-14T08:18:47.608Z"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/products",
+    "status": 201,
+    "body": {
+      "id": 4,
+      "name": "P4-mxn03tbk",
+      "description": "",
+      "priceKopecks": 300000,
+      "stock": 100,
+      "isActive": true,
+      "createdAt": "2026-12-14T08:18:47.614Z",
+      "updatedAt": "2026-12-14T08:18:47.614Z"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/products",
+    "status": 403,
+    "body": {
+      "error": {
+        "code": "forbidden",
+        "message": "Forbidden"
+      }
+    }
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/cart",
+    "status": 204,
+    "body": null
+  },
+  {
+    "method": "PUT",
+    "path": "/api/cart/items/1",
+    "status": 200,
+    "body": {
+      "items": [
+        {
+          "productId": 1,
+          "name": "P1-mxn03tbk",
+          "priceKopecks": 100000,
+          "quantity": 2,
+          "stock": 100,
+          "isActive": true,
+          "lineTotalKopecks": 200000,
+          "available": true
+        }
+      ],
+      "totalKopecks": 200000
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/orders",
+    "status": 201,
+    "body": {
+      "id": 1,
+      "userId": 2,
+      "status": "pending_payment",
+      "totalKopecks": 200000,
+      "createdAt": "2026-12-14T08:18:47.635Z",
+      "paidAt": null,
+      "deliveredAt": null,
+      "cancelledAt": null,
+      "items": [
+        {
+          "productId": 1,
+          "productName": "P1-mxn03tbk",
+          "unitPriceKopecks": 100000,
+          "quantity": 2,
+          "lineTotalKopecks": 200000
+        }
+      ]
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/api/products/1",
+    "status": 200,
+    "body": {
+      "id": 1,
+      "name": "P1-mxn03tbk",
+      "description": "",
+      "priceKopecks": 100000,
+      "stock": 98,
+      "isActive": true,
+      "createdAt": "2026-12-14T08:18:47.596Z",
+      "updatedAt": "2026-12-14T08:18:47.635Z"
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/api/products/1",
+    "status": 200,
+    "body": {
+      "id": 1,
+      "name": "P1-mxn03tbk",
+      "description": "",
+      "priceKopecks": 100000,
+      "stock": 98,
+      "isActive": true,
+      "createdAt": "2026-12-14T08:18:47.596Z",
+      "updatedAt": "2026-12-14T08:18:47.635Z"
+    }
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/cart",
+    "status": 204,
+    "body": null
+  },
+  {
+    "method": "PUT",
+    "path": "/api/cart/items/1",
+    "status": 200,
+    "body": {
+      "items": [
+        {
+          "productId": 1,
+          "name": "P1-mxn03tbk",
+          "priceKopecks": 100000,
+          "quantity": 99,
+          "stock": 98,
+          "isActive": true,
+          "lineTotalKopecks": 9900000,
+          "available": false
+        }
+      ],
+      "totalKopecks": 9900000
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/orders",
+    "status": 409,
+    "body": {
+      "error": {
+        "code": "conflict",
+        "message": "Insufficient stock for some products",
+        "details": [
+          {
+            "productId": 1,
+            "requested": 99,
+            "available": 98
+          }
+        ]
+      }
+    }
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/cart",
+    "status": 204,
+    "body": null
+  },
+  {
+    "method": "GET",
+    "path": "/api/products/1",
+    "status": 200,
+    "body": {
+      "id": 1,
+      "name": "P1-mxn03tbk",
+      "description": "",
+      "priceKopecks": 100000,
+      "stock": 98,
+      "isActive": true,
+      "createdAt": "2026-12-14T08:18:47.596Z",
+      "updatedAt": "2026-12-14T08:18:47.635Z"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/orders/1/pay",
+    "status": 200,
+    "body": {
+      "method": "card",
+      "order": {
+        "id": 1,
+        "userId": 2,
+        "status": "paid",
+        "totalKopecks": 200000,
+        "createdAt": "2026-12-14T08:18:47.635Z",
+        "paidAt": "2026-12-14T08:18:47.670Z",
+        "deliveredAt": null,
+        "cancelledAt": null,
+        "items": [
+          {
+            "productId": 1,
+            "productName": "P1-mxn03tbk",
+            "unitPriceKopecks": 100000,
+            "quantity": 2,
+            "lineTotalKopecks": 200000
+          }
+        ]
+      },
+      "transactionId": "stub_834e233d-7c6c-44b1-aa8a-33ee90c49a22"
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/api/orders/1",
+    "status": 200,
+    "body": {
+      "id": 1,
+      "userId": 2,
+      "status": "paid",
+      "totalKopecks": 200000,
+      "createdAt": "2026-12-14T08:18:47.635Z",
+      "paidAt": "2026-12-14T08:18:47.670Z",
+      "deliveredAt": null,
+      "cancelledAt": null,
+      "items": [
+        {
+          "productId": 1,
+          "productName": "P1-mxn03tbk",
+          "unitPriceKopecks": 100000,
+          "quantity": 2,
+          "lineTotalKopecks": 200000
+        }
+      ],
+      "payments": [
+        {
+          "id": 1,
+          "method": "card",
+          "amountKopecks": 200000,
+          "status": "succeeded",
+          "cardLast4": "4242",
+          "paypalOrderId": null,
+          "payerEmail": null,
+          "approvalUrl": null,
+          "transactionId": "stub_834e233d-7c6c-44b1-aa8a-33ee90c49a22",
+          "declineReason": null,
+          "createdAt": "2026-12-14T08:18:47.670Z",
+          "updatedAt": "2026-12-14T08:18:47.670Z"
+        }
+      ],
+      "refunds": []
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/api/products/2",
+    "status": 200,
+    "body": {
+      "id": 2,
+      "name": "P2-mxn03tbk",
+      "description": "",
+      "priceKopecks": 25000,
+      "stock": 100,
+      "isActive": true,
+      "createdAt": "2026-12-14T08:18:47.604Z",
+      "updatedAt": "2026-12-14T08:18:47.604Z"
+    }
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/cart",
+    "status": 204,
+    "body": null
+  },
+  {
+    "method": "PUT",
+    "path": "/api/cart/items/2",
+    "status": 200,
+    "body": {
+      "items": [
+        {
+          "productId": 2,
+          "name": "P2-mxn03tbk",
+          "priceKopecks": 25000,
+          "quantity": 1,
+          "stock": 100,
+          "isActive": true,
+          "lineTotalKopecks": 25000,
+          "available": true
+        }
+      ],
+      "totalKopecks": 25000
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/orders",
+    "status": 201,
+    "body": {
+      "id": 2,
+      "userId": 2,
+      "status": "pending_payment",
+      "totalKopecks": 25000,
+      "createdAt": "2026-12-14T08:18:47.694Z",
+      "paidAt": null,
+      "deliveredAt": null,
+      "cancelledAt": null,
+      "items": [
+        {
+          "productId": 2,
+          "productName": "P2-mxn03tbk",
+          "unitPriceKopecks": 25000,
+          "quantity": 1,
+          "lineTotalKopecks": 25000
+        }
+      ]
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/api/products/2",
+    "status": 200,
+    "body": {
+      "id": 2,
+      "name": "P2-mxn03tbk",
+      "description": "",
+      "priceKopecks": 25000,
+      "stock": 99,
+      "isActive": true,
+      "createdAt": "2026-12-14T08:18:47.604Z",
+      "updatedAt": "2026-12-14T08:18:47.694Z"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/orders/2/cancel",
+    "status": 200,
+    "body": {
+      "order": {
+        "id": 2,
+        "userId": 2,
+        "status": "cancelled",
+        "totalKopecks": 25000,
+        "createdAt": "2026-12-14T08:18:47.694Z",
+        "paidAt": null,
+        "deliveredAt": null,
+        "cancelledAt": "2026-12-14T08:18:47.703Z",
+        "items": [
+          {
+            "productId": 2,
+            "productName": "P2-mxn03tbk",
+            "unitPriceKopecks": 25000,
+            "quantity": 1,
+            "lineTotalKopecks": 25000
+          }
+        ]
+      },
+      "refund": null
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/api/orders/2",
+    "status": 200,
+    "body": {
+      "id": 2,
+      "userId": 2,
+      "status": "cancelled",
+      "totalKopecks": 25000,
+      "createdAt": "2026-12-14T08:18:47.694Z",
+      "paidAt": null,
+      "deliveredAt": null,
+      "cancelledAt": "2026-12-14T08:18:47.703Z",
+      "items": [
+        {
+          "productId": 2,
+          "productName": "P2-mxn03tbk",
+          "unitPriceKopecks": 25000,
+          "quantity": 1,
+          "lineTotalKopecks": 25000
+        }
+      ],
+      "payments": [],
+      "refunds": []
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/api/products/2",
+    "status": 200,
+    "body": {
+      "id": 2,
+      "name": "P2-mxn03tbk",
+      "description": "",
+      "priceKopecks": 25000,
+      "stock": 100,
+      "isActive": true,
+      "createdAt": "2026-12-14T08:18:47.604Z",
+      "updatedAt": "2026-12-14T08:18:47.703Z"
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/api/orders?limit=100",
+    "status": 200,
+    "body": {
+      "items": []
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/api/orders/1",
+    "status": 404,
+    "body": {
+      "error": {
+        "code": "not_found",
+        "message": "Order not found"
+      }
+    }
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/cart",
+    "status": 204,
+    "body": null
+  },
+  {
+    "method": "PUT",
+    "path": "/api/cart/items/1",
+    "status": 200,
+    "body": {
+      "items": [
+        {
+          "productId": 1,
+          "name": "P1-mxn03tbk",
+          "priceKopecks": 100000,
+          "quantity": 1,
+          "stock": 98,
+          "isActive": true,
+          "lineTotalKopecks": 100000,
+          "available": true
+        }
+      ],
+      "totalKopecks": 100000
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/orders",
+    "status": 201,
+    "body": {
+      "id": 3,
+      "userId": 2,
+      "status": "pending_payment",
+      "totalKopecks": 100000,
+      "createdAt": "2026-12-14T08:18:47.733Z",
+      "paidAt": null,
+      "deliveredAt": null,
+      "cancelledAt": null,
+      "items": [
+        {
+          "productId": 1,
+          "productName": "P1-mxn03tbk",
+          "unitPriceKopecks": 100000,
+          "quantity": 1,
+          "lineTotalKopecks": 100000
+        }
+      ]
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/orders/3/pay",
+    "status": 202,
+    "body": {
+      "method": "paypal",
+      "status": "pending_approval",
+      "paypalOrderId": "PP-B42C133D9DCF4BA3A",
+      "approvalUrl": "http://127.0.0.1:5522/stub/paypal/orders/PP-B42C133D9DCF4BA3A/approve",
+      "order": {
+        "id": 3,
+        "userId": 2,
+        "status": "pending_payment",
+        "totalKopecks": 100000,
+        "createdAt": "2026-12-14T08:18:47.733Z",
+        "paidAt": null,
+        "deliveredAt": null,
+        "cancelledAt": null,
+        "items": [
+          {
+            "productId": 1,
+            "productName": "P1-mxn03tbk",
+            "unitPriceKopecks": 100000,
+            "quantity": 1,
+            "lineTotalKopecks": 100000
+          }
+        ]
+      }
+    }
+  },
+  {
+    "method": "POST",
+    "path": "http://127.0.0.1:5522/stub/paypal/orders/PP-B42C133D9DCF4BA3A/approve",
+    "status": 200,
+    "body": {
+      "id": "PP-B42C133D9DCF4BA3A",
+      "status": "APPROVED",
+      "links": [
+        {
+          "rel": "approve",
+          "method": "POST",
+          "href": "http://127.0.0.1:5522/stub/paypal/orders/PP-B42C133D9DCF4BA3A/approve"
+        }
+      ]
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/orders/3/pay/paypal/capture",
+    "status": 200,
+    "body": {
+      "method": "paypal",
+      "order": {
+        "id": 3,
+        "userId": 2,
+        "status": "paid",
+        "totalKopecks": 100000,
+        "createdAt": "2026-12-14T08:18:47.733Z",
+        "paidAt": "2026-12-14T08:18:47.749Z",
+        "deliveredAt": null,
+        "cancelledAt": null,
+        "items": [
+          {
+            "productId": 1,
+            "productName": "P1-mxn03tbk",
+            "unitPriceKopecks": 100000,
+            "quantity": 1,
+            "lineTotalKopecks": 100000
+          }
+        ]
+      },
+      "transactionId": "CAP-1A7B1E83-B60A"
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/api/orders/3",
+    "status": 200,
+    "body": {
+      "id": 3,
+      "userId": 2,
+      "status": "paid",
+      "totalKopecks": 100000,
+      "createdAt": "2026-12-14T08:18:47.733Z",
+      "paidAt": "2026-12-14T08:18:47.749Z",
+      "deliveredAt": null,
+      "cancelledAt": null,
+      "items": [
+        {
+          "productId": 1,
+          "productName": "P1-mxn03tbk",
+          "unitPriceKopecks": 100000,
+          "quantity": 1,
+          "lineTotalKopecks": 100000
+        }
+      ],
+      "payments": [
+        {
+          "id": 2,
+          "method": "paypal",
+          "amountKopecks": 100000,
+          "status": "succeeded",
+          "cardLast4": null,
+          "paypalOrderId": "PP-B42C133D9DCF4BA3A",
+          "payerEmail": "payer-mxn03tbk@example.com",
+          "approvalUrl": "http://127.0.0.1:5522/stub/paypal/orders/PP-B42C133D9DCF4BA3A/approve",
+          "transactionId": "CAP-1A7B1E83-B60A",
+          "declineReason": null,
+          "createdAt": "2026-12-14T08:18:47.740Z",
+          "updatedAt": "2026-12-14T08:18:47.749Z"
+        }
+      ],
+      "refunds": []
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/api/orders/1",
+    "status": 200,
+    "body": {
+      "id": 1,
+      "userId": 2,
+      "status": "paid",
+      "totalKopecks": 200000,
+      "createdAt": "2026-12-14T08:18:47.635Z",
+      "paidAt": "2026-12-14T08:18:47.670Z",
+      "deliveredAt": null,
+      "cancelledAt": null,
+      "items": [
+        {
+          "productId": 1,
+          "productName": "P1-mxn03tbk",
+          "unitPriceKopecks": 100000,
+          "quantity": 2,
+          "lineTotalKopecks": 200000
+        }
+      ],
+      "payments": [
+        {
+          "id": 1,
+          "method": "card",
+          "amountKopecks": 200000,
+          "status": "succeeded",
+          "cardLast4": "4242",
+          "paypalOrderId": null,
+          "payerEmail": null,
+          "approvalUrl": null,
+          "transactionId": "stub_834e233d-7c6c-44b1-aa8a-33ee90c49a22",
+          "declineReason": null,
+          "createdAt": "2026-12-14T08:18:47.670Z",
+          "updatedAt": "2026-12-14T08:18:47.670Z"
+        }
+      ],
+      "refunds": []
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/api/products/1",
+    "status": 200,
+    "body": {
+      "id": 1,
+      "name": "P1-mxn03tbk",
+      "description": "",
+      "priceKopecks": 100000,
+      "stock": 97,
+      "isActive": true,
+      "createdAt": "2026-12-14T08:18:47.596Z",
+      "updatedAt": "2026-12-14T08:18:47.733Z"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/orders/1/cancel",
+    "status": 200,
+    "body": {
+      "order": {
+        "id": 1,
+        "userId": 2,
+        "status": "cancelled",
+        "totalKopecks": 200000,
+        "createdAt": "2026-12-14T08:18:47.635Z",
+        "paidAt": "2026-12-14T08:18:47.670Z",
+        "deliveredAt": null,
+        "cancelledAt": "2026-12-14T08:18:47.770Z",
+        "items": [
+          {
+            "productId": 1,
+            "productName": "P1-mxn03tbk",
+            "unitPriceKopecks": 100000,
+            "quantity": 2,
+            "lineTotalKopecks": 200000
+          }
+        ]
+      },
+      "refund": {
+        "refundId": "stub_rf_bc928407-dbd6-4729-85fc-7597ba6e3cb4",
+        "amountKopecks": 200000,
+        "method": "card"
+      }
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/api/products/1",
+    "status": 200,
+    "body": {
+      "id": 1,
+      "name": "P1-mxn03tbk",
+      "description": "",
+      "priceKopecks": 100000,
+      "stock": 99,
+      "isActive": true,
+      "createdAt": "2026-12-14T08:18:47.596Z",
+      "updatedAt": "2026-12-14T08:18:47.770Z"
+    }
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/cart",
+    "status": 204,
+    "body": null
+  },
+  {
+    "method": "PUT",
+    "path": "/api/cart/items/2",
+    "status": 200,
+    "body": {
+      "items": [
+        {
+          "productId": 2,
+          "name": "P2-mxn03tbk",
+          "priceKopecks": 25000,
+          "quantity": 1,
+          "stock": 100,
+          "isActive": true,
+          "lineTotalKopecks": 25000,
+          "available": true
+        }
+      ],
+      "totalKopecks": 25000
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/orders",
+    "status": 201,
+    "body": {
+      "id": 4,
+      "userId": 2,
+      "status": "pending_payment",
+      "totalKopecks": 25000,
+      "createdAt": "2026-12-14T08:18:47.791Z",
+      "paidAt": null,
+      "deliveredAt": null,
+      "cancelledAt": null,
+      "items": [
+        {
+          "productId": 2,
+          "productName": "P2-mxn03tbk",
+          "unitPriceKopecks": 25000,
+          "quantity": 1,
+          "lineTotalKopecks": 25000
+        }
+      ]
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/orders/4/pay",
+    "status": 200,
+    "body": {
+      "method": "card",
+      "order": {
+        "id": 4,
+        "userId": 2,
+        "status": "paid",
+        "totalKopecks": 25000,
+        "createdAt": "2026-12-14T08:18:47.791Z",
+        "paidAt": "2026-12-14T08:18:47.798Z",
+        "deliveredAt": null,
+        "cancelledAt": null,
+        "items": [
+          {
+            "productId": 2,
+            "productName": "P2-mxn03tbk",
+            "unitPriceKopecks": 25000,
+            "quantity": 1,
+            "lineTotalKopecks": 25000
+          }
+        ]
+      },
+      "transactionId": "stub_3210d74d-d2f0-411e-8ff2-0afcbb7c3c31"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/orders/4/deliver",
+    "status": 200,
+    "body": {
+      "id": 4,
+      "userId": 2,
+      "status": "delivered",
+      "totalKopecks": 25000,
+      "createdAt": "2026-12-14T08:18:47.791Z",
+      "paidAt": "2026-12-14T08:18:47.798Z",
+      "deliveredAt": "2026-12-14T08:18:47.805Z",
+      "cancelledAt": null,
+      "items": [
+        {
+          "productId": 2,
+          "productName": "P2-mxn03tbk",
+          "unitPriceKopecks": 25000,
+          "quantity": 1,
+          "lineTotalKopecks": 25000
+        }
+      ]
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/orders/4/cancel",
+    "status": 409,
+    "body": {
+      "error": {
+        "code": "conflict",
+        "message": "Delivered order cannot be cancelled"
+      }
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/api/orders/4",
+    "status": 200,
+    "body": {
+      "id": 4,
+      "userId": 2,
+      "status": "delivered",
+      "totalKopecks": 25000,
+      "createdAt": "2026-12-14T08:18:47.791Z",
+      "paidAt": "2026-12-14T08:18:47.798Z",
+      "deliveredAt": "2026-12-14T08:18:47.805Z",
+      "cancelledAt": null,
+      "items": [
+        {
+          "productId": 2,
+          "productName": "P2-mxn03tbk",
+          "unitPriceKopecks": 25000,
+          "quantity": 1,
+          "lineTotalKopecks": 25000
+        }
+      ],
+      "payments": [
+        {
+          "id": 3,
+          "method": "card",
+          "amountKopecks": 25000,
+          "status": "succeeded",
+          "cardLast4": "4242",
+          "paypalOrderId": null,
+          "payerEmail": null,
+          "approvalUrl": null,
+          "transactionId": "stub_3210d74d-d2f0-411e-8ff2-0afcbb7c3c31",
+          "declineReason": null,
+          "createdAt": "2026-12-14T08:18:47.798Z",
+          "updatedAt": "2026-12-14T08:18:47.798Z"
+        }
+      ],
+      "refunds": []
+    }
+  }
+]

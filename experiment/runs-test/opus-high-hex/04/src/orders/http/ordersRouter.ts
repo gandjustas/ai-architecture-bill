@@ -1,0 +1,79 @@
+import { Router, type RequestHandler } from 'express';
+import { currentActor, param, requireRole } from '../../shared/http/auth';
+import { Body } from '../../shared/http/body';
+import type {
+  AddToCart,
+  CancelOrder,
+  ClearCart,
+  GetCart,
+  GetOrder,
+  ListOrders,
+  MarkOrderDelivered,
+  PlaceOrder,
+  RemoveFromCart,
+  UpdateCartItem,
+} from '../application';
+
+export interface OrdersHttpDeps {
+  getCart: GetCart;
+  addToCart: AddToCart;
+  updateCartItem: UpdateCartItem;
+  removeFromCart: RemoveFromCart;
+  clearCart: ClearCart;
+  placeOrder: PlaceOrder;
+  cancelOrder: CancelOrder;
+  markOrderDelivered: MarkOrderDelivered;
+  listOrders: ListOrders;
+  getOrder: GetOrder;
+  requireAuth: RequestHandler;
+}
+
+export function ordersRouter(deps: OrdersHttpDeps): Router {
+  const router = Router();
+  const auth = deps.requireAuth;
+
+  router.get('/cart', auth, async (_req, res) => {
+    res.json(await deps.getCart.execute(currentActor(res)));
+  });
+
+  router.post('/cart/items', auth, async (req, res) => {
+    const body = new Body(req.body);
+    res.json(await deps.addToCart.execute(currentActor(res), body.string('productId'), body.integer('quantity')));
+  });
+
+  router.put('/cart/items/:productId', auth, async (req, res) => {
+    const body = new Body(req.body);
+    res.json(await deps.updateCartItem.execute(currentActor(res), param(req, 'productId'), body.integer('quantity')));
+  });
+
+  router.delete('/cart/items/:productId', auth, async (req, res) => {
+    res.json(await deps.removeFromCart.execute(currentActor(res), param(req, 'productId')));
+  });
+
+  router.delete('/cart', auth, async (_req, res) => {
+    res.json(await deps.clearCart.execute(currentActor(res)));
+  });
+
+  router.post('/orders', auth, async (_req, res) => {
+    res.status(201).json(await deps.placeOrder.execute(currentActor(res)));
+  });
+
+  router.get('/orders', auth, async (_req, res) => {
+    res.json(await deps.listOrders.execute(currentActor(res)));
+  });
+
+  router.get('/orders/:id', auth, async (req, res) => {
+    res.json(await deps.getOrder.execute(currentActor(res), param(req, 'id')));
+  });
+
+  /** Отмена: неоплаченный — просто отмена; оплаченный — с возвратом денег; доставленный — нельзя. */
+  router.post('/orders/:id/cancel', auth, async (req, res) => {
+    res.json(await deps.cancelOrder.execute(currentActor(res), param(req, 'id')));
+  });
+
+  router.post('/orders/:id/deliver', auth, requireRole('admin'), async (req, res) => {
+    res.json(await deps.markOrderDelivered.execute(currentActor(res), param(req, 'id')));
+  });
+
+  return router;
+}

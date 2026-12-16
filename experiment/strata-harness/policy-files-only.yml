@@ -1,0 +1,98 @@
+# Политика для пробы шага 00 через harness Strata (DeepSeek Harness 0.2.1-alpha.3, профиль headless).
+# Подключается как: dsh headless --patch policy-files-only.yml ... (патч-слой поверх профиля, см. report.md).
+# Ключ сервера здесь не хранится: только имя переменной окружения (STRATA_RUN_KEY).
+# Модель берётся из STRATA_RUN_MODEL, адрес из STRATA_RUN_BASE, чтобы файл был один на все конфигурации.
+
+# --- модель: локальный сервер Strata, как его описывает само приложение (host/server/agent/profile.mjs)
+- id: agent-default-model
+  config:
+    provider: strata-local
+    model: !!js process.env.STRATA_RUN_MODEL
+- id: llm-pi-ai
+  config:
+    providers:
+      strata-local:
+        displayName: Strata (local)
+        api: openai-completions
+        baseURL: !!js process.env.STRATA_RUN_BASE
+        apiKeyEnv: STRATA_RUN_KEY
+        streamIdleTimeoutMs: 3600000
+        reasoning: medium
+        compat:
+          supportsStore: false
+          thinkingFormat: chat-template
+          chatTemplateKwargs:
+            enable_thinking: { $var: thinking.enabled }
+            reasoning_effort: { $var: thinking.effort, omitWhenOff: true }
+        models:
+          - id: !!js process.env.STRATA_RUN_MODEL
+            name: !!js process.env.STRATA_RUN_MODEL
+            contextWindow: 262144
+            maxTokens: 32768
+            input: [text]
+            reasoningEfforts: { off: null, low: low, medium: medium, high: high, max: max }
+
+# --- права: писать можно только внутри рабочей папки (cwd запуска), подтверждений не спрашивать
+- id: sandbox-policy
+  config:
+    mode: workspace-write
+    workspaceRoot: !!js process.cwd()
+- id: approval
+  config:
+    policy: never
+# пара workspace-write + never не совпадает ни с одним встроенным пресетом, поэтому свой пресет и он по умолчанию
+- id: permission
+  config:
+    presets:
+      files-only:
+        sandbox: workspace-write
+        approval: never
+    defaultPreset: files-only
+
+# --- инструменты: только файловые (read, write, edit, glob, grep) и todo; shell и всё остальное выключено
+- id: tool-pwsh
+  disabled: true
+- id: tool-bash
+  disabled: true
+- id: tool-jobs
+  disabled: true
+- id: tool-web
+  disabled: true
+- id: web
+  disabled: true
+- id: web-search-deepseek
+  disabled: true
+- id: web-fetch-http
+  disabled: true
+- id: tool-skill
+  disabled: true
+- id: tool-subagent
+  disabled: true
+- id: tool-subagent-fork
+  disabled: true
+- id: tool-subagent-control
+  disabled: true
+- id: tool-subagent-list-agents
+  disabled: true
+- id: tool-workflow
+  disabled: true
+- id: workflow-ptc
+  disabled: true
+- id: tool-goal
+  disabled: true
+- id: mcp-resources
+  disabled: true
+# режим планирования (инструмент exit_plan_mode) в одношаговом прогоне не нужен
+- id: plan-mode
+  disabled: true
+# навыки пользователя (~/.agents/skills) агенту не показываем: прогон «слепой», как в эксперименте
+- id: skill-filesystem
+  disabled: true
+- id: skill
+  disabled: true
+
+# --- ничего наружу: без телеметрии и без отдельного запроса на заголовок сессии
+- id: session-telemetry-otel
+  disabled: true
+- id: session-title-llm
+  disabled: true

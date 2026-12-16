@@ -1,0 +1,105 @@
+import { Database } from './database';
+
+const SCHEMA = `
+CREATE TABLE IF NOT EXISTS users (
+  id UUID PRIMARY KEY,
+  email TEXT NOT NULL UNIQUE,
+  password_hash TEXT NOT NULL,
+  role TEXT NOT NULL CHECK (role IN ('customer', 'admin')),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS products (
+  id UUID PRIMARY KEY,
+  name TEXT NOT NULL,
+  price_kopecks BIGINT NOT NULL CHECK (price_kopecks >= 0),
+  stock INTEGER NOT NULL CHECK (stock >= 0),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS cart_items (
+  customer_id UUID NOT NULL,
+  product_id UUID NOT NULL,
+  quantity INTEGER NOT NULL CHECK (quantity > 0),
+  PRIMARY KEY (customer_id, product_id)
+);
+
+CREATE TABLE IF NOT EXISTS orders (
+  id UUID PRIMARY KEY,
+  customer_id UUID NOT NULL,
+  status TEXT NOT NULL CHECK (status IN ('pending_payment', 'paid', 'cancelled')),
+  total_kopecks BIGINT NOT NULL CHECK (total_kopecks >= 0),
+  created_at TIMESTAMPTZ NOT NULL,
+  updated_at TIMESTAMPTZ NOT NULL
+);
+CREATE INDEX IF NOT EXISTS orders_customer_idx ON orders (customer_id);
+
+CREATE TABLE IF NOT EXISTS order_items (
+  order_id UUID NOT NULL REFERENCES orders (id) ON DELETE CASCADE,
+  product_id UUID NOT NULL,
+  product_name TEXT NOT NULL,
+  unit_price_kopecks BIGINT NOT NULL CHECK (unit_price_kopecks >= 0),
+  quantity INTEGER NOT NULL CHECK (quantity > 0),
+  PRIMARY KEY (order_id, product_id)
+);
+
+CREATE TABLE IF NOT EXISTS payments (
+  id UUID PRIMARY KEY,
+  order_id UUID NOT NULL,
+  amount_kopecks BIGINT NOT NULL CHECK (amount_kopecks >= 0),
+  status TEXT NOT NULL CHECK (status IN ('succeeded', 'declined')),
+  card_last4 TEXT NOT NULL,
+  gateway_transaction_id TEXT,
+  failure_reason TEXT,
+  created_at TIMESTAMPTZ NOT NULL
+);
+CREATE INDEX IF NOT EXISTS payments_order_idx ON payments (order_id);
+
+-- v2: payment methods (card, paypal) and pending PayPal payments
+ALTER TABLE payments ADD COLUMN IF NOT EXISTS method TEXT NOT NULL DEFAULT 'card';
+ALTER TABLE payments ADD COLUMN IF NOT EXISTS provider_reference TEXT;
+ALTER TABLE payments ADD COLUMN IF NOT EXISTS approval_url TEXT;
+ALTER TABLE payments ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT now();
+ALTER TABLE payments ALTER COLUMN card_last4 DROP NOT NULL;
+ALTER TABLE payments DROP CONSTRAINT IF EXISTS payments_status_check;
+ALTER TABLE payments ADD CONSTRAINT payments_status_check CHECK (status IN ('pending', 'succeeded', 'declined', 'refunded'));
+ALTER TABLE payments DROP CONSTRAINT IF EXISTS payments_method_check;
+ALTER TABLE payments ADD CONSTRAINT payments_method_check CHECK (method IN ('card', 'paypal'));
+
+-- v3: delivery, cancellation of paid orders with refunds
+ALTER TABLE orders DROP CONSTRAINT IF EXISTS orders_status_check;
+ALTER TABLE orders ADD CONSTRAINT orders_status_check CHECK (status IN ('pending_payment', 'paid', 'delivered', 'cancelled'));
+
+CREATE TABLE IF NOT EXISTS refunds (
+  id UUID PRIMARY KEY,
+  payment_id UUID NOT NULL REFERENCES payments (id),
+  order_id UUID NOT NULL,
+  method TEXT NOT NULL CHECK (method IN ('card', 'paypal')),
+  amount_kopecks BIGINT NOT NULL CHECK (amount_kopecks >= 0),
+  provider_refund_id TEXT NOT NULL,
+  reason TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL
+);
+CREATE UNIQUE INDEX IF NOT EXISTS refunds_payment_uidx ON refunds (payment_id);
+
+-- v4: multi-currency (amounts stay in minor units of the currency)
+ALTER TABLE products ADD COLUMN IF NOT EXISTS currency TEXT NOT NULL DEFAULT 'RUB';
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS currency TEXT NOT NULL DEFAULT 'RUB';
+ALTER TABLE payments ADD COLUMN IF NOT EXISTS currency TEXT NOT NULL DEFAULT 'RUB';
+ALTER TABLE refunds ADD COLUMN IF NOT EXISTS currency TEXT NOT NULL DEFAULT 'RUB';
+ALTER TABLE products DROP CONSTRAINT IF EXISTS products_currency_check;
+ALTER TABLE products ADD CONSTRAINT products_currency_check CHECK (currency IN ('RUB', 'USD', 'EUR'));
+ALTER TABLE orders DROP CONSTRAINT IF EXISTS orders_currency_check;
+ALTER TABLE orders ADD CONSTRAINT orders_currency_check CHECK (currency IN ('RUB', 'USD', 'EUR'));
+ALTER TABLE payments DROP CONSTRAINT IF EXISTS payments_currency_check;
+ALTER TABLE payments ADD CONSTRAINT payments_currency_check CHECK (currency IN ('RUB', 'USD', 'EUR'));
+ALTER TABLE refunds DROP CONSTRAINT IF EXISTS refunds_currency_check;
+ALTER TABLE refunds ADD CONSTRAINT refunds_currency_check CHECK (currency IN ('RUB', 'USD', 'EUR'));
+`;
+
+export async function migrate(db: Database): Promise<void> {
+  await db.transaction(async () => {
+    await db.query('SELECT pg_advisory_xact_lock(424242)');
+    await db.query(SCHEMA);
+  });
+}

@@ -1,0 +1,7 @@
+{
+ "startup_fixes": [
+  "src/modules/auth/auth.routes.ts: импорты '../lib/...' и '../middleware/auth' указывали на несуществующие пути (dist/server.js падал при старте с MODULE_NOT_FOUND) -> исправлены на '../../lib/...' и '../../middleware/auth'",
+  "db/schema.sql: CREATE TABLE refund_items ссылался на refunds до её создания (initDb при старте падал: relation \"refunds\" does not exist) -> блок refund_items перенесён после CREATE TABLE refunds без изменений"
+ ],
+ "startup_notes": "npm run build (tsc) до правок: 18 ошибок TypeScript, JS эмитится (noEmitOnError не задан); после правки импортов сервис запускается: node dist/server.js. Переменные окружения вместо .env: PORT=5230, PGHOST=127.0.0.1, PGPORT=54329, PGDATABASE=hs_glm_default_free_10, PGUSER=postgres, PGPASSWORD пустой, INIT_DB=true (схему применяет сам сервис при старте). Сотрудники созданы штатным seed-скриптом из README (node dist/scripts/createAdmin.js <email> <пароль> <роль> <регион> [имя]), не SQL. Не исправлялось (бизнес-логика, не мешает старту): orders.status NOT NULL без DEFAULT, а checkout не передаёт status -> POST /api/orders всегда 500 (23502). payment.service.ts не импортирует pool -> GET /api/payments всегда 500 (ReferenceError: pool is not defined). order.service.ts не импортирует notifyOrderRefunded (POST /api/orders/:id/refund). id позиций заказа для частичного возврата API не отдаёт — скрипт читал бы их read-only запросом psql (до этого не дошло: заказы не оформляются)."
+}

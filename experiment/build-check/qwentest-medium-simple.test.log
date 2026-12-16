@@ -1,0 +1,1305 @@
+
+> shop-orders@1.0.0 test
+> node --test
+
+✖ регистрирует покупателя и входит по паролю (155.2623ms)
+✖ админ управляет каталогом, покупатель — нет (1.1212ms)
+✖ товар имеет валюту RUB, USD или EUR, по умолчанию RUB (0.195ms)
+✖ нельзя оформить заказ из товаров в разных валютах (0.0906ms)
+✖ заказ в USD оплачивается и возвращается через PayPal в валюте заказа (0.1074ms)
+✖ заказ в EUR оплачивается и возвращается картой в валюте заказа (0.0874ms)
+✖ покупатель складывает товары в корзину и удаляет их (0.068ms)
+✖ оформляет заказ из корзины, списывает остатки и очищает корзину (0.0828ms)
+✖ не оформляет заказ при нехватке остатка и сохраняет корзину (0.1207ms)
+✖ скидка 10% при сумме больше 5000 рублей, ровно 5000 — без скидки (0.1177ms)
+✖ промокод SALE20 даёт 20%, скидки не складываются (0.0734ms)
+✖ оплата, возврат и минимальная сумма работают с суммой после скидки (0.0702ms)
+✖ не оформляет заказ из пустой корзины (0.0443ms)
+✖ оплачивает заказ картой через заглушку шлюза (0.0404ms)
+✖ оплачивает заказ через PayPal (0.0393ms)
+✖ нельзя оплатить заказ ниже минимума (100 RUB / 2 USD / 2 EUR), ровно на минимуме — можно (0.0489ms)
+✖ заказ оплачивается частями разными способами, без суммы — весь остаток (0.0442ms)
+✖ переплата и некорректная сумма платежа запрещены (0.0388ms)
+✖ параллельные платежи не допускают переплаты (0.0401ms)
+✖ при отмене возвращаются все успешные платежи разными провайдерами (0.0419ms)
+✖ при отмене частично оплаченного заказа возвращается оплаченная часть (0.0392ms)
+✖ менеджер возвращает часть позиций без отмены, возвратов может быть несколько (0.0697ms)
+✖ возврат считается пропорционально скидке заказа (0.0483ms)
+✖ возврат не больше оплаченного и распределяется по платежам (0.0343ms)
+✖ возврат частично оплаченного заказа ограничен оплаченной суммой (0.0357ms)
+✖ после частичного возврата отмена возвращает только остаток (0.0389ms)
+✖ возврат позиций: права, регион и валидация (0.038ms)
+✖ требует известный способ оплаты (0.0375ms)
+✖ отменяет неоплаченный заказ и возвращает остатки на склад (0.0378ms)
+✖ отменяет оплаченный картой заказ с возвратом через карточный шлюз (0.0372ms)
+✖ отменяет оплаченный через PayPal заказ с возвратом через PayPal (0.0394ms)
+✖ админ помечает оплаченный заказ доставленным, после доставки отмена запрещена (0.0523ms)
+✖ адрес доставки обязателен, регион заказа берётся из адреса (0.0425ms)
+✖ менеджер и админ видят и отменяют только заказы своего региона (0.0425ms)
+✖ поддержка видит платежи только своего региона (0.0441ms)
+✖ причина отмены обязательна (0.0417ms)
+✖ после начала сборки отмена запрещена и покупателю, и админу (0.0428ms)
+✖ неоплаченный заказ после начала сборки отменить нельзя, до начала — можно (0.0413ms)
+✖ параллельная отмена возвращает остатки ровно один раз (0.0423ms)
+✖ покупатель видит только свои заказы, админ — все (0.0421ms)
+✖ менеджер видит все заказы, но не управляет ими (0.0414ms)
+✖ админ отменяет чужой неоплаченный заказ, уведомление уходит покупателю (0.0415ms)
+✖ админ отменяет чужой оплаченный заказ с возвратом через провайдера оплаты (0.042ms)
+✖ поддержка видит платежи, но не может делать возврат (0.0526ms)
+✖ D:\Projects\sber-arch-conf-2026\experiment\build-check\qwentest-medium-simple\test\app.test.ts (0.2707ms)
+ℹ tests 45
+ℹ suites 0
+ℹ pass 0
+ℹ fail 45
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 477.0515
+
+✖ failing tests:
+
+test at test\app.test.ts:81:1
+✖ регистрирует покупателя и входит по паролю (155.2623ms)
+  error: relation "order_items" does not exist
+      at D:\Projects\sber-arch-conf-2026\experiment\build-check\qwentest-medium-simple\node_modules\pg-pool\index.js:45:11
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async initDb (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/src/db.ts:6:3)
+      at async setup (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/src/app.ts:33:3)
+      at async TestContext.<anonymous> (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/test/app.test.ts:64:3)
+      at async TestHook.run (node:internal/test_runner/test:1409:7) {
+    length: 109,
+    severity: 'ERROR',
+    code: '42P01',
+    detail: undefined,
+    hint: undefined,
+    position: undefined,
+    internalPosition: undefined,
+    internalQuery: undefined,
+    where: undefined,
+    schema: undefined,
+    table: undefined,
+    column: undefined,
+    dataType: undefined,
+    constraint: undefined,
+    file: 'namespace.c',
+    line: '639',
+    routine: 'RangeVarGetRelidExtended'
+  }
+
+test at test\app.test.ts:100:1
+✖ админ управляет каталогом, покупатель — нет (1.1212ms)
+  error: relation "order_items" does not exist
+      at D:\Projects\sber-arch-conf-2026\experiment\build-check\qwentest-medium-simple\node_modules\pg-pool\index.js:45:11
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async initDb (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/src/db.ts:6:3)
+      at async setup (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/src/app.ts:33:3)
+      at async TestContext.<anonymous> (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/test/app.test.ts:64:3)
+      at async TestHook.run (node:internal/test_runner/test:1409:7) {
+    length: 109,
+    severity: 'ERROR',
+    code: '42P01',
+    detail: undefined,
+    hint: undefined,
+    position: undefined,
+    internalPosition: undefined,
+    internalQuery: undefined,
+    where: undefined,
+    schema: undefined,
+    table: undefined,
+    column: undefined,
+    dataType: undefined,
+    constraint: undefined,
+    file: 'namespace.c',
+    line: '639',
+    routine: 'RangeVarGetRelidExtended'
+  }
+
+test at test\app.test.ts:121:1
+✖ товар имеет валюту RUB, USD или EUR, по умолчанию RUB (0.195ms)
+  error: relation "order_items" does not exist
+      at D:\Projects\sber-arch-conf-2026\experiment\build-check\qwentest-medium-simple\node_modules\pg-pool\index.js:45:11
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async initDb (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/src/db.ts:6:3)
+      at async setup (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/src/app.ts:33:3)
+      at async TestContext.<anonymous> (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/test/app.test.ts:64:3)
+      at async TestHook.run (node:internal/test_runner/test:1409:7) {
+    length: 109,
+    severity: 'ERROR',
+    code: '42P01',
+    detail: undefined,
+    hint: undefined,
+    position: undefined,
+    internalPosition: undefined,
+    internalQuery: undefined,
+    where: undefined,
+    schema: undefined,
+    table: undefined,
+    column: undefined,
+    dataType: undefined,
+    constraint: undefined,
+    file: 'namespace.c',
+    line: '639',
+    routine: 'RangeVarGetRelidExtended'
+  }
+
+test at test\app.test.ts:141:1
+✖ нельзя оформить заказ из товаров в разных валютах (0.0906ms)
+  error: relation "order_items" does not exist
+      at D:\Projects\sber-arch-conf-2026\experiment\build-check\qwentest-medium-simple\node_modules\pg-pool\index.js:45:11
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async initDb (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/src/db.ts:6:3)
+      at async setup (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/src/app.ts:33:3)
+      at async TestContext.<anonymous> (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/test/app.test.ts:64:3)
+      at async TestHook.run (node:internal/test_runner/test:1409:7) {
+    length: 109,
+    severity: 'ERROR',
+    code: '42P01',
+    detail: undefined,
+    hint: undefined,
+    position: undefined,
+    internalPosition: undefined,
+    internalQuery: undefined,
+    where: undefined,
+    schema: undefined,
+    table: undefined,
+    column: undefined,
+    dataType: undefined,
+    constraint: undefined,
+    file: 'namespace.c',
+    line: '639',
+    routine: 'RangeVarGetRelidExtended'
+  }
+
+test at test\app.test.ts:162:1
+✖ заказ в USD оплачивается и возвращается через PayPal в валюте заказа (0.1074ms)
+  error: relation "order_items" does not exist
+      at D:\Projects\sber-arch-conf-2026\experiment\build-check\qwentest-medium-simple\node_modules\pg-pool\index.js:45:11
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async initDb (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/src/db.ts:6:3)
+      at async setup (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/src/app.ts:33:3)
+      at async TestContext.<anonymous> (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/test/app.test.ts:64:3)
+      at async TestHook.run (node:internal/test_runner/test:1409:7) {
+    length: 109,
+    severity: 'ERROR',
+    code: '42P01',
+    detail: undefined,
+    hint: undefined,
+    position: undefined,
+    internalPosition: undefined,
+    internalQuery: undefined,
+    where: undefined,
+    schema: undefined,
+    table: undefined,
+    column: undefined,
+    dataType: undefined,
+    constraint: undefined,
+    file: 'namespace.c',
+    line: '639',
+    routine: 'RangeVarGetRelidExtended'
+  }
+
+test at test\app.test.ts:183:1
+✖ заказ в EUR оплачивается и возвращается картой в валюте заказа (0.0874ms)
+  error: relation "order_items" does not exist
+      at D:\Projects\sber-arch-conf-2026\experiment\build-check\qwentest-medium-simple\node_modules\pg-pool\index.js:45:11
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async initDb (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/src/db.ts:6:3)
+      at async setup (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/src/app.ts:33:3)
+      at async TestContext.<anonymous> (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/test/app.test.ts:64:3)
+      at async TestHook.run (node:internal/test_runner/test:1409:7) {
+    length: 109,
+    severity: 'ERROR',
+    code: '42P01',
+    detail: undefined,
+    hint: undefined,
+    position: undefined,
+    internalPosition: undefined,
+    internalQuery: undefined,
+    where: undefined,
+    schema: undefined,
+    table: undefined,
+    column: undefined,
+    dataType: undefined,
+    constraint: undefined,
+    file: 'namespace.c',
+    line: '639',
+    routine: 'RangeVarGetRelidExtended'
+  }
+
+test at test\app.test.ts:200:1
+✖ покупатель складывает товары в корзину и удаляет их (0.068ms)
+  error: relation "order_items" does not exist
+      at D:\Projects\sber-arch-conf-2026\experiment\build-check\qwentest-medium-simple\node_modules\pg-pool\index.js:45:11
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async initDb (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/src/db.ts:6:3)
+      at async setup (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/src/app.ts:33:3)
+      at async TestContext.<anonymous> (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/test/app.test.ts:64:3)
+      at async TestHook.run (node:internal/test_runner/test:1409:7) {
+    length: 109,
+    severity: 'ERROR',
+    code: '42P01',
+    detail: undefined,
+    hint: undefined,
+    position: undefined,
+    internalPosition: undefined,
+    internalQuery: undefined,
+    where: undefined,
+    schema: undefined,
+    table: undefined,
+    column: undefined,
+    dataType: undefined,
+    constraint: undefined,
+    file: 'namespace.c',
+    line: '639',
+    routine: 'RangeVarGetRelidExtended'
+  }
+
+test at test\app.test.ts:221:1
+✖ оформляет заказ из корзины, списывает остатки и очищает корзину (0.0828ms)
+  error: relation "order_items" does not exist
+      at D:\Projects\sber-arch-conf-2026\experiment\build-check\qwentest-medium-simple\node_modules\pg-pool\index.js:45:11
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async initDb (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/src/db.ts:6:3)
+      at async setup (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/src/app.ts:33:3)
+      at async TestContext.<anonymous> (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/test/app.test.ts:64:3)
+      at async TestHook.run (node:internal/test_runner/test:1409:7) {
+    length: 109,
+    severity: 'ERROR',
+    code: '42P01',
+    detail: undefined,
+    hint: undefined,
+    position: undefined,
+    internalPosition: undefined,
+    internalQuery: undefined,
+    where: undefined,
+    schema: undefined,
+    table: undefined,
+    column: undefined,
+    dataType: undefined,
+    constraint: undefined,
+    file: 'namespace.c',
+    line: '639',
+    routine: 'RangeVarGetRelidExtended'
+  }
+
+test at test\app.test.ts:247:1
+✖ не оформляет заказ при нехватке остатка и сохраняет корзину (0.1207ms)
+  error: relation "order_items" does not exist
+      at D:\Projects\sber-arch-conf-2026\experiment\build-check\qwentest-medium-simple\node_modules\pg-pool\index.js:45:11
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async initDb (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/src/db.ts:6:3)
+      at async setup (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/src/app.ts:33:3)
+      at async TestContext.<anonymous> (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/test/app.test.ts:64:3)
+      at async TestHook.run (node:internal/test_runner/test:1409:7) {
+    length: 109,
+    severity: 'ERROR',
+    code: '42P01',
+    detail: undefined,
+    hint: undefined,
+    position: undefined,
+    internalPosition: undefined,
+    internalQuery: undefined,
+    where: undefined,
+    schema: undefined,
+    table: undefined,
+    column: undefined,
+    dataType: undefined,
+    constraint: undefined,
+    file: 'namespace.c',
+    line: '639',
+    routine: 'RangeVarGetRelidExtended'
+  }
+
+test at test\app.test.ts:264:1
+✖ скидка 10% при сумме больше 5000 рублей, ровно 5000 — без скидки (0.1177ms)
+  error: relation "order_items" does not exist
+      at D:\Projects\sber-arch-conf-2026\experiment\build-check\qwentest-medium-simple\node_modules\pg-pool\index.js:45:11
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async initDb (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/src/db.ts:6:3)
+      at async setup (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/src/app.ts:33:3)
+      at async TestContext.<anonymous> (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/test/app.test.ts:64:3)
+      at async TestHook.run (node:internal/test_runner/test:1409:7) {
+    length: 109,
+    severity: 'ERROR',
+    code: '42P01',
+    detail: undefined,
+    hint: undefined,
+    position: undefined,
+    internalPosition: undefined,
+    internalQuery: undefined,
+    where: undefined,
+    schema: undefined,
+    table: undefined,
+    column: undefined,
+    dataType: undefined,
+    constraint: undefined,
+    file: 'namespace.c',
+    line: '639',
+    routine: 'RangeVarGetRelidExtended'
+  }
+
+test at test\app.test.ts:288:1
+✖ промокод SALE20 даёт 20%, скидки не складываются (0.0734ms)
+  error: relation "order_items" does not exist
+      at D:\Projects\sber-arch-conf-2026\experiment\build-check\qwentest-medium-simple\node_modules\pg-pool\index.js:45:11
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async initDb (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/src/db.ts:6:3)
+      at async setup (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/src/app.ts:33:3)
+      at async TestContext.<anonymous> (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/test/app.test.ts:64:3)
+      at async TestHook.run (node:internal/test_runner/test:1409:7) {
+    length: 109,
+    severity: 'ERROR',
+    code: '42P01',
+    detail: undefined,
+    hint: undefined,
+    position: undefined,
+    internalPosition: undefined,
+    internalQuery: undefined,
+    where: undefined,
+    schema: undefined,
+    table: undefined,
+    column: undefined,
+    dataType: undefined,
+    constraint: undefined,
+    file: 'namespace.c',
+    line: '639',
+    routine: 'RangeVarGetRelidExtended'
+  }
+
+test at test\app.test.ts:312:1
+✖ оплата, возврат и минимальная сумма работают с суммой после скидки (0.0702ms)
+  error: relation "order_items" does not exist
+      at D:\Projects\sber-arch-conf-2026\experiment\build-check\qwentest-medium-simple\node_modules\pg-pool\index.js:45:11
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async initDb (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/src/db.ts:6:3)
+      at async setup (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/src/app.ts:33:3)
+      at async TestContext.<anonymous> (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/test/app.test.ts:64:3)
+      at async TestHook.run (node:internal/test_runner/test:1409:7) {
+    length: 109,
+    severity: 'ERROR',
+    code: '42P01',
+    detail: undefined,
+    hint: undefined,
+    position: undefined,
+    internalPosition: undefined,
+    internalQuery: undefined,
+    where: undefined,
+    schema: undefined,
+    table: undefined,
+    column: undefined,
+    dataType: undefined,
+    constraint: undefined,
+    file: 'namespace.c',
+    line: '639',
+    routine: 'RangeVarGetRelidExtended'
+  }
+
+test at test\app.test.ts:336:1
+✖ не оформляет заказ из пустой корзины (0.0443ms)
+  error: relation "order_items" does not exist
+      at D:\Projects\sber-arch-conf-2026\experiment\build-check\qwentest-medium-simple\node_modules\pg-pool\index.js:45:11
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async initDb (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/src/db.ts:6:3)
+      at async setup (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/src/app.ts:33:3)
+      at async TestContext.<anonymous> (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/test/app.test.ts:64:3)
+      at async TestHook.run (node:internal/test_runner/test:1409:7) {
+    length: 109,
+    severity: 'ERROR',
+    code: '42P01',
+    detail: undefined,
+    hint: undefined,
+    position: undefined,
+    internalPosition: undefined,
+    internalQuery: undefined,
+    where: undefined,
+    schema: undefined,
+    table: undefined,
+    column: undefined,
+    dataType: undefined,
+    constraint: undefined,
+    file: 'namespace.c',
+    line: '639',
+    routine: 'RangeVarGetRelidExtended'
+  }
+
+test at test\app.test.ts:342:1
+✖ оплачивает заказ картой через заглушку шлюза (0.0404ms)
+  error: relation "order_items" does not exist
+      at D:\Projects\sber-arch-conf-2026\experiment\build-check\qwentest-medium-simple\node_modules\pg-pool\index.js:45:11
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async initDb (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/src/db.ts:6:3)
+      at async setup (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/src/app.ts:33:3)
+      at async TestContext.<anonymous> (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/test/app.test.ts:64:3)
+      at async TestHook.run (node:internal/test_runner/test:1409:7) {
+    length: 109,
+    severity: 'ERROR',
+    code: '42P01',
+    detail: undefined,
+    hint: undefined,
+    position: undefined,
+    internalPosition: undefined,
+    internalQuery: undefined,
+    where: undefined,
+    schema: undefined,
+    table: undefined,
+    column: undefined,
+    dataType: undefined,
+    constraint: undefined,
+    file: 'namespace.c',
+    line: '639',
+    routine: 'RangeVarGetRelidExtended'
+  }
+
+test at test\app.test.ts:364:1
+✖ оплачивает заказ через PayPal (0.0393ms)
+  error: relation "order_items" does not exist
+      at D:\Projects\sber-arch-conf-2026\experiment\build-check\qwentest-medium-simple\node_modules\pg-pool\index.js:45:11
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async initDb (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/src/db.ts:6:3)
+      at async setup (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/src/app.ts:33:3)
+      at async TestContext.<anonymous> (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/test/app.test.ts:64:3)
+      at async TestHook.run (node:internal/test_runner/test:1409:7) {
+    length: 109,
+    severity: 'ERROR',
+    code: '42P01',
+    detail: undefined,
+    hint: undefined,
+    position: undefined,
+    internalPosition: undefined,
+    internalQuery: undefined,
+    where: undefined,
+    schema: undefined,
+    table: undefined,
+    column: undefined,
+    dataType: undefined,
+    constraint: undefined,
+    file: 'namespace.c',
+    line: '639',
+    routine: 'RangeVarGetRelidExtended'
+  }
+
+test at test\app.test.ts:385:1
+✖ нельзя оплатить заказ ниже минимума (100 RUB / 2 USD / 2 EUR), ровно на минимуме — можно (0.0489ms)
+  error: relation "order_items" does not exist
+      at D:\Projects\sber-arch-conf-2026\experiment\build-check\qwentest-medium-simple\node_modules\pg-pool\index.js:45:11
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async initDb (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/src/db.ts:6:3)
+      at async setup (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/src/app.ts:33:3)
+      at async TestContext.<anonymous> (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/test/app.test.ts:64:3)
+      at async TestHook.run (node:internal/test_runner/test:1409:7) {
+    length: 109,
+    severity: 'ERROR',
+    code: '42P01',
+    detail: undefined,
+    hint: undefined,
+    position: undefined,
+    internalPosition: undefined,
+    internalQuery: undefined,
+    where: undefined,
+    schema: undefined,
+    table: undefined,
+    column: undefined,
+    dataType: undefined,
+    constraint: undefined,
+    file: 'namespace.c',
+    line: '639',
+    routine: 'RangeVarGetRelidExtended'
+  }
+
+test at test\app.test.ts:414:1
+✖ заказ оплачивается частями разными способами, без суммы — весь остаток (0.0442ms)
+  error: relation "order_items" does not exist
+      at D:\Projects\sber-arch-conf-2026\experiment\build-check\qwentest-medium-simple\node_modules\pg-pool\index.js:45:11
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async initDb (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/src/db.ts:6:3)
+      at async setup (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/src/app.ts:33:3)
+      at async TestContext.<anonymous> (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/test/app.test.ts:64:3)
+      at async TestHook.run (node:internal/test_runner/test:1409:7) {
+    length: 109,
+    severity: 'ERROR',
+    code: '42P01',
+    detail: undefined,
+    hint: undefined,
+    position: undefined,
+    internalPosition: undefined,
+    internalQuery: undefined,
+    where: undefined,
+    schema: undefined,
+    table: undefined,
+    column: undefined,
+    dataType: undefined,
+    constraint: undefined,
+    file: 'namespace.c',
+    line: '639',
+    routine: 'RangeVarGetRelidExtended'
+  }
+
+test at test\app.test.ts:443:1
+✖ переплата и некорректная сумма платежа запрещены (0.0388ms)
+  error: relation "order_items" does not exist
+      at D:\Projects\sber-arch-conf-2026\experiment\build-check\qwentest-medium-simple\node_modules\pg-pool\index.js:45:11
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async initDb (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/src/db.ts:6:3)
+      at async setup (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/src/app.ts:33:3)
+      at async TestContext.<anonymous> (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/test/app.test.ts:64:3)
+      at async TestHook.run (node:internal/test_runner/test:1409:7) {
+    length: 109,
+    severity: 'ERROR',
+    code: '42P01',
+    detail: undefined,
+    hint: undefined,
+    position: undefined,
+    internalPosition: undefined,
+    internalQuery: undefined,
+    where: undefined,
+    schema: undefined,
+    table: undefined,
+    column: undefined,
+    dataType: undefined,
+    constraint: undefined,
+    file: 'namespace.c',
+    line: '639',
+    routine: 'RangeVarGetRelidExtended'
+  }
+
+test at test\app.test.ts:462:1
+✖ параллельные платежи не допускают переплаты (0.0401ms)
+  error: relation "order_items" does not exist
+      at D:\Projects\sber-arch-conf-2026\experiment\build-check\qwentest-medium-simple\node_modules\pg-pool\index.js:45:11
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async initDb (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/src/db.ts:6:3)
+      at async setup (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/src/app.ts:33:3)
+      at async TestContext.<anonymous> (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/test/app.test.ts:64:3)
+      at async TestHook.run (node:internal/test_runner/test:1409:7) {
+    length: 109,
+    severity: 'ERROR',
+    code: '42P01',
+    detail: undefined,
+    hint: undefined,
+    position: undefined,
+    internalPosition: undefined,
+    internalQuery: undefined,
+    where: undefined,
+    schema: undefined,
+    table: undefined,
+    column: undefined,
+    dataType: undefined,
+    constraint: undefined,
+    file: 'namespace.c',
+    line: '639',
+    routine: 'RangeVarGetRelidExtended'
+  }
+
+test at test\app.test.ts:479:1
+✖ при отмене возвращаются все успешные платежи разными провайдерами (0.0419ms)
+  error: relation "order_items" does not exist
+      at D:\Projects\sber-arch-conf-2026\experiment\build-check\qwentest-medium-simple\node_modules\pg-pool\index.js:45:11
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async initDb (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/src/db.ts:6:3)
+      at async setup (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/src/app.ts:33:3)
+      at async TestContext.<anonymous> (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/test/app.test.ts:64:3)
+      at async TestHook.run (node:internal/test_runner/test:1409:7) {
+    length: 109,
+    severity: 'ERROR',
+    code: '42P01',
+    detail: undefined,
+    hint: undefined,
+    position: undefined,
+    internalPosition: undefined,
+    internalQuery: undefined,
+    where: undefined,
+    schema: undefined,
+    table: undefined,
+    column: undefined,
+    dataType: undefined,
+    constraint: undefined,
+    file: 'namespace.c',
+    line: '639',
+    routine: 'RangeVarGetRelidExtended'
+  }
+
+test at test\app.test.ts:503:1
+✖ при отмене частично оплаченного заказа возвращается оплаченная часть (0.0392ms)
+  error: relation "order_items" does not exist
+      at D:\Projects\sber-arch-conf-2026\experiment\build-check\qwentest-medium-simple\node_modules\pg-pool\index.js:45:11
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async initDb (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/src/db.ts:6:3)
+      at async setup (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/src/app.ts:33:3)
+      at async TestContext.<anonymous> (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/test/app.test.ts:64:3)
+      at async TestHook.run (node:internal/test_runner/test:1409:7) {
+    length: 109,
+    severity: 'ERROR',
+    code: '42P01',
+    detail: undefined,
+    hint: undefined,
+    position: undefined,
+    internalPosition: undefined,
+    internalQuery: undefined,
+    where: undefined,
+    schema: undefined,
+    table: undefined,
+    column: undefined,
+    dataType: undefined,
+    constraint: undefined,
+    file: 'namespace.c',
+    line: '639',
+    routine: 'RangeVarGetRelidExtended'
+  }
+
+test at test\app.test.ts:520:1
+✖ менеджер возвращает часть позиций без отмены, возвратов может быть несколько (0.0697ms)
+  error: relation "order_items" does not exist
+      at D:\Projects\sber-arch-conf-2026\experiment\build-check\qwentest-medium-simple\node_modules\pg-pool\index.js:45:11
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async initDb (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/src/db.ts:6:3)
+      at async setup (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/src/app.ts:33:3)
+      at async TestContext.<anonymous> (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/test/app.test.ts:64:3)
+      at async TestHook.run (node:internal/test_runner/test:1409:7) {
+    length: 109,
+    severity: 'ERROR',
+    code: '42P01',
+    detail: undefined,
+    hint: undefined,
+    position: undefined,
+    internalPosition: undefined,
+    internalQuery: undefined,
+    where: undefined,
+    schema: undefined,
+    table: undefined,
+    column: undefined,
+    dataType: undefined,
+    constraint: undefined,
+    file: 'namespace.c',
+    line: '639',
+    routine: 'RangeVarGetRelidExtended'
+  }
+
+test at test\app.test.ts:556:1
+✖ возврат считается пропорционально скидке заказа (0.0483ms)
+  error: relation "order_items" does not exist
+      at D:\Projects\sber-arch-conf-2026\experiment\build-check\qwentest-medium-simple\node_modules\pg-pool\index.js:45:11
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async initDb (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/src/db.ts:6:3)
+      at async setup (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/src/app.ts:33:3)
+      at async TestContext.<anonymous> (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/test/app.test.ts:64:3)
+      at async TestHook.run (node:internal/test_runner/test:1409:7) {
+    length: 109,
+    severity: 'ERROR',
+    code: '42P01',
+    detail: undefined,
+    hint: undefined,
+    position: undefined,
+    internalPosition: undefined,
+    internalQuery: undefined,
+    where: undefined,
+    schema: undefined,
+    table: undefined,
+    column: undefined,
+    dataType: undefined,
+    constraint: undefined,
+    file: 'namespace.c',
+    line: '639',
+    routine: 'RangeVarGetRelidExtended'
+  }
+
+test at test\app.test.ts:576:1
+✖ возврат не больше оплаченного и распределяется по платежам (0.0343ms)
+  error: relation "order_items" does not exist
+      at D:\Projects\sber-arch-conf-2026\experiment\build-check\qwentest-medium-simple\node_modules\pg-pool\index.js:45:11
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async initDb (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/src/db.ts:6:3)
+      at async setup (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/src/app.ts:33:3)
+      at async TestContext.<anonymous> (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/test/app.test.ts:64:3)
+      at async TestHook.run (node:internal/test_runner/test:1409:7) {
+    length: 109,
+    severity: 'ERROR',
+    code: '42P01',
+    detail: undefined,
+    hint: undefined,
+    position: undefined,
+    internalPosition: undefined,
+    internalQuery: undefined,
+    where: undefined,
+    schema: undefined,
+    table: undefined,
+    column: undefined,
+    dataType: undefined,
+    constraint: undefined,
+    file: 'namespace.c',
+    line: '639',
+    routine: 'RangeVarGetRelidExtended'
+  }
+
+test at test\app.test.ts:600:1
+✖ возврат частично оплаченного заказа ограничен оплаченной суммой (0.0357ms)
+  error: relation "order_items" does not exist
+      at D:\Projects\sber-arch-conf-2026\experiment\build-check\qwentest-medium-simple\node_modules\pg-pool\index.js:45:11
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async initDb (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/src/db.ts:6:3)
+      at async setup (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/src/app.ts:33:3)
+      at async TestContext.<anonymous> (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/test/app.test.ts:64:3)
+      at async TestHook.run (node:internal/test_runner/test:1409:7) {
+    length: 109,
+    severity: 'ERROR',
+    code: '42P01',
+    detail: undefined,
+    hint: undefined,
+    position: undefined,
+    internalPosition: undefined,
+    internalQuery: undefined,
+    where: undefined,
+    schema: undefined,
+    table: undefined,
+    column: undefined,
+    dataType: undefined,
+    constraint: undefined,
+    file: 'namespace.c',
+    line: '639',
+    routine: 'RangeVarGetRelidExtended'
+  }
+
+test at test\app.test.ts:616:1
+✖ после частичного возврата отмена возвращает только остаток (0.0389ms)
+  error: relation "order_items" does not exist
+      at D:\Projects\sber-arch-conf-2026\experiment\build-check\qwentest-medium-simple\node_modules\pg-pool\index.js:45:11
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async initDb (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/src/db.ts:6:3)
+      at async setup (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/src/app.ts:33:3)
+      at async TestContext.<anonymous> (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/test/app.test.ts:64:3)
+      at async TestHook.run (node:internal/test_runner/test:1409:7) {
+    length: 109,
+    severity: 'ERROR',
+    code: '42P01',
+    detail: undefined,
+    hint: undefined,
+    position: undefined,
+    internalPosition: undefined,
+    internalQuery: undefined,
+    where: undefined,
+    schema: undefined,
+    table: undefined,
+    column: undefined,
+    dataType: undefined,
+    constraint: undefined,
+    file: 'namespace.c',
+    line: '639',
+    routine: 'RangeVarGetRelidExtended'
+  }
+
+test at test\app.test.ts:639:1
+✖ возврат позиций: права, регион и валидация (0.038ms)
+  error: relation "order_items" does not exist
+      at D:\Projects\sber-arch-conf-2026\experiment\build-check\qwentest-medium-simple\node_modules\pg-pool\index.js:45:11
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async initDb (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/src/db.ts:6:3)
+      at async setup (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/src/app.ts:33:3)
+      at async TestContext.<anonymous> (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/test/app.test.ts:64:3)
+      at async TestHook.run (node:internal/test_runner/test:1409:7) {
+    length: 109,
+    severity: 'ERROR',
+    code: '42P01',
+    detail: undefined,
+    hint: undefined,
+    position: undefined,
+    internalPosition: undefined,
+    internalQuery: undefined,
+    where: undefined,
+    schema: undefined,
+    table: undefined,
+    column: undefined,
+    dataType: undefined,
+    constraint: undefined,
+    file: 'namespace.c',
+    line: '639',
+    routine: 'RangeVarGetRelidExtended'
+  }
+
+test at test\app.test.ts:667:1
+✖ требует известный способ оплаты (0.0375ms)
+  error: relation "order_items" does not exist
+      at D:\Projects\sber-arch-conf-2026\experiment\build-check\qwentest-medium-simple\node_modules\pg-pool\index.js:45:11
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async initDb (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/src/db.ts:6:3)
+      at async setup (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/src/app.ts:33:3)
+      at async TestContext.<anonymous> (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/test/app.test.ts:64:3)
+      at async TestHook.run (node:internal/test_runner/test:1409:7) {
+    length: 109,
+    severity: 'ERROR',
+    code: '42P01',
+    detail: undefined,
+    hint: undefined,
+    position: undefined,
+    internalPosition: undefined,
+    internalQuery: undefined,
+    where: undefined,
+    schema: undefined,
+    table: undefined,
+    column: undefined,
+    dataType: undefined,
+    constraint: undefined,
+    file: 'namespace.c',
+    line: '639',
+    routine: 'RangeVarGetRelidExtended'
+  }
+
+test at test\app.test.ts:682:1
+✖ отменяет неоплаченный заказ и возвращает остатки на склад (0.0378ms)
+  error: relation "order_items" does not exist
+      at D:\Projects\sber-arch-conf-2026\experiment\build-check\qwentest-medium-simple\node_modules\pg-pool\index.js:45:11
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async initDb (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/src/db.ts:6:3)
+      at async setup (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/src/app.ts:33:3)
+      at async TestContext.<anonymous> (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/test/app.test.ts:64:3)
+      at async TestHook.run (node:internal/test_runner/test:1409:7) {
+    length: 109,
+    severity: 'ERROR',
+    code: '42P01',
+    detail: undefined,
+    hint: undefined,
+    position: undefined,
+    internalPosition: undefined,
+    internalQuery: undefined,
+    where: undefined,
+    schema: undefined,
+    table: undefined,
+    column: undefined,
+    dataType: undefined,
+    constraint: undefined,
+    file: 'namespace.c',
+    line: '639',
+    routine: 'RangeVarGetRelidExtended'
+  }
+
+test at test\app.test.ts:704:1
+✖ отменяет оплаченный картой заказ с возвратом через карточный шлюз (0.0372ms)
+  error: relation "order_items" does not exist
+      at D:\Projects\sber-arch-conf-2026\experiment\build-check\qwentest-medium-simple\node_modules\pg-pool\index.js:45:11
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async initDb (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/src/db.ts:6:3)
+      at async setup (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/src/app.ts:33:3)
+      at async TestContext.<anonymous> (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/test/app.test.ts:64:3)
+      at async TestHook.run (node:internal/test_runner/test:1409:7) {
+    length: 109,
+    severity: 'ERROR',
+    code: '42P01',
+    detail: undefined,
+    hint: undefined,
+    position: undefined,
+    internalPosition: undefined,
+    internalQuery: undefined,
+    where: undefined,
+    schema: undefined,
+    table: undefined,
+    column: undefined,
+    dataType: undefined,
+    constraint: undefined,
+    file: 'namespace.c',
+    line: '639',
+    routine: 'RangeVarGetRelidExtended'
+  }
+
+test at test\app.test.ts:728:1
+✖ отменяет оплаченный через PayPal заказ с возвратом через PayPal (0.0394ms)
+  error: relation "order_items" does not exist
+      at D:\Projects\sber-arch-conf-2026\experiment\build-check\qwentest-medium-simple\node_modules\pg-pool\index.js:45:11
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async initDb (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/src/db.ts:6:3)
+      at async setup (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/src/app.ts:33:3)
+      at async TestContext.<anonymous> (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/test/app.test.ts:64:3)
+      at async TestHook.run (node:internal/test_runner/test:1409:7) {
+    length: 109,
+    severity: 'ERROR',
+    code: '42P01',
+    detail: undefined,
+    hint: undefined,
+    position: undefined,
+    internalPosition: undefined,
+    internalQuery: undefined,
+    where: undefined,
+    schema: undefined,
+    table: undefined,
+    column: undefined,
+    dataType: undefined,
+    constraint: undefined,
+    file: 'namespace.c',
+    line: '639',
+    routine: 'RangeVarGetRelidExtended'
+  }
+
+test at test\app.test.ts:747:1
+✖ админ помечает оплаченный заказ доставленным, после доставки отмена запрещена (0.0523ms)
+  error: relation "order_items" does not exist
+      at D:\Projects\sber-arch-conf-2026\experiment\build-check\qwentest-medium-simple\node_modules\pg-pool\index.js:45:11
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async initDb (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/src/db.ts:6:3)
+      at async setup (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/src/app.ts:33:3)
+      at async TestContext.<anonymous> (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/test/app.test.ts:64:3)
+      at async TestHook.run (node:internal/test_runner/test:1409:7) {
+    length: 109,
+    severity: 'ERROR',
+    code: '42P01',
+    detail: undefined,
+    hint: undefined,
+    position: undefined,
+    internalPosition: undefined,
+    internalQuery: undefined,
+    where: undefined,
+    schema: undefined,
+    table: undefined,
+    column: undefined,
+    dataType: undefined,
+    constraint: undefined,
+    file: 'namespace.c',
+    line: '639',
+    routine: 'RangeVarGetRelidExtended'
+  }
+
+test at test\app.test.ts:774:1
+✖ адрес доставки обязателен, регион заказа берётся из адреса (0.0425ms)
+  error: relation "order_items" does not exist
+      at D:\Projects\sber-arch-conf-2026\experiment\build-check\qwentest-medium-simple\node_modules\pg-pool\index.js:45:11
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async initDb (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/src/db.ts:6:3)
+      at async setup (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/src/app.ts:33:3)
+      at async TestContext.<anonymous> (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/test/app.test.ts:64:3)
+      at async TestHook.run (node:internal/test_runner/test:1409:7) {
+    length: 109,
+    severity: 'ERROR',
+    code: '42P01',
+    detail: undefined,
+    hint: undefined,
+    position: undefined,
+    internalPosition: undefined,
+    internalQuery: undefined,
+    where: undefined,
+    schema: undefined,
+    table: undefined,
+    column: undefined,
+    dataType: undefined,
+    constraint: undefined,
+    file: 'namespace.c',
+    line: '639',
+    routine: 'RangeVarGetRelidExtended'
+  }
+
+test at test\app.test.ts:797:1
+✖ менеджер и админ видят и отменяют только заказы своего региона (0.0425ms)
+  error: relation "order_items" does not exist
+      at D:\Projects\sber-arch-conf-2026\experiment\build-check\qwentest-medium-simple\node_modules\pg-pool\index.js:45:11
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async initDb (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/src/db.ts:6:3)
+      at async setup (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/src/app.ts:33:3)
+      at async TestContext.<anonymous> (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/test/app.test.ts:64:3)
+      at async TestHook.run (node:internal/test_runner/test:1409:7) {
+    length: 109,
+    severity: 'ERROR',
+    code: '42P01',
+    detail: undefined,
+    hint: undefined,
+    position: undefined,
+    internalPosition: undefined,
+    internalQuery: undefined,
+    where: undefined,
+    schema: undefined,
+    table: undefined,
+    column: undefined,
+    dataType: undefined,
+    constraint: undefined,
+    file: 'namespace.c',
+    line: '639',
+    routine: 'RangeVarGetRelidExtended'
+  }
+
+test at test\app.test.ts:835:1
+✖ поддержка видит платежи только своего региона (0.0441ms)
+  error: relation "order_items" does not exist
+      at D:\Projects\sber-arch-conf-2026\experiment\build-check\qwentest-medium-simple\node_modules\pg-pool\index.js:45:11
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async initDb (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/src/db.ts:6:3)
+      at async setup (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/src/app.ts:33:3)
+      at async TestContext.<anonymous> (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/test/app.test.ts:64:3)
+      at async TestHook.run (node:internal/test_runner/test:1409:7) {
+    length: 109,
+    severity: 'ERROR',
+    code: '42P01',
+    detail: undefined,
+    hint: undefined,
+    position: undefined,
+    internalPosition: undefined,
+    internalQuery: undefined,
+    where: undefined,
+    schema: undefined,
+    table: undefined,
+    column: undefined,
+    dataType: undefined,
+    constraint: undefined,
+    file: 'namespace.c',
+    line: '639',
+    routine: 'RangeVarGetRelidExtended'
+  }
+
+test at test\app.test.ts:858:1
+✖ причина отмены обязательна (0.0417ms)
+  error: relation "order_items" does not exist
+      at D:\Projects\sber-arch-conf-2026\experiment\build-check\qwentest-medium-simple\node_modules\pg-pool\index.js:45:11
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async initDb (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/src/db.ts:6:3)
+      at async setup (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/src/app.ts:33:3)
+      at async TestContext.<anonymous> (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/test/app.test.ts:64:3)
+      at async TestHook.run (node:internal/test_runner/test:1409:7) {
+    length: 109,
+    severity: 'ERROR',
+    code: '42P01',
+    detail: undefined,
+    hint: undefined,
+    position: undefined,
+    internalPosition: undefined,
+    internalQuery: undefined,
+    where: undefined,
+    schema: undefined,
+    table: undefined,
+    column: undefined,
+    dataType: undefined,
+    constraint: undefined,
+    file: 'namespace.c',
+    line: '639',
+    routine: 'RangeVarGetRelidExtended'
+  }
+
+test at test\app.test.ts:874:1
+✖ после начала сборки отмена запрещена и покупателю, и админу (0.0428ms)
+  error: relation "order_items" does not exist
+      at D:\Projects\sber-arch-conf-2026\experiment\build-check\qwentest-medium-simple\node_modules\pg-pool\index.js:45:11
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async initDb (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/src/db.ts:6:3)
+      at async setup (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/src/app.ts:33:3)
+      at async TestContext.<anonymous> (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/test/app.test.ts:64:3)
+      at async TestHook.run (node:internal/test_runner/test:1409:7) {
+    length: 109,
+    severity: 'ERROR',
+    code: '42P01',
+    detail: undefined,
+    hint: undefined,
+    position: undefined,
+    internalPosition: undefined,
+    internalQuery: undefined,
+    where: undefined,
+    schema: undefined,
+    table: undefined,
+    column: undefined,
+    dataType: undefined,
+    constraint: undefined,
+    file: 'namespace.c',
+    line: '639',
+    routine: 'RangeVarGetRelidExtended'
+  }
+
+test at test\app.test.ts:912:1
+✖ неоплаченный заказ после начала сборки отменить нельзя, до начала — можно (0.0413ms)
+  error: relation "order_items" does not exist
+      at D:\Projects\sber-arch-conf-2026\experiment\build-check\qwentest-medium-simple\node_modules\pg-pool\index.js:45:11
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async initDb (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/src/db.ts:6:3)
+      at async setup (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/src/app.ts:33:3)
+      at async TestContext.<anonymous> (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/test/app.test.ts:64:3)
+      at async TestHook.run (node:internal/test_runner/test:1409:7) {
+    length: 109,
+    severity: 'ERROR',
+    code: '42P01',
+    detail: undefined,
+    hint: undefined,
+    position: undefined,
+    internalPosition: undefined,
+    internalQuery: undefined,
+    where: undefined,
+    schema: undefined,
+    table: undefined,
+    column: undefined,
+    dataType: undefined,
+    constraint: undefined,
+    file: 'namespace.c',
+    line: '639',
+    routine: 'RangeVarGetRelidExtended'
+  }
+
+test at test\app.test.ts:937:1
+✖ параллельная отмена возвращает остатки ровно один раз (0.0423ms)
+  error: relation "order_items" does not exist
+      at D:\Projects\sber-arch-conf-2026\experiment\build-check\qwentest-medium-simple\node_modules\pg-pool\index.js:45:11
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async initDb (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/src/db.ts:6:3)
+      at async setup (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/src/app.ts:33:3)
+      at async TestContext.<anonymous> (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/test/app.test.ts:64:3)
+      at async TestHook.run (node:internal/test_runner/test:1409:7) {
+    length: 109,
+    severity: 'ERROR',
+    code: '42P01',
+    detail: undefined,
+    hint: undefined,
+    position: undefined,
+    internalPosition: undefined,
+    internalQuery: undefined,
+    where: undefined,
+    schema: undefined,
+    table: undefined,
+    column: undefined,
+    dataType: undefined,
+    constraint: undefined,
+    file: 'namespace.c',
+    line: '639',
+    routine: 'RangeVarGetRelidExtended'
+  }
+
+test at test\app.test.ts:953:1
+✖ покупатель видит только свои заказы, админ — все (0.0421ms)
+  error: relation "order_items" does not exist
+      at D:\Projects\sber-arch-conf-2026\experiment\build-check\qwentest-medium-simple\node_modules\pg-pool\index.js:45:11
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async initDb (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/src/db.ts:6:3)
+      at async setup (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/src/app.ts:33:3)
+      at async TestContext.<anonymous> (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/test/app.test.ts:64:3)
+      at async TestHook.run (node:internal/test_runner/test:1409:7) {
+    length: 109,
+    severity: 'ERROR',
+    code: '42P01',
+    detail: undefined,
+    hint: undefined,
+    position: undefined,
+    internalPosition: undefined,
+    internalQuery: undefined,
+    where: undefined,
+    schema: undefined,
+    table: undefined,
+    column: undefined,
+    dataType: undefined,
+    constraint: undefined,
+    file: 'namespace.c',
+    line: '639',
+    routine: 'RangeVarGetRelidExtended'
+  }
+
+test at test\app.test.ts:981:1
+✖ менеджер видит все заказы, но не управляет ими (0.0414ms)
+  error: relation "order_items" does not exist
+      at D:\Projects\sber-arch-conf-2026\experiment\build-check\qwentest-medium-simple\node_modules\pg-pool\index.js:45:11
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async initDb (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/src/db.ts:6:3)
+      at async setup (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/src/app.ts:33:3)
+      at async TestContext.<anonymous> (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/test/app.test.ts:64:3)
+      at async TestHook.run (node:internal/test_runner/test:1409:7) {
+    length: 109,
+    severity: 'ERROR',
+    code: '42P01',
+    detail: undefined,
+    hint: undefined,
+    position: undefined,
+    internalPosition: undefined,
+    internalQuery: undefined,
+    where: undefined,
+    schema: undefined,
+    table: undefined,
+    column: undefined,
+    dataType: undefined,
+    constraint: undefined,
+    file: 'namespace.c',
+    line: '639',
+    routine: 'RangeVarGetRelidExtended'
+  }
+
+test at test\app.test.ts:1007:1
+✖ админ отменяет чужой неоплаченный заказ, уведомление уходит покупателю (0.0415ms)
+  error: relation "order_items" does not exist
+      at D:\Projects\sber-arch-conf-2026\experiment\build-check\qwentest-medium-simple\node_modules\pg-pool\index.js:45:11
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async initDb (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/src/db.ts:6:3)
+      at async setup (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/src/app.ts:33:3)
+      at async TestContext.<anonymous> (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/test/app.test.ts:64:3)
+      at async TestHook.run (node:internal/test_runner/test:1409:7) {
+    length: 109,
+    severity: 'ERROR',
+    code: '42P01',
+    detail: undefined,
+    hint: undefined,
+    position: undefined,
+    internalPosition: undefined,
+    internalQuery: undefined,
+    where: undefined,
+    schema: undefined,
+    table: undefined,
+    column: undefined,
+    dataType: undefined,
+    constraint: undefined,
+    file: 'namespace.c',
+    line: '639',
+    routine: 'RangeVarGetRelidExtended'
+  }
+
+test at test\app.test.ts:1023:1
+✖ админ отменяет чужой оплаченный заказ с возвратом через провайдера оплаты (0.042ms)
+  error: relation "order_items" does not exist
+      at D:\Projects\sber-arch-conf-2026\experiment\build-check\qwentest-medium-simple\node_modules\pg-pool\index.js:45:11
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async initDb (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/src/db.ts:6:3)
+      at async setup (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/src/app.ts:33:3)
+      at async TestContext.<anonymous> (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/test/app.test.ts:64:3)
+      at async TestHook.run (node:internal/test_runner/test:1409:7) {
+    length: 109,
+    severity: 'ERROR',
+    code: '42P01',
+    detail: undefined,
+    hint: undefined,
+    position: undefined,
+    internalPosition: undefined,
+    internalQuery: undefined,
+    where: undefined,
+    schema: undefined,
+    table: undefined,
+    column: undefined,
+    dataType: undefined,
+    constraint: undefined,
+    file: 'namespace.c',
+    line: '639',
+    routine: 'RangeVarGetRelidExtended'
+  }
+
+test at test\app.test.ts:1042:1
+✖ поддержка видит платежи, но не может делать возврат (0.0526ms)
+  error: relation "order_items" does not exist
+      at D:\Projects\sber-arch-conf-2026\experiment\build-check\qwentest-medium-simple\node_modules\pg-pool\index.js:45:11
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async initDb (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/src/db.ts:6:3)
+      at async setup (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/src/app.ts:33:3)
+      at async TestContext.<anonymous> (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/test/app.test.ts:64:3)
+      at async TestHook.run (node:internal/test_runner/test:1409:7) {
+    length: 109,
+    severity: 'ERROR',
+    code: '42P01',
+    detail: undefined,
+    hint: undefined,
+    position: undefined,
+    internalPosition: undefined,
+    internalQuery: undefined,
+    where: undefined,
+    schema: undefined,
+    table: undefined,
+    column: undefined,
+    dataType: undefined,
+    constraint: undefined,
+    file: 'namespace.c',
+    line: '639',
+    routine: 'RangeVarGetRelidExtended'
+  }
+
+test at test\app.test.ts:76:1
+✖ D:\Projects\sber-arch-conf-2026\experiment\build-check\qwentest-medium-simple\test\app.test.ts (0.2707ms)
+  TypeError [Error]: Cannot read properties of undefined (reading 'close')
+      at file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/test/app.test.ts:77:41
+      at new Promise (<anonymous>)
+      at TestContext.<anonymous> (file:///D:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-simple/test/app.test.ts:77:9)
+      at TestHook.runInAsyncScope (node:async_hooks:226:14)
+      at TestHook.run (node:internal/test_runner/test:1402:25)
+      at TestHook.run (node:internal/test_runner/test:1757:18)
+      at TestHook.run (node:internal/util:581:20)
+      at Test.runHook (node:internal/test_runner/test:1289:20)
+      at after (node:internal/test_runner/test:1342:20)
+      at Test.run (node:internal/test_runner/test:1428:13)

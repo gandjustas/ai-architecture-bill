@@ -1,0 +1,1509 @@
+[
+  {
+    "method": "POST",
+    "path": "/register",
+    "body": {
+      "email": "adminA-mxnfb3db@test.local",
+      "password": "Passw0rd!x-long"
+    },
+    "status": 201,
+    "response": {
+      "id": "94e9c2ec-6ce6-44ae-8b2c-28ee9df68b1e",
+      "role": "buyer"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/login",
+    "body": {
+      "email": "adminA-mxnfb3db@test.local",
+      "password": "Passw0rd!x-long"
+    },
+    "status": 200,
+    "response": {
+      "token": "dcf4498e79b0c4e66fe5a9da7e71ec9faa9fb6fc982b9853174d4735b1f7256b"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/register",
+    "body": {
+      "email": "c2-mxnfb3db@test.local",
+      "password": "Passw0rd!x-long"
+    },
+    "status": 201,
+    "response": {
+      "id": "174660e9-a126-49cf-bcbf-e0a01d56afa3",
+      "role": "buyer"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/login",
+    "body": {
+      "email": "c2-mxnfb3db@test.local",
+      "password": "Passw0rd!x-long"
+    },
+    "status": 200,
+    "response": {
+      "token": "b486abd774bdbd6505560ae16204d98adda26446fe49a25a97a31d426afa1a5f"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/register",
+    "body": {
+      "email": "c1-mxnfb3db@test.local",
+      "password": "Passw0rd!x-long"
+    },
+    "status": 201,
+    "response": {
+      "id": "30c6363c-c0d1-40ab-ae26-bd5b8e18fc7c",
+      "role": "buyer"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/login",
+    "body": {
+      "email": "c1-mxnfb3db@test.local",
+      "password": "Passw0rd!x-long"
+    },
+    "status": 200,
+    "response": {
+      "token": "62864d898b6c0b9aa74601cbe52bdc7e6a271bb10f47e49cfb8704e49c7481db"
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/cart",
+    "status": 200,
+    "response": []
+  },
+  {
+    "method": "POST",
+    "path": "/products",
+    "body": {
+      "name": "Test P1 mxnfb3db",
+      "price": 100000,
+      "stock": 100,
+      "currency": "RUB"
+    },
+    "status": 403,
+    "response": {
+      "error": "Требуется администратор"
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/products",
+    "status": 200,
+    "response": []
+  },
+  {
+    "method": "POST",
+    "path": "/products",
+    "body": {
+      "name": "Test P1 mxnfb3db",
+      "price": 100000,
+      "stock": 100,
+      "currency": "RUB"
+    },
+    "status": 201,
+    "response": {
+      "id": "1873fa21-68a8-4313-ab9b-1f603ad8a201",
+      "currency": "RUB",
+      "name": "Test P1 mxnfb3db",
+      "price": 100000,
+      "stock": 100
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/products",
+    "body": {
+      "name": "Test P2 mxnfb3db",
+      "price": 25000,
+      "stock": 100,
+      "currency": "RUB"
+    },
+    "status": 201,
+    "response": {
+      "id": "a351b595-6fd6-4e7a-b6c5-e76604969242",
+      "currency": "RUB",
+      "name": "Test P2 mxnfb3db",
+      "price": 25000,
+      "stock": 100
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/products",
+    "body": {
+      "name": "Test P3 mxnfb3db",
+      "price": 3000,
+      "stock": 100,
+      "currency": "RUB"
+    },
+    "status": 201,
+    "response": {
+      "id": "aaa9cd13-cd64-47e9-bf8e-6a48d43a2514",
+      "currency": "RUB",
+      "name": "Test P3 mxnfb3db",
+      "price": 3000,
+      "stock": 100
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/products",
+    "body": {
+      "name": "Test P4 mxnfb3db",
+      "price": 300000,
+      "stock": 100,
+      "currency": "RUB"
+    },
+    "status": 201,
+    "response": {
+      "id": "fc7f85bc-6880-43da-8796-d416379780a9",
+      "currency": "RUB",
+      "name": "Test P4 mxnfb3db",
+      "price": 300000,
+      "stock": 100
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/products",
+    "body": {
+      "name": "Test U1 mxnfb3db",
+      "price": 1000,
+      "stock": 100,
+      "currency": "USD"
+    },
+    "status": 201,
+    "response": {
+      "id": "06afb298-dc85-4b21-a0da-f7adeedf6b39",
+      "currency": "USD",
+      "name": "Test U1 mxnfb3db",
+      "price": 1000,
+      "stock": 100
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/products",
+    "status": 200,
+    "response": [
+      {
+        "id": "1873fa21-68a8-4313-ab9b-1f603ad8a201",
+        "currency": "RUB",
+        "name": "Test P1 mxnfb3db",
+        "price": 100000,
+        "stock": 100
+      },
+      {
+        "id": "a351b595-6fd6-4e7a-b6c5-e76604969242",
+        "currency": "RUB",
+        "name": "Test P2 mxnfb3db",
+        "price": 25000,
+        "stock": 100
+      },
+      {
+        "id": "aaa9cd13-cd64-47e9-bf8e-6a48d43a2514",
+        "currency": "RUB",
+        "name": "Test P3 mxnfb3db",
+        "price": 3000,
+        "stock": 100
+      },
+      {
+        "id": "fc7f85bc-6880-43da-8796-d416379780a9",
+        "currency": "RUB",
+        "name": "Test P4 mxnfb3db",
+        "price": 300000,
+        "stock": 100
+      },
+      {
+        "id": "06afb298-dc85-4b21-a0da-f7adeedf6b39",
+        "currency": "USD",
+        "name": "Test U1 mxnfb3db",
+        "price": 1000,
+        "stock": 100
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/products",
+    "status": 200,
+    "response": [
+      {
+        "id": "1873fa21-68a8-4313-ab9b-1f603ad8a201",
+        "currency": "RUB",
+        "name": "Test P1 mxnfb3db",
+        "price": 100000,
+        "stock": 100
+      },
+      {
+        "id": "a351b595-6fd6-4e7a-b6c5-e76604969242",
+        "currency": "RUB",
+        "name": "Test P2 mxnfb3db",
+        "price": 25000,
+        "stock": 100
+      },
+      {
+        "id": "aaa9cd13-cd64-47e9-bf8e-6a48d43a2514",
+        "currency": "RUB",
+        "name": "Test P3 mxnfb3db",
+        "price": 3000,
+        "stock": 100
+      },
+      {
+        "id": "fc7f85bc-6880-43da-8796-d416379780a9",
+        "currency": "RUB",
+        "name": "Test P4 mxnfb3db",
+        "price": 300000,
+        "stock": 100
+      },
+      {
+        "id": "06afb298-dc85-4b21-a0da-f7adeedf6b39",
+        "currency": "USD",
+        "name": "Test U1 mxnfb3db",
+        "price": 1000,
+        "stock": 100
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/cart",
+    "status": 200,
+    "response": []
+  },
+  {
+    "method": "PUT",
+    "path": "/cart/1873fa21-68a8-4313-ab9b-1f603ad8a201",
+    "body": {
+      "quantity": 2
+    },
+    "status": 204,
+    "response": ""
+  },
+  {
+    "method": "POST",
+    "path": "/orders",
+    "status": 201,
+    "response": {
+      "buyerId": "30c6363c-c0d1-40ab-ae26-bd5b8e18fc7c",
+      "items": [
+        {
+          "productId": "1873fa21-68a8-4313-ab9b-1f603ad8a201",
+          "quantity": 2,
+          "name": "Test P1 mxnfb3db",
+          "price": 100000,
+          "currency": "RUB"
+        }
+      ],
+      "total": 200000,
+      "currency": "RUB",
+      "status": "pending",
+      "id": "6b54bde6-f873-4b8f-bc57-b1141c53ba3e",
+      "createdAt": "2026-12-14T15:24:21.685Z"
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/products",
+    "status": 200,
+    "response": [
+      {
+        "id": "1873fa21-68a8-4313-ab9b-1f603ad8a201",
+        "currency": "RUB",
+        "name": "Test P1 mxnfb3db",
+        "price": 100000,
+        "stock": 98
+      },
+      {
+        "id": "a351b595-6fd6-4e7a-b6c5-e76604969242",
+        "currency": "RUB",
+        "name": "Test P2 mxnfb3db",
+        "price": 25000,
+        "stock": 100
+      },
+      {
+        "id": "aaa9cd13-cd64-47e9-bf8e-6a48d43a2514",
+        "currency": "RUB",
+        "name": "Test P3 mxnfb3db",
+        "price": 3000,
+        "stock": 100
+      },
+      {
+        "id": "fc7f85bc-6880-43da-8796-d416379780a9",
+        "currency": "RUB",
+        "name": "Test P4 mxnfb3db",
+        "price": 300000,
+        "stock": 100
+      },
+      {
+        "id": "06afb298-dc85-4b21-a0da-f7adeedf6b39",
+        "currency": "USD",
+        "name": "Test U1 mxnfb3db",
+        "price": 1000,
+        "stock": 100
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/products",
+    "status": 200,
+    "response": [
+      {
+        "id": "1873fa21-68a8-4313-ab9b-1f603ad8a201",
+        "currency": "RUB",
+        "name": "Test P1 mxnfb3db",
+        "price": 100000,
+        "stock": 98
+      },
+      {
+        "id": "a351b595-6fd6-4e7a-b6c5-e76604969242",
+        "currency": "RUB",
+        "name": "Test P2 mxnfb3db",
+        "price": 25000,
+        "stock": 100
+      },
+      {
+        "id": "aaa9cd13-cd64-47e9-bf8e-6a48d43a2514",
+        "currency": "RUB",
+        "name": "Test P3 mxnfb3db",
+        "price": 3000,
+        "stock": 100
+      },
+      {
+        "id": "fc7f85bc-6880-43da-8796-d416379780a9",
+        "currency": "RUB",
+        "name": "Test P4 mxnfb3db",
+        "price": 300000,
+        "stock": 100
+      },
+      {
+        "id": "06afb298-dc85-4b21-a0da-f7adeedf6b39",
+        "currency": "USD",
+        "name": "Test U1 mxnfb3db",
+        "price": 1000,
+        "stock": 100
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/cart",
+    "status": 200,
+    "response": []
+  },
+  {
+    "method": "PUT",
+    "path": "/cart/aaa9cd13-cd64-47e9-bf8e-6a48d43a2514",
+    "body": {
+      "quantity": 101
+    },
+    "status": 409,
+    "response": {
+      "error": "Недостаточно товара — Test P3 mxnfb3db"
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/products",
+    "status": 200,
+    "response": [
+      {
+        "id": "1873fa21-68a8-4313-ab9b-1f603ad8a201",
+        "currency": "RUB",
+        "name": "Test P1 mxnfb3db",
+        "price": 100000,
+        "stock": 98
+      },
+      {
+        "id": "a351b595-6fd6-4e7a-b6c5-e76604969242",
+        "currency": "RUB",
+        "name": "Test P2 mxnfb3db",
+        "price": 25000,
+        "stock": 100
+      },
+      {
+        "id": "aaa9cd13-cd64-47e9-bf8e-6a48d43a2514",
+        "currency": "RUB",
+        "name": "Test P3 mxnfb3db",
+        "price": 3000,
+        "stock": 100
+      },
+      {
+        "id": "fc7f85bc-6880-43da-8796-d416379780a9",
+        "currency": "RUB",
+        "name": "Test P4 mxnfb3db",
+        "price": 300000,
+        "stock": 100
+      },
+      {
+        "id": "06afb298-dc85-4b21-a0da-f7adeedf6b39",
+        "currency": "USD",
+        "name": "Test U1 mxnfb3db",
+        "price": 1000,
+        "stock": 100
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/cart",
+    "status": 200,
+    "response": []
+  },
+  {
+    "method": "POST",
+    "path": "/orders/6b54bde6-f873-4b8f-bc57-b1141c53ba3e/pay",
+    "body": {
+      "method": "card",
+      "cardToken": "tok_success"
+    },
+    "status": 200,
+    "response": {
+      "id": "6b54bde6-f873-4b8f-bc57-b1141c53ba3e",
+      "buyerId": "30c6363c-c0d1-40ab-ae26-bd5b8e18fc7c",
+      "total": 200000,
+      "currency": "RUB",
+      "status": "paid",
+      "createdAt": "2026-12-14T15:24:21.685Z",
+      "items": [
+        {
+          "productId": "1873fa21-68a8-4313-ab9b-1f603ad8a201",
+          "quantity": 2,
+          "price": 100000,
+          "currency": "RUB",
+          "name": "Test P1 mxnfb3db"
+        }
+      ]
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/orders",
+    "status": 200,
+    "response": [
+      {
+        "id": "6b54bde6-f873-4b8f-bc57-b1141c53ba3e",
+        "buyerId": "30c6363c-c0d1-40ab-ae26-bd5b8e18fc7c",
+        "total": 200000,
+        "currency": "RUB",
+        "status": "paid",
+        "createdAt": "2026-12-14T15:24:21.685Z",
+        "items": [
+          {
+            "productId": "1873fa21-68a8-4313-ab9b-1f603ad8a201",
+            "quantity": 2,
+            "price": 100000,
+            "currency": "RUB",
+            "name": "Test P1 mxnfb3db"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/products",
+    "status": 200,
+    "response": [
+      {
+        "id": "1873fa21-68a8-4313-ab9b-1f603ad8a201",
+        "currency": "RUB",
+        "name": "Test P1 mxnfb3db",
+        "price": 100000,
+        "stock": 98
+      },
+      {
+        "id": "a351b595-6fd6-4e7a-b6c5-e76604969242",
+        "currency": "RUB",
+        "name": "Test P2 mxnfb3db",
+        "price": 25000,
+        "stock": 100
+      },
+      {
+        "id": "aaa9cd13-cd64-47e9-bf8e-6a48d43a2514",
+        "currency": "RUB",
+        "name": "Test P3 mxnfb3db",
+        "price": 3000,
+        "stock": 100
+      },
+      {
+        "id": "fc7f85bc-6880-43da-8796-d416379780a9",
+        "currency": "RUB",
+        "name": "Test P4 mxnfb3db",
+        "price": 300000,
+        "stock": 100
+      },
+      {
+        "id": "06afb298-dc85-4b21-a0da-f7adeedf6b39",
+        "currency": "USD",
+        "name": "Test U1 mxnfb3db",
+        "price": 1000,
+        "stock": 100
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/cart",
+    "status": 200,
+    "response": []
+  },
+  {
+    "method": "PUT",
+    "path": "/cart/a351b595-6fd6-4e7a-b6c5-e76604969242",
+    "body": {
+      "quantity": 1
+    },
+    "status": 204,
+    "response": ""
+  },
+  {
+    "method": "POST",
+    "path": "/orders",
+    "status": 201,
+    "response": {
+      "buyerId": "30c6363c-c0d1-40ab-ae26-bd5b8e18fc7c",
+      "items": [
+        {
+          "productId": "a351b595-6fd6-4e7a-b6c5-e76604969242",
+          "quantity": 1,
+          "name": "Test P2 mxnfb3db",
+          "price": 25000,
+          "currency": "RUB"
+        }
+      ],
+      "total": 25000,
+      "currency": "RUB",
+      "status": "pending",
+      "id": "f3bc4551-133a-4c13-ba86-167c3386b59e",
+      "createdAt": "2026-12-14T15:24:21.723Z"
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/products",
+    "status": 200,
+    "response": [
+      {
+        "id": "1873fa21-68a8-4313-ab9b-1f603ad8a201",
+        "currency": "RUB",
+        "name": "Test P1 mxnfb3db",
+        "price": 100000,
+        "stock": 98
+      },
+      {
+        "id": "a351b595-6fd6-4e7a-b6c5-e76604969242",
+        "currency": "RUB",
+        "name": "Test P2 mxnfb3db",
+        "price": 25000,
+        "stock": 99
+      },
+      {
+        "id": "aaa9cd13-cd64-47e9-bf8e-6a48d43a2514",
+        "currency": "RUB",
+        "name": "Test P3 mxnfb3db",
+        "price": 3000,
+        "stock": 100
+      },
+      {
+        "id": "fc7f85bc-6880-43da-8796-d416379780a9",
+        "currency": "RUB",
+        "name": "Test P4 mxnfb3db",
+        "price": 300000,
+        "stock": 100
+      },
+      {
+        "id": "06afb298-dc85-4b21-a0da-f7adeedf6b39",
+        "currency": "USD",
+        "name": "Test U1 mxnfb3db",
+        "price": 1000,
+        "stock": 100
+      }
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/orders/f3bc4551-133a-4c13-ba86-167c3386b59e/cancel",
+    "body": {
+      "reason": "не нужен"
+    },
+    "status": 200,
+    "response": {
+      "id": "f3bc4551-133a-4c13-ba86-167c3386b59e",
+      "buyerId": "30c6363c-c0d1-40ab-ae26-bd5b8e18fc7c",
+      "total": 25000,
+      "currency": "RUB",
+      "status": "cancelled",
+      "createdAt": "2026-12-14T15:24:21.723Z",
+      "items": [
+        {
+          "productId": "a351b595-6fd6-4e7a-b6c5-e76604969242",
+          "quantity": 1,
+          "price": 25000,
+          "currency": "RUB",
+          "name": "Test P2 mxnfb3db"
+        }
+      ]
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/products",
+    "status": 200,
+    "response": [
+      {
+        "id": "1873fa21-68a8-4313-ab9b-1f603ad8a201",
+        "currency": "RUB",
+        "name": "Test P1 mxnfb3db",
+        "price": 100000,
+        "stock": 98
+      },
+      {
+        "id": "a351b595-6fd6-4e7a-b6c5-e76604969242",
+        "currency": "RUB",
+        "name": "Test P2 mxnfb3db",
+        "price": 25000,
+        "stock": 100
+      },
+      {
+        "id": "aaa9cd13-cd64-47e9-bf8e-6a48d43a2514",
+        "currency": "RUB",
+        "name": "Test P3 mxnfb3db",
+        "price": 3000,
+        "stock": 100
+      },
+      {
+        "id": "fc7f85bc-6880-43da-8796-d416379780a9",
+        "currency": "RUB",
+        "name": "Test P4 mxnfb3db",
+        "price": 300000,
+        "stock": 100
+      },
+      {
+        "id": "06afb298-dc85-4b21-a0da-f7adeedf6b39",
+        "currency": "USD",
+        "name": "Test U1 mxnfb3db",
+        "price": 1000,
+        "stock": 100
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/orders",
+    "status": 200,
+    "response": [
+      {
+        "id": "f3bc4551-133a-4c13-ba86-167c3386b59e",
+        "buyerId": "30c6363c-c0d1-40ab-ae26-bd5b8e18fc7c",
+        "total": 25000,
+        "currency": "RUB",
+        "status": "cancelled",
+        "createdAt": "2026-12-14T15:24:21.723Z",
+        "items": [
+          {
+            "productId": "a351b595-6fd6-4e7a-b6c5-e76604969242",
+            "quantity": 1,
+            "price": 25000,
+            "currency": "RUB",
+            "name": "Test P2 mxnfb3db"
+          }
+        ]
+      },
+      {
+        "id": "6b54bde6-f873-4b8f-bc57-b1141c53ba3e",
+        "buyerId": "30c6363c-c0d1-40ab-ae26-bd5b8e18fc7c",
+        "total": 200000,
+        "currency": "RUB",
+        "status": "paid",
+        "createdAt": "2026-12-14T15:24:21.685Z",
+        "items": [
+          {
+            "productId": "1873fa21-68a8-4313-ab9b-1f603ad8a201",
+            "quantity": 2,
+            "price": 100000,
+            "currency": "RUB",
+            "name": "Test P1 mxnfb3db"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/orders",
+    "status": 200,
+    "response": []
+  },
+  {
+    "method": "POST",
+    "path": "/orders/6b54bde6-f873-4b8f-bc57-b1141c53ba3e/pay",
+    "body": {
+      "method": "card",
+      "cardToken": "tok_decline"
+    },
+    "status": 404,
+    "response": {
+      "error": "Заказ не найден"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/orders/6b54bde6-f873-4b8f-bc57-b1141c53ba3e/cancel",
+    "body": {
+      "reason": "чужой"
+    },
+    "status": 404,
+    "response": {
+      "error": "Заказ не найден"
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/orders",
+    "status": 200,
+    "response": [
+      {
+        "id": "f3bc4551-133a-4c13-ba86-167c3386b59e",
+        "buyerId": "30c6363c-c0d1-40ab-ae26-bd5b8e18fc7c",
+        "total": 25000,
+        "currency": "RUB",
+        "status": "cancelled",
+        "createdAt": "2026-12-14T15:24:21.723Z",
+        "items": [
+          {
+            "productId": "a351b595-6fd6-4e7a-b6c5-e76604969242",
+            "quantity": 1,
+            "price": 25000,
+            "currency": "RUB",
+            "name": "Test P2 mxnfb3db"
+          }
+        ]
+      },
+      {
+        "id": "6b54bde6-f873-4b8f-bc57-b1141c53ba3e",
+        "buyerId": "30c6363c-c0d1-40ab-ae26-bd5b8e18fc7c",
+        "total": 200000,
+        "currency": "RUB",
+        "status": "paid",
+        "createdAt": "2026-12-14T15:24:21.685Z",
+        "items": [
+          {
+            "productId": "1873fa21-68a8-4313-ab9b-1f603ad8a201",
+            "quantity": 2,
+            "price": 100000,
+            "currency": "RUB",
+            "name": "Test P1 mxnfb3db"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/cart",
+    "status": 200,
+    "response": []
+  },
+  {
+    "method": "PUT",
+    "path": "/cart/1873fa21-68a8-4313-ab9b-1f603ad8a201",
+    "body": {
+      "quantity": 1
+    },
+    "status": 204,
+    "response": ""
+  },
+  {
+    "method": "POST",
+    "path": "/orders",
+    "status": 201,
+    "response": {
+      "buyerId": "30c6363c-c0d1-40ab-ae26-bd5b8e18fc7c",
+      "items": [
+        {
+          "productId": "1873fa21-68a8-4313-ab9b-1f603ad8a201",
+          "quantity": 1,
+          "name": "Test P1 mxnfb3db",
+          "price": 100000,
+          "currency": "RUB"
+        }
+      ],
+      "total": 100000,
+      "currency": "RUB",
+      "status": "pending",
+      "id": "df6d23e3-1a77-4625-979a-06de7b1f4f9e",
+      "createdAt": "2026-12-14T15:24:21.765Z"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/orders/df6d23e3-1a77-4625-979a-06de7b1f4f9e/pay",
+    "body": {
+      "method": "paypal",
+      "approvalId": "paypal_success"
+    },
+    "status": 200,
+    "response": {
+      "id": "df6d23e3-1a77-4625-979a-06de7b1f4f9e",
+      "buyerId": "30c6363c-c0d1-40ab-ae26-bd5b8e18fc7c",
+      "total": 100000,
+      "currency": "RUB",
+      "status": "paid",
+      "createdAt": "2026-12-14T15:24:21.765Z",
+      "items": [
+        {
+          "productId": "1873fa21-68a8-4313-ab9b-1f603ad8a201",
+          "quantity": 1,
+          "price": 100000,
+          "currency": "RUB",
+          "name": "Test P1 mxnfb3db"
+        }
+      ]
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/products",
+    "status": 200,
+    "response": [
+      {
+        "id": "1873fa21-68a8-4313-ab9b-1f603ad8a201",
+        "currency": "RUB",
+        "name": "Test P1 mxnfb3db",
+        "price": 100000,
+        "stock": 97
+      },
+      {
+        "id": "a351b595-6fd6-4e7a-b6c5-e76604969242",
+        "currency": "RUB",
+        "name": "Test P2 mxnfb3db",
+        "price": 25000,
+        "stock": 100
+      },
+      {
+        "id": "aaa9cd13-cd64-47e9-bf8e-6a48d43a2514",
+        "currency": "RUB",
+        "name": "Test P3 mxnfb3db",
+        "price": 3000,
+        "stock": 100
+      },
+      {
+        "id": "fc7f85bc-6880-43da-8796-d416379780a9",
+        "currency": "RUB",
+        "name": "Test P4 mxnfb3db",
+        "price": 300000,
+        "stock": 100
+      },
+      {
+        "id": "06afb298-dc85-4b21-a0da-f7adeedf6b39",
+        "currency": "USD",
+        "name": "Test U1 mxnfb3db",
+        "price": 1000,
+        "stock": 100
+      }
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/orders/6b54bde6-f873-4b8f-bc57-b1141c53ba3e/cancel",
+    "body": {
+      "reason": "отмена оплаченного"
+    },
+    "status": 200,
+    "response": {
+      "id": "6b54bde6-f873-4b8f-bc57-b1141c53ba3e",
+      "buyerId": "30c6363c-c0d1-40ab-ae26-bd5b8e18fc7c",
+      "total": 200000,
+      "currency": "RUB",
+      "status": "cancelled",
+      "createdAt": "2026-12-14T15:24:21.685Z",
+      "items": [
+        {
+          "productId": "1873fa21-68a8-4313-ab9b-1f603ad8a201",
+          "quantity": 2,
+          "price": 100000,
+          "currency": "RUB",
+          "name": "Test P1 mxnfb3db"
+        }
+      ]
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/products",
+    "status": 200,
+    "response": [
+      {
+        "id": "1873fa21-68a8-4313-ab9b-1f603ad8a201",
+        "currency": "RUB",
+        "name": "Test P1 mxnfb3db",
+        "price": 100000,
+        "stock": 99
+      },
+      {
+        "id": "a351b595-6fd6-4e7a-b6c5-e76604969242",
+        "currency": "RUB",
+        "name": "Test P2 mxnfb3db",
+        "price": 25000,
+        "stock": 100
+      },
+      {
+        "id": "aaa9cd13-cd64-47e9-bf8e-6a48d43a2514",
+        "currency": "RUB",
+        "name": "Test P3 mxnfb3db",
+        "price": 3000,
+        "stock": 100
+      },
+      {
+        "id": "fc7f85bc-6880-43da-8796-d416379780a9",
+        "currency": "RUB",
+        "name": "Test P4 mxnfb3db",
+        "price": 300000,
+        "stock": 100
+      },
+      {
+        "id": "06afb298-dc85-4b21-a0da-f7adeedf6b39",
+        "currency": "USD",
+        "name": "Test U1 mxnfb3db",
+        "price": 1000,
+        "stock": 100
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/orders",
+    "status": 200,
+    "response": [
+      {
+        "id": "df6d23e3-1a77-4625-979a-06de7b1f4f9e",
+        "buyerId": "30c6363c-c0d1-40ab-ae26-bd5b8e18fc7c",
+        "total": 100000,
+        "currency": "RUB",
+        "status": "paid",
+        "createdAt": "2026-12-14T15:24:21.765Z",
+        "items": [
+          {
+            "productId": "1873fa21-68a8-4313-ab9b-1f603ad8a201",
+            "quantity": 1,
+            "price": 100000,
+            "currency": "RUB",
+            "name": "Test P1 mxnfb3db"
+          }
+        ]
+      },
+      {
+        "id": "f3bc4551-133a-4c13-ba86-167c3386b59e",
+        "buyerId": "30c6363c-c0d1-40ab-ae26-bd5b8e18fc7c",
+        "total": 25000,
+        "currency": "RUB",
+        "status": "cancelled",
+        "createdAt": "2026-12-14T15:24:21.723Z",
+        "items": [
+          {
+            "productId": "a351b595-6fd6-4e7a-b6c5-e76604969242",
+            "quantity": 1,
+            "price": 25000,
+            "currency": "RUB",
+            "name": "Test P2 mxnfb3db"
+          }
+        ]
+      },
+      {
+        "id": "6b54bde6-f873-4b8f-bc57-b1141c53ba3e",
+        "buyerId": "30c6363c-c0d1-40ab-ae26-bd5b8e18fc7c",
+        "total": 200000,
+        "currency": "RUB",
+        "status": "cancelled",
+        "createdAt": "2026-12-14T15:24:21.685Z",
+        "items": [
+          {
+            "productId": "1873fa21-68a8-4313-ab9b-1f603ad8a201",
+            "quantity": 2,
+            "price": 100000,
+            "currency": "RUB",
+            "name": "Test P1 mxnfb3db"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/cart",
+    "status": 200,
+    "response": []
+  },
+  {
+    "method": "PUT",
+    "path": "/cart/a351b595-6fd6-4e7a-b6c5-e76604969242",
+    "body": {
+      "quantity": 1
+    },
+    "status": 204,
+    "response": ""
+  },
+  {
+    "method": "POST",
+    "path": "/orders",
+    "status": 201,
+    "response": {
+      "buyerId": "30c6363c-c0d1-40ab-ae26-bd5b8e18fc7c",
+      "items": [
+        {
+          "productId": "a351b595-6fd6-4e7a-b6c5-e76604969242",
+          "quantity": 1,
+          "name": "Test P2 mxnfb3db",
+          "price": 25000,
+          "currency": "RUB"
+        }
+      ],
+      "total": 25000,
+      "currency": "RUB",
+      "status": "pending",
+      "id": "2d045781-d8d3-4790-aefd-caf0886c235c",
+      "createdAt": "2026-12-14T15:24:21.944Z"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/orders/2d045781-d8d3-4790-aefd-caf0886c235c/pay",
+    "body": {
+      "method": "card",
+      "cardToken": "tok_success"
+    },
+    "status": 200,
+    "response": {
+      "id": "2d045781-d8d3-4790-aefd-caf0886c235c",
+      "buyerId": "30c6363c-c0d1-40ab-ae26-bd5b8e18fc7c",
+      "total": 25000,
+      "currency": "RUB",
+      "status": "paid",
+      "createdAt": "2026-12-14T15:24:21.944Z",
+      "items": [
+        {
+          "productId": "a351b595-6fd6-4e7a-b6c5-e76604969242",
+          "quantity": 1,
+          "price": 25000,
+          "currency": "RUB",
+          "name": "Test P2 mxnfb3db"
+        }
+      ]
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/orders/2d045781-d8d3-4790-aefd-caf0886c235c/deliver",
+    "status": 200,
+    "response": {
+      "id": "2d045781-d8d3-4790-aefd-caf0886c235c",
+      "buyerId": "30c6363c-c0d1-40ab-ae26-bd5b8e18fc7c",
+      "total": 25000,
+      "currency": "RUB",
+      "status": "delivered",
+      "createdAt": "2026-12-14T15:24:21.944Z",
+      "items": [
+        {
+          "productId": "a351b595-6fd6-4e7a-b6c5-e76604969242",
+          "quantity": 1,
+          "price": 25000,
+          "currency": "RUB",
+          "name": "Test P2 mxnfb3db"
+        }
+      ]
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/orders/2d045781-d8d3-4790-aefd-caf0886c235c/cancel",
+    "body": {
+      "reason": "поздно"
+    },
+    "status": 409,
+    "response": {
+      "error": "Переход из delivered в cancelled запрещён"
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/orders",
+    "status": 200,
+    "response": [
+      {
+        "id": "2d045781-d8d3-4790-aefd-caf0886c235c",
+        "buyerId": "30c6363c-c0d1-40ab-ae26-bd5b8e18fc7c",
+        "total": 25000,
+        "currency": "RUB",
+        "status": "delivered",
+        "createdAt": "2026-12-14T15:24:21.944Z",
+        "items": [
+          {
+            "productId": "a351b595-6fd6-4e7a-b6c5-e76604969242",
+            "quantity": 1,
+            "price": 25000,
+            "currency": "RUB",
+            "name": "Test P2 mxnfb3db"
+          }
+        ]
+      },
+      {
+        "id": "df6d23e3-1a77-4625-979a-06de7b1f4f9e",
+        "buyerId": "30c6363c-c0d1-40ab-ae26-bd5b8e18fc7c",
+        "total": 100000,
+        "currency": "RUB",
+        "status": "paid",
+        "createdAt": "2026-12-14T15:24:21.765Z",
+        "items": [
+          {
+            "productId": "1873fa21-68a8-4313-ab9b-1f603ad8a201",
+            "quantity": 1,
+            "price": 100000,
+            "currency": "RUB",
+            "name": "Test P1 mxnfb3db"
+          }
+        ]
+      },
+      {
+        "id": "f3bc4551-133a-4c13-ba86-167c3386b59e",
+        "buyerId": "30c6363c-c0d1-40ab-ae26-bd5b8e18fc7c",
+        "total": 25000,
+        "currency": "RUB",
+        "status": "cancelled",
+        "createdAt": "2026-12-14T15:24:21.723Z",
+        "items": [
+          {
+            "productId": "a351b595-6fd6-4e7a-b6c5-e76604969242",
+            "quantity": 1,
+            "price": 25000,
+            "currency": "RUB",
+            "name": "Test P2 mxnfb3db"
+          }
+        ]
+      },
+      {
+        "id": "6b54bde6-f873-4b8f-bc57-b1141c53ba3e",
+        "buyerId": "30c6363c-c0d1-40ab-ae26-bd5b8e18fc7c",
+        "total": 200000,
+        "currency": "RUB",
+        "status": "cancelled",
+        "createdAt": "2026-12-14T15:24:21.685Z",
+        "items": [
+          {
+            "productId": "1873fa21-68a8-4313-ab9b-1f603ad8a201",
+            "quantity": 2,
+            "price": 100000,
+            "currency": "RUB",
+            "name": "Test P1 mxnfb3db"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/products",
+    "status": 200,
+    "response": [
+      {
+        "id": "1873fa21-68a8-4313-ab9b-1f603ad8a201",
+        "currency": "RUB",
+        "name": "Test P1 mxnfb3db",
+        "price": 100000,
+        "stock": 99
+      },
+      {
+        "id": "a351b595-6fd6-4e7a-b6c5-e76604969242",
+        "currency": "RUB",
+        "name": "Test P2 mxnfb3db",
+        "price": 25000,
+        "stock": 99
+      },
+      {
+        "id": "aaa9cd13-cd64-47e9-bf8e-6a48d43a2514",
+        "currency": "RUB",
+        "name": "Test P3 mxnfb3db",
+        "price": 3000,
+        "stock": 100
+      },
+      {
+        "id": "fc7f85bc-6880-43da-8796-d416379780a9",
+        "currency": "RUB",
+        "name": "Test P4 mxnfb3db",
+        "price": 300000,
+        "stock": 100
+      },
+      {
+        "id": "06afb298-dc85-4b21-a0da-f7adeedf6b39",
+        "currency": "USD",
+        "name": "Test U1 mxnfb3db",
+        "price": 1000,
+        "stock": 100
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/products",
+    "status": 200,
+    "response": [
+      {
+        "id": "1873fa21-68a8-4313-ab9b-1f603ad8a201",
+        "currency": "RUB",
+        "name": "Test P1 mxnfb3db",
+        "price": 100000,
+        "stock": 99
+      },
+      {
+        "id": "a351b595-6fd6-4e7a-b6c5-e76604969242",
+        "currency": "RUB",
+        "name": "Test P2 mxnfb3db",
+        "price": 25000,
+        "stock": 99
+      },
+      {
+        "id": "aaa9cd13-cd64-47e9-bf8e-6a48d43a2514",
+        "currency": "RUB",
+        "name": "Test P3 mxnfb3db",
+        "price": 3000,
+        "stock": 100
+      },
+      {
+        "id": "fc7f85bc-6880-43da-8796-d416379780a9",
+        "currency": "RUB",
+        "name": "Test P4 mxnfb3db",
+        "price": 300000,
+        "stock": 100
+      },
+      {
+        "id": "06afb298-dc85-4b21-a0da-f7adeedf6b39",
+        "currency": "USD",
+        "name": "Test U1 mxnfb3db",
+        "price": 1000,
+        "stock": 100
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/cart",
+    "status": 200,
+    "response": []
+  },
+  {
+    "method": "PUT",
+    "path": "/cart/1873fa21-68a8-4313-ab9b-1f603ad8a201",
+    "body": {
+      "quantity": 1
+    },
+    "status": 204,
+    "response": ""
+  },
+  {
+    "method": "PUT",
+    "path": "/cart/06afb298-dc85-4b21-a0da-f7adeedf6b39",
+    "body": {
+      "quantity": 1
+    },
+    "status": 204,
+    "response": ""
+  },
+  {
+    "method": "POST",
+    "path": "/orders",
+    "status": 409,
+    "response": {
+      "error": "Все товары в заказе должны быть в одной валюте"
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/products",
+    "status": 200,
+    "response": [
+      {
+        "id": "1873fa21-68a8-4313-ab9b-1f603ad8a201",
+        "currency": "RUB",
+        "name": "Test P1 mxnfb3db",
+        "price": 100000,
+        "stock": 99
+      },
+      {
+        "id": "a351b595-6fd6-4e7a-b6c5-e76604969242",
+        "currency": "RUB",
+        "name": "Test P2 mxnfb3db",
+        "price": 25000,
+        "stock": 99
+      },
+      {
+        "id": "aaa9cd13-cd64-47e9-bf8e-6a48d43a2514",
+        "currency": "RUB",
+        "name": "Test P3 mxnfb3db",
+        "price": 3000,
+        "stock": 100
+      },
+      {
+        "id": "fc7f85bc-6880-43da-8796-d416379780a9",
+        "currency": "RUB",
+        "name": "Test P4 mxnfb3db",
+        "price": 300000,
+        "stock": 100
+      },
+      {
+        "id": "06afb298-dc85-4b21-a0da-f7adeedf6b39",
+        "currency": "USD",
+        "name": "Test U1 mxnfb3db",
+        "price": 1000,
+        "stock": 100
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/products",
+    "status": 200,
+    "response": [
+      {
+        "id": "1873fa21-68a8-4313-ab9b-1f603ad8a201",
+        "currency": "RUB",
+        "name": "Test P1 mxnfb3db",
+        "price": 100000,
+        "stock": 99
+      },
+      {
+        "id": "a351b595-6fd6-4e7a-b6c5-e76604969242",
+        "currency": "RUB",
+        "name": "Test P2 mxnfb3db",
+        "price": 25000,
+        "stock": 99
+      },
+      {
+        "id": "aaa9cd13-cd64-47e9-bf8e-6a48d43a2514",
+        "currency": "RUB",
+        "name": "Test P3 mxnfb3db",
+        "price": 3000,
+        "stock": 100
+      },
+      {
+        "id": "fc7f85bc-6880-43da-8796-d416379780a9",
+        "currency": "RUB",
+        "name": "Test P4 mxnfb3db",
+        "price": 300000,
+        "stock": 100
+      },
+      {
+        "id": "06afb298-dc85-4b21-a0da-f7adeedf6b39",
+        "currency": "USD",
+        "name": "Test U1 mxnfb3db",
+        "price": 1000,
+        "stock": 100
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/cart",
+    "status": 200,
+    "response": [
+      {
+        "productId": "06afb298-dc85-4b21-a0da-f7adeedf6b39",
+        "quantity": 1
+      },
+      {
+        "productId": "1873fa21-68a8-4313-ab9b-1f603ad8a201",
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "method": "PUT",
+    "path": "/cart/06afb298-dc85-4b21-a0da-f7adeedf6b39",
+    "body": {
+      "quantity": 0
+    },
+    "status": 204,
+    "response": ""
+  },
+  {
+    "method": "PUT",
+    "path": "/cart/1873fa21-68a8-4313-ab9b-1f603ad8a201",
+    "body": {
+      "quantity": 0
+    },
+    "status": 204,
+    "response": ""
+  },
+  {
+    "method": "GET",
+    "path": "/cart",
+    "status": 200,
+    "response": []
+  },
+  {
+    "method": "PUT",
+    "path": "/cart/06afb298-dc85-4b21-a0da-f7adeedf6b39",
+    "body": {
+      "quantity": 1
+    },
+    "status": 204,
+    "response": ""
+  },
+  {
+    "method": "POST",
+    "path": "/orders",
+    "status": 201,
+    "response": {
+      "buyerId": "30c6363c-c0d1-40ab-ae26-bd5b8e18fc7c",
+      "items": [
+        {
+          "productId": "06afb298-dc85-4b21-a0da-f7adeedf6b39",
+          "quantity": 1,
+          "name": "Test U1 mxnfb3db",
+          "price": 1000,
+          "currency": "USD"
+        }
+      ],
+      "total": 1000,
+      "currency": "USD",
+      "status": "pending",
+      "id": "7eca242f-b9b6-428f-9718-1f7404193a35",
+      "createdAt": "2026-12-14T15:24:22.020Z"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/orders/7eca242f-b9b6-428f-9718-1f7404193a35/pay",
+    "body": {
+      "method": "card",
+      "cardToken": "tok_success"
+    },
+    "status": 200,
+    "response": {
+      "id": "7eca242f-b9b6-428f-9718-1f7404193a35",
+      "buyerId": "30c6363c-c0d1-40ab-ae26-bd5b8e18fc7c",
+      "total": 1000,
+      "currency": "USD",
+      "status": "paid",
+      "createdAt": "2026-12-14T15:24:22.020Z",
+      "items": [
+        {
+          "productId": "06afb298-dc85-4b21-a0da-f7adeedf6b39",
+          "quantity": 1,
+          "price": 1000,
+          "currency": "USD",
+          "name": "Test U1 mxnfb3db"
+        }
+      ]
+    }
+  }
+]

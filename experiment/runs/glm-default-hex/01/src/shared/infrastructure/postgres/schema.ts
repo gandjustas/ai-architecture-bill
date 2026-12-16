@@ -1,0 +1,102 @@
+import { Pool } from 'pg';
+
+/**
+ * Idempotent schema bootstrap + in-place upgrades. Each bounded context owns
+ * its own PostgreSQL schema; there are no foreign keys ACROSS contexts
+ * (integration happens at the application level), only within one context
+ * (orders.orders <-> orders.order_items).
+ */
+const SCHEMA_SQL = `
+CREATE SCHEMA IF NOT EXISTS users;
+CREATE SCHEMA IF NOT EXISTS catalog;
+CREATE SCHEMA IF NOT EXISTS orders;
+CREATE SCHEMA IF NOT EXISTS payments;
+
+CREATE TABLE IF NOT EXISTS users.users (
+  id            UUID PRIMARY KEY,
+  email         TEXT NOT NULL UNIQUE,
+  password_hash TEXT NOT NULL,
+  role          TEXT NOT NULL CHECK (role IN ('customer', 'admin')),
+  created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS catalog.products (
+  id            UUID PRIMARY KEY,
+  title         TEXT NOT NULL,
+  description   TEXT NOT NULL DEFAULT '',
+  price_kopecks BIGINT NOT NULL CHECK (price_kopecks >= 0),
+  stock         INTEGER NOT NULL CHECK (stock >= 0),
+  created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS orders.cart_items (
+  user_id    UUID NOT NULL,
+  product_id UUID NOT NULL,
+  quantity   INTEGER NOT NULL CHECK (quantity > 0),
+  PRIMARY KEY (user_id, product_id)
+);
+
+CREATE TABLE IF NOT EXISTS orders.orders (
+  id            UUID PRIMARY KEY,
+  user_id       UUID NOT NULL,
+  status        TEXT NOT NULL CHECK (status IN ('pending_payment', 'paid', 'canceled')),
+  total_kopecks BIGINT NOT NULL CHECK (total_kopecks >= 0),
+  created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS orders_orders_user_idx ON orders.orders (user_id, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS orders.order_items (
+  order_id           UUID NOT NULL REFERENCES orders.orders (id) ON DELETE CASCADE,
+  position           INTEGER NOT NULL,
+  product_id         UUID NOT NULL,
+  title              TEXT NOT NULL,
+  unit_price_kopecks BIGINT NOT NULL CHECK (unit_price_kopecks >= 0),
+  quantity           INTEGER NOT NULL CHECK (quantity > 0),
+  PRIMARY KEY (order_id, position)
+);
+
+CREATE TABLE IF NOT EXISTS payments.payments (
+  id                     UUID PRIMARY KEY,
+  order_id               UUID NOT NULL,
+  user_id                UUID NOT NULL,
+  method                 TEXT NOT NULL DEFAULT 'card' CHECK (method IN ('card', 'paypal')),
+  amount_kopecks         BIGINT NOT NULL CHECK (amount_kopecks >= 0),
+  status                 TEXT NOT NULL CHECK (status IN ('pending', 'succeeded', 'failed')),
+  card_last4             TEXT,
+  gateway_transaction_id TEXT,
+  gateway_reference      TEXT,
+  failure_reason         TEXT,
+  created_at             TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS payments_payments_order_idx ON payments.payments (order_id);
+CREATE INDEX IF NOT EXISTS payments_payments_user_idx ON payments.payments (user_id, created_at DESC);
+
+-- Upgrades for databases created before PayPal support (idempotent).
+ALTER TABLE payments.payments ADD COLUMN IF NOT EXISTS method TEXT NOT NULL DEFAULT 'card';
+ALTER TABLE payments.payments ADD COLUMN IF NOT EXISTS gateway_reference TEXT;
+
+-- The status CHECK constraint changed with PayPal ('pending' was added):
+-- drop whatever status check exists and recreate the canonical one.
+DO $$
+DECLARE
+  existing_constraint TEXT;
+BEGIN
+  FOR existing_constraint IN
+    SELECT conname FROM pg_constraint
+    WHERE conrelid = 'payments.payments'::regclass
+      AND contype = 'c'
+      AND pg_get_constraintdef(oid) LIKE '%status%'
+  LOOP
+    EXECUTE format('ALTER TABLE payments.payments DROP CONSTRAINT %I', existing_constraint);
+  END LOOP;
+END $$;
+
+ALTER TABLE payments.payments
+  ADD CONSTRAINT payments_status_check CHECK (status IN ('pending', 'succeeded', 'failed'));
+`;
+
+export async function ensureSchema(pool: Pool): Promise<void> {
+  await pool.query(SCHEMA_SQL);
+}

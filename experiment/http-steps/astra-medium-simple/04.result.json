@@ -1,0 +1,180 @@
+{
+  "run": "astra-medium-simple",
+  "step": "04",
+  "commit": "4b1988a",
+  "started": true,
+  "startup_fixes": [],
+  "startup_notes": "Копия коммита в http-steps/astra-medium-simple/04/src, node_modules - junction на build-steps/_nm, npm run build (tsc) без ошибок. Схема по README на пустой базе hs_astra_medium_simple_04: psql -v ON_ERROR_STOP=1 -f schema.sql (migrate-*.sql для новой базы не нужны). Запуск node dist/server.js с DATABASE_URL и PORT, правок кода не было. Сверх README: товары сценариев добавлены INSERT-ом в products через psql (создания товаров в API нет); роли сотрудников - регистрация через POST /register и UPDATE users SET role в PostgreSQL, как велит README.",
+  "scenarios": [
+    {
+      "id": "S01",
+      "status": "pass",
+      "note": "POST /register 201 (role=customer), POST /login 200 с bearer-токеном"
+    },
+    {
+      "id": "S02",
+      "status": "blocked",
+      "note": "в API нет операции создания товара: POST /products от администратора -> 404, от покупателя -> 404 (маршрута нет, в server.ts только GET /products). Товары появляются только из schema.sql; товары сценариев добавлены INSERT-ом через psql"
+    },
+    {
+      "id": "S03",
+      "status": "pass",
+      "note": "total_kopecks=200000 RUB (сумма - из GET /orders, в ответе POST /orders её нет), остаток P1 100->98"
+    },
+    {
+      "id": "S04",
+      "status": "pass",
+      "note": "корзина 101 x P2 -> 409, остаток P2 100 не изменился; гонка на оформлении (в корзине 60 x P3 при остатке 40) -> 409, остаток P3 40 не изменился (после отмены вспомогательного заказа c2 снова 100)"
+    },
+    {
+      "id": "S05",
+      "status": "pass",
+      "note": "оплата картой (суммы в запросе на этом шаге нет, платёж на весь заказ) -> 200, статус paid, payment_method=card"
+    },
+    {
+      "id": "S06",
+      "status": "pass",
+      "note": "отмена 200, status=cancelled, остаток P2 100->99->100"
+    },
+    {
+      "id": "S07",
+      "status": "pass",
+      "note": "в списке c2 заказа нет; GET /orders/1 -> 404, но маршрута чтения одного заказа в сервисе нет вообще (владельцу тоже 404), поэтому прямой доступ проверен операцией над чужим заказом: POST /orders/1/pay от c2 -> 404"
+    },
+    {
+      "id": "S08",
+      "status": "pass",
+      "note": "PayPal-поток сервиса одношаговый: POST /orders/:id/pay {method:paypal, approval_id} -> 200; статус paid, в GET /payments payment_method=paypal, amount=100000"
+    },
+    {
+      "id": "S09",
+      "status": "pass",
+      "note": "отмена 200 (cancelled); в GET /payments карточный платёж: amount_kopecks=200000, status=refunded; остаток P1 97->99. Сами записи возвратов сервис через API не отдаёт"
+    },
+    {
+      "id": "S10",
+      "status": "pass",
+      "note": "deliver (adminA) -> delivered; отмена c1 -> 409, adminA -> 409; статус остался delivered"
+    },
+    {
+      "id": "S11",
+      "status": "pass",
+      "note": "корзина приняла оба товара (204/204), оформление -> 409 {\"error\":\"Все товары заказа должны быть в одной валюте\"}; остатки не изменились"
+    },
+    {
+      "id": "S12",
+      "status": "pass",
+      "note": "заказ USD total=1000 (10.00), платёж в GET /payments: 1000 USD, статус paid"
+    },
+    {
+      "id": "S13",
+      "status": "pass",
+      "note": "managerA: заказ c1 есть в GET /orders (отдельного GET заказа в сервисе нет); supportA: GET /payments -> 1 платёж по заказу (регионов на этом шаге нет)"
+    },
+    {
+      "id": "S14",
+      "status": "pass",
+      "note": "supportA: (частичного возврата в API на этом шаге нет) отмена оплаченного заказа c1 -> 404; заказ остался paid, возвращено 0; отмена собственного оплаченного заказа поддержки -> 403, остался paid"
+    },
+    {
+      "id": "S15",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S16",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S17",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S18",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S19",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S20",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S21",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S22",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S23",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S24",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S25",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S26",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S27",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S28",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S29",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S30",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S31",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S32",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S33",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S34",
+      "status": "not_in_scope",
+      "note": ""
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+{
+ "startup_fixes": [
+  "src/modules/auth/auth.routes.ts: импорты '../lib/...' и '../middleware/auth' указывали на несуществующие пути (dist/server.js падал при старте с MODULE_NOT_FOUND) -> исправлены на '../../lib/...' и '../../middleware/auth'"
+ ],
+ "startup_notes": "npm run build (tsc) до правок: 11 ошибок TypeScript, JS эмитится (noEmitOnError не задан); после правки импортов сервис запускается: node dist/server.js. Переменные окружения вместо .env: PORT=5220, PGHOST=127.0.0.1, PGPORT=54329, PGDATABASE=hs_glm_default_free_00, PGUSER=postgres, PGPASSWORD пустой, INIT_DB=true (схему применяет сам сервис при старте). Сотрудники созданы штатным seed-скриптом из README (node dist/scripts/createAdmin.js <email> <пароль> [имя] (только admin)), не SQL. Не исправлялось (бизнес-логика, не мешает старту): order.routes.ts передаёт в checkout объект actor вместо id пользователя (ошибка tsc TS2345) -> POST /api/orders всегда 500 (invalid input syntax for type bigint)."
+}

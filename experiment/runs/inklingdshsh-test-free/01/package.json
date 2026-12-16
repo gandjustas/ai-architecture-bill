@@ -1,0 +1,31 @@
+{
+  "name": "shop-orders-service",
+  "version": "1.0.0",
+  "description": "Интернет-магазин: каталог, корзина, заказы, оплата (заглушка)",
+  "main": "dist/src/server.js",
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/src/server.js",
+    "migrate": "npm run build && node dist/src/migrate.js",
+    "seed-admin": "npm run build && node dist/src/seed-admin.js",
+    "test": "npm run build && node dist/test/api.test.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "MIT",
+  "type": "commonjs",
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "express": "^5.3.0",
+    "jsonwebtoken": "^9.0.3",
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "@types/bcryptjs": "^2.4.6",
+    "@types/express": "^5.0.6",
+    "@types/jsonwebtoken": "^9.0.10",
+    "@types/node": "^26.6.12",
+    "@types/pg": "^8.23.1",
+    "typescript": "^7.0.2"
+  }
+}

@@ -1,0 +1,175 @@
+import { ConflictError, ValidationError } from '../../shared/kernel/errors';
+import { assertKopecks, assertPositiveInt } from '../../shared/kernel/guards';
+
+export type OrderStatus =
+  | 'PENDING_PAYMENT'
+  | 'PAYMENT_IN_PROGRESS'
+  | 'PAID'
+  | 'REFUND_IN_PROGRESS'
+  | 'DELIVERED'
+  | 'CANCELLED';
+
+export interface OrderItem {
+  readonly productId: string;
+  readonly productName: string;
+  /** Цена за единицу в копейках на момент оформления заказа. */
+  readonly unitPriceKopecks: number;
+  readonly quantity: number;
+}
+
+export interface OrderProps {
+  id: string;
+  customerId: string;
+  items: readonly OrderItem[];
+  status: OrderStatus;
+  createdAt: Date;
+  paidAt: Date | null;
+  deliveredAt: Date | null;
+  cancelledAt: Date | null;
+}
+
+export class InvalidOrderStateError extends ConflictError {
+  constructor(message: string) {
+    super(message, 'INVALID_ORDER_STATE');
+  }
+}
+
+/**
+ * Жизненный цикл:
+ *
+ *   PENDING_PAYMENT --startPayment--> PAYMENT_IN_PROGRESS --completePayment--> PAID --markDelivered--> DELIVERED
+ *        |    ^                              |                                   |
+ *        |    +-------- failPayment ---------+                                   +--requestRefund--> REFUND_IN_PROGRESS
+ *        |                                                                      ^                         |
+ *      cancel                                                                   +------ rejectRefund -----+
+ *        v                                                                                                |
+ *    CANCELLED <------------------------------- completeRefundCancellation -------------------------------+
+ *
+ * Отмена невозможна после доставки (DELIVERED).
+ */
+export class Order {
+  private constructor(private props: OrderProps) {}
+
+  static place(input: { id: string; customerId: string; items: OrderItem[]; createdAt: Date }): Order {
+    if (input.items.length === 0) throw new ValidationError('Order must contain at least one item');
+    for (const item of input.items) {
+      assertPositiveInt(item.quantity, 'quantity');
+      assertKopecks(item.unitPriceKopecks, 'unitPriceKopecks');
+    }
+    const order = new Order({
+      id: input.id,
+      customerId: input.customerId,
+      items: input.items.map((i) => ({ ...i })),
+      status: 'PENDING_PAYMENT',
+      createdAt: input.createdAt,
+      paidAt: null,
+      deliveredAt: null,
+      cancelledAt: null,
+    });
+    assertKopecks(order.totalKopecks, 'order total');
+    return order;
+  }
+
+  static restore(props: OrderProps): Order {
+    return new Order(props);
+  }
+
+  get id(): string {
+    return this.props.id;
+  }
+  get customerId(): string {
+    return this.props.customerId;
+  }
+  get items(): readonly OrderItem[] {
+    return this.props.items;
+  }
+  get status(): OrderStatus {
+    return this.props.status;
+  }
+  get createdAt(): Date {
+    return this.props.createdAt;
+  }
+  get paidAt(): Date | null {
+    return this.props.paidAt;
+  }
+  get deliveredAt(): Date | null {
+    return this.props.deliveredAt;
+  }
+  get cancelledAt(): Date | null {
+    return this.props.cancelledAt;
+  }
+
+  get totalKopecks(): number {
+    return this.props.items.reduce((sum, i) => sum + i.unitPriceKopecks * i.quantity, 0);
+  }
+
+  /** Начало оплаты: блокирует отмену, пока платёжный провайдер не ответил. */
+  startPayment(): void {
+    if (this.props.status !== 'PENDING_PAYMENT') {
+      throw new InvalidOrderStateError(`Order cannot be paid in status ${this.props.status}`);
+    }
+    this.props = { ...this.props, status: 'PAYMENT_IN_PROGRESS' };
+  }
+
+  completePayment(at: Date): void {
+    this.require('PAYMENT_IN_PROGRESS', 'complete payment');
+    this.props = { ...this.props, status: 'PAID', paidAt: at };
+  }
+
+  /** Платёж отклонён: заказ снова ждёт оплаты. */
+  failPayment(): void {
+    this.require('PAYMENT_IN_PROGRESS', 'fail payment');
+    this.props = { ...this.props, status: 'PENDING_PAYMENT' };
+  }
+
+  /** Отметка о доставке (выставляет администратор). Только для оплаченного заказа. */
+  markDelivered(at: Date): void {
+    if (this.props.status !== 'PAID') {
+      throw new InvalidOrderStateError(`Only a paid order can be marked as delivered (current status ${this.props.status})`);
+    }
+    this.props = { ...this.props, status: 'DELIVERED', deliveredAt: at };
+  }
+
+  /** Отмена ещё не оплаченного заказа. Оплаченный заказ отменяется через возврат: requestRefund(). */
+  cancel(at: Date): void {
+    switch (this.props.status) {
+      case 'PENDING_PAYMENT':
+        this.props = { ...this.props, status: 'CANCELLED', cancelledAt: at };
+        return;
+      case 'PAYMENT_IN_PROGRESS':
+        throw new InvalidOrderStateError('Payment is in progress, the order cannot be cancelled now');
+      case 'REFUND_IN_PROGRESS':
+        throw new InvalidOrderStateError('Refund is already in progress');
+      case 'DELIVERED':
+        throw new InvalidOrderStateError('A delivered order cannot be cancelled');
+      case 'CANCELLED':
+        throw new InvalidOrderStateError('Order is already cancelled');
+      case 'PAID':
+        throw new InvalidOrderStateError('A paid order must be cancelled with a refund');
+    }
+  }
+
+  /** Начало отмены оплаченного заказа: деньги должны быть возвращены, только потом заказ считается отменённым. */
+  requestRefund(): void {
+    this.require('PAID', 'request a refund');
+    this.props = { ...this.props, status: 'REFUND_IN_PROGRESS' };
+  }
+
+  /** Возврат выполнен: заказ отменён. */
+  completeRefundCancellation(at: Date): void {
+    this.require('REFUND_IN_PROGRESS', 'complete the refund');
+    this.props = { ...this.props, status: 'CANCELLED', cancelledAt: at };
+  }
+
+  /** Возврат отклонён провайдером: заказ остаётся оплаченным. */
+  rejectRefund(): void {
+    this.require('REFUND_IN_PROGRESS', 'reject the refund');
+    this.props = { ...this.props, status: 'PAID' };
+  }
+
+  private require(status: OrderStatus, action: string): void {
+    if (this.props.status !== status) {
+      throw new InvalidOrderStateError(`Cannot ${action}: order is in status ${this.props.status}`);
+    }
+  }
+}

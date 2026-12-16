@@ -1,0 +1,40 @@
+import type { Payment, PaymentMethod, PaymentStatus } from '../domain/Payment';
+
+export interface PaymentDto {
+  readonly id: string;
+  readonly orderId: string;
+  readonly method: PaymentMethod;
+  readonly status: PaymentStatus;
+  readonly amountKopecks: number;
+  readonly card: { readonly brand: string; readonly last4: string } | null;
+  readonly paypal: { readonly checkoutId: string; readonly payerEmail: string | null } | null;
+  /** Что покупатель должен сделать дальше (для PayPal — перейти на страницу подтверждения). */
+  readonly nextAction: { readonly type: 'redirect'; readonly url: string } | null;
+  readonly declineReason: string | null;
+  readonly refund: { readonly refundId: string; readonly refundedAt: string } | null;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+}
+
+export function toPaymentDto(payment: Payment): PaymentDto {
+  const s = payment.toSnapshot();
+  const instrument = s.instrument;
+  return {
+    id: s.id,
+    orderId: s.orderId,
+    method: instrument.method,
+    status: s.status,
+    amountKopecks: s.amountKopecks,
+    card: instrument.method === 'card' ? { brand: instrument.brand, last4: instrument.last4 } : null,
+    paypal:
+      instrument.method === 'paypal' ? { checkoutId: instrument.checkoutId, payerEmail: instrument.payerEmail } : null,
+    nextAction:
+      instrument.method === 'paypal' && s.status === 'pending'
+        ? { type: 'redirect', url: instrument.approvalUrl }
+        : null,
+    declineReason: s.declineReason,
+    refund: s.refundId && s.refundedAt ? { refundId: s.refundId, refundedAt: s.refundedAt.toISOString() } : null,
+    createdAt: s.createdAt.toISOString(),
+    updatedAt: s.updatedAt.toISOString(),
+  };
+}

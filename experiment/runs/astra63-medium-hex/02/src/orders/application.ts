@@ -1,0 +1,78 @@
+import { Failure, positive } from '../shared';
+import type { Actor } from '../users/api';
+import type { PaymentChoice } from '../payments/api';
+import type { BuyerNotifications, Orders, UnitOfWork } from './ports';
+import { checkout, transition, type Item, type Line } from './domain';
+
+function buyer(actor: Actor) {
+  if (actor.role !== 'buyer') throw new Failure('forbidden', 'Требуется покупатель');
+  return actor.id;
+}
+
+export class Shopping implements Orders {
+  constructor(private unit: UnitOfWork, private notifications: BuyerNotifications) {}
+  cart(actor: Actor) {
+    return this.unit.run(({ carts }) => carts.items(buyer(actor)));
+  }
+  change(actor: Actor, item: Item) {
+    const owner = buyer(actor);
+    return this.unit.run(async ({ carts, inventory }) => {
+      await carts.lock(owner);
+      if (item.quantity !== 0) await inventory.check(item.productId, positive(item.quantity, 10000));
+      await carts.set(owner, item);
+    });
+  }
+  checkout(actor: Actor) {
+    const owner = buyer(actor);
+    return this.unit.run(async ({ carts, inventory, orders }) => {
+      await carts.lock(owner);
+      const lines: Line[] = [];
+      for (const item of await carts.items(owner)) {
+        const { name, price } = await inventory.reserve(item.productId, item.quantity);
+        lines.push({ ...item, name, price });
+      }
+      const order = await orders.insert(checkout(owner, lines));
+      await carts.clear(owner);
+      return order;
+    });
+  }
+  list(actor: Actor) {
+    return this.unit.run(({ orders }) => orders.list(actor.role === 'admin' ? undefined : actor.id));
+  }
+  pay(actor: Actor, id: string, choice: PaymentChoice) {
+    const owner = buyer(actor);
+    return this.unit.run(async ({ orders, payments }) => {
+      const current = await orders.lock(id, owner);
+      if (!current) throw new Failure('missing', 'Заказ не найден');
+      const next = transition(current, 'paid');
+      await payments.pay(id, current.total, choice);
+      await orders.update(id, next.status);
+      return next;
+    });
+  }
+  deliver(actor: Actor, id: string) {
+    if (actor.role !== 'admin') throw new Failure('forbidden', 'Требуется администратор');
+    return this.unit.run(async ({ orders }) => {
+      const current = await orders.lock(id);
+      if (!current) throw new Failure('missing', 'Заказ не найден');
+      const next = transition(current, 'delivered');
+      await orders.update(id, next.status);
+      return next;
+    });
+  }
+  async cancel(actor: Actor, id: string) {
+    const owner = buyer(actor);
+    const { order, refundedAmount } = await this.unit.run(async ({ orders, payments, inventory }) => {
+      const current = await orders.lock(id, owner);
+      if (!current) throw new Failure('missing', 'Заказ не найден');
+      const next = transition(current, 'cancelled');
+      const paid = current.status === 'paid';
+      if (paid) await payments.refund(id);
+      for (const line of current.items) await inventory.restore(line.productId, line.quantity);
+      await orders.update(id, next.status);
+      return { order: next, refundedAmount: paid ? current.total : 0 };
+    });
+    await this.notifications.cancelled(order.buyerId, id, refundedAmount);
+    return order;
+  }
+}

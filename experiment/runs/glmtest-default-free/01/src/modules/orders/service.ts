@@ -1,0 +1,510 @@
+import type { PoolClient } from 'pg';
+import { query, withTransaction } from '../../db';
+import { badRequest, conflict, notFound, paymentRequired } from '../../errors';
+import type { AuthUser, OrderStatus } from '../../types';
+import { gateway, type CardInput } from '../payments/gateway';
+import { paypalGateway } from '../payments/paypal';
+
+export interface OrderItemView {
+  productId: number;
+  name: string;
+  /** Snapshot of the product price at checkout, in kopecks. */
+  unitPrice: number;
+  quantity: number;
+  /** unitPrice * quantity in kopecks. */
+  lineTotal: number;
+}
+
+export type PaymentMethod = 'card' | 'paypal';
+export type PaymentStatus = 'created' | 'succeeded' | 'declined';
+
+export interface PaymentView {
+  id: number;
+  method: PaymentMethod;
+  status: PaymentStatus;
+  amount: number;
+  cardLast4: string | null;
+  accountEmail: string | null;
+  transactionId: string | null;
+  failureReason: string | null;
+  createdAt: string;
+}
+
+export interface OrderView {
+  id: number;
+  userId: number;
+  status: OrderStatus;
+  /** Order total in kopecks. */
+  total: number;
+  items: OrderItemView[];
+  payments: PaymentView[];
+  createdAt: string;
+}
+
+interface OrderRow {
+  id: number;
+  user_id: number;
+  status: OrderStatus;
+  total: number;
+  created_at: Date;
+}
+
+interface OrderItemRow {
+  order_id: number;
+  product_id: number;
+  product_name: string;
+  unit_price: number;
+  quantity: number;
+}
+
+interface PaymentRow {
+  id: number;
+  order_id: number;
+  method: PaymentMethod;
+  status: PaymentStatus;
+  amount: number;
+  card_last4: string | null;
+  account_email: string | null;
+  approval_token: string | null;
+  transaction_id: string | null;
+  failure_reason: string | null;
+  created_at: Date;
+}
+
+function mapItems(rows: OrderItemRow[], orderId: number): OrderItemView[] {
+  return rows
+    .filter((row) => row.order_id === orderId)
+    .map((row) => ({
+      productId: row.product_id,
+      name: row.product_name,
+      unitPrice: row.unit_price,
+      quantity: row.quantity,
+      lineTotal: row.unit_price * row.quantity,
+    }));
+}
+
+function mapPayments(rows: PaymentRow[], orderId: number): PaymentView[] {
+  return rows
+    .filter((row) => row.order_id === orderId)
+    .map((row) => ({
+      id: row.id,
+      method: row.method,
+      status: row.status,
+      amount: row.amount,
+      cardLast4: row.card_last4,
+      accountEmail: row.account_email,
+      transactionId: row.transaction_id,
+      failureReason: row.failure_reason,
+      createdAt: row.created_at.toISOString(),
+    }));
+}
+
+function mapOrders(orderRows: OrderRow[], itemRows: OrderItemRow[], paymentRows: PaymentRow[]): OrderView[] {
+  return orderRows.map((order) => ({
+    id: order.id,
+    userId: order.user_id,
+    status: order.status,
+    total: order.total,
+    items: mapItems(itemRows, order.id),
+    payments: mapPayments(paymentRows, order.id),
+    createdAt: order.created_at.toISOString(),
+  }));
+}
+
+async function loadOrderViews(
+  client: PoolClient,
+  where: string,
+  params: unknown[],
+): Promise<OrderView[]> {
+  const orders = await client.query<OrderRow>(
+    `SELECT id, user_id, status, total, created_at FROM orders ${where} ORDER BY id`,
+    params as never[],
+  );
+  if (orders.rows.length === 0) {
+    return [];
+  }
+  const orderIds = orders.rows.map((row) => row.id);
+  const items = await client.query<OrderItemRow>(
+    'SELECT order_id, product_id, product_name, unit_price, quantity FROM order_items WHERE order_id = ANY($1) ORDER BY id',
+    [orderIds],
+  );
+  const payments = await client.query<PaymentRow>(
+    'SELECT id, order_id, method, status, amount, card_last4, account_email, approval_token, transaction_id, failure_reason, created_at FROM payments WHERE order_id = ANY($1) ORDER BY id',
+    [orderIds],
+  );
+  return mapOrders(orders.rows, items.rows, payments.rows);
+}
+
+/** Creates an order from the user's cart: snapshots prices, deducts stock, clears the cart. */
+export async function checkout(userId: number): Promise<OrderView> {
+  return withTransaction(async (client) => {
+    const cartIdResult = await client.query<{ id: number }>('SELECT id FROM carts WHERE user_id = $1', [userId]);
+    const cartId = cartIdResult.rows[0]?.id;
+
+    let cartItems: { product_id: number; quantity: number; name: string; price: number }[] = [];
+    if (cartId !== undefined) {
+      const items = await client.query<{
+        product_id: number;
+        quantity: number;
+        name: string;
+        price: number;
+      }>(
+        `SELECT ci.product_id, ci.quantity, p.name, p.price
+         FROM cart_items ci
+         JOIN products p ON p.id = ci.product_id
+         WHERE ci.cart_id = $1
+         ORDER BY ci.product_id`,
+        [cartId],
+      );
+      cartItems = items.rows;
+    }
+
+    if (cartItems.length === 0) {
+      throw badRequest('Cart is empty');
+    }
+
+    // Lock products in a deterministic (id) order to avoid deadlocks between
+    // concurrent checkouts, then verify the stock is still sufficient.
+    // Stock is read under the row lock, so it reflects concurrent commits.
+    const productIds = cartItems.map((item) => item.product_id);
+    const locked = await client.query<{ id: number; stock: number }>(
+      'SELECT id, stock FROM products WHERE id = ANY($1) ORDER BY id FOR UPDATE',
+      [productIds],
+    );
+    const lockedById = new Map(locked.rows.map((row) => [row.id, row.stock]));
+    for (const item of cartItems) {
+      const available = lockedById.get(item.product_id);
+      if (available === undefined) {
+        throw notFound(`Product ${item.product_id} not found`);
+      }
+      if (item.quantity > available) {
+        throw conflict(
+          `Insufficient stock for product "${item.name}": requested ${item.quantity}, available ${available}`,
+          { productId: item.product_id },
+        );
+      }
+    }
+
+    const total = cartItems.reduce((sum, item) => sum + item.price * item.quantity, 0);
+    const orderResult = await client.query<OrderRow>(
+      `INSERT INTO orders (user_id, status, total)
+       VALUES ($1, 'pending_payment', $2)
+       RETURNING id, user_id, status, total, created_at`,
+      [userId, total],
+    );
+    const order = orderResult.rows[0];
+
+    for (const item of cartItems) {
+      await client.query(
+        `INSERT INTO order_items (order_id, product_id, product_name, unit_price, quantity)
+         VALUES ($1, $2, $3, $4, $5)`,
+        [order.id, item.product_id, item.name, item.price, item.quantity],
+      );
+      await client.query('UPDATE products SET stock = stock - $1 WHERE id = $2', [item.quantity, item.product_id]);
+    }
+
+    await client.query('DELETE FROM cart_items WHERE cart_id = $1', [cartId]);
+
+    const [view] = await loadOrderViews(client, 'WHERE id = $1', [order.id]);
+    return view;
+  });
+}
+
+/**
+ * Customers see only their own orders, admins see all orders.
+ */
+export async function listOrders(user: AuthUser): Promise<OrderView[]> {
+  return withTransaction(async (client) => {
+    if (user.role === 'admin') {
+      return loadOrderViews(client, '', []);
+    }
+    return loadOrderViews(client, 'WHERE user_id = $1', [user.id]);
+  });
+}
+
+/** Returns the order if the user is allowed to see it, otherwise throws 404. */
+export async function getOrderForUser(user: AuthUser, orderId: number): Promise<OrderView> {
+  return withTransaction(async (client) => {
+    const where = user.role === 'admin' ? 'WHERE id = $1' : 'WHERE id = $1 AND user_id = $2';
+    const params = user.role === 'admin' ? [orderId] : [orderId, user.id];
+    const [view] = await loadOrderViews(client, where, params);
+    if (!view) {
+      throw notFound('Order not found');
+    }
+    return view;
+  });
+}
+
+/** Ensures the order exists and belongs to the user (owners only may modify orders). */
+async function getOwnedOrder(client: PoolClient, userId: number, orderId: number): Promise<OrderRow> {
+  const { rows } = await client.query<OrderRow>(
+    'SELECT id, user_id, status, total, created_at FROM orders WHERE id = $1 FOR UPDATE',
+    [orderId],
+  );
+  const order = rows[0];
+  if (!order || order.user_id !== userId) {
+    throw notFound('Order not found');
+  }
+  return order;
+}
+
+export interface PayOrderResult {
+  order: OrderView;
+  payment: PaymentView;
+}
+
+export type CardPaymentRequest = {
+  method: 'card';
+  cardNumber: string;
+  /** MM/YY. */
+  expiry: string;
+  /** 3 digits. */
+  cvv: string;
+  holder?: string;
+};
+
+export type PayPalPaymentRequest = {
+  method: 'paypal';
+};
+
+export type PayRequest = CardPaymentRequest | PayPalPaymentRequest;
+
+/**
+ * A completed (or declined) payment outcome.
+ */
+export type PayOutcome =
+  | { kind: 'completed'; order: OrderView; payment: PaymentView }
+  | { kind: 'declined'; order: OrderView; payment: PaymentView }
+  | {
+      kind: 'paypal-session';
+      order: OrderView;
+      payment: PaymentView;
+      approvalUrl: string;
+      approvalToken: string;
+    };
+
+interface InsertPaymentInput {
+  orderId: number;
+  method: PaymentMethod;
+  status: PaymentStatus;
+  amount: number;
+  cardLast4: string | null;
+  accountEmail: string | null;
+  approvalToken: string | null;
+  transactionId: string | null;
+  failureReason: string | null;
+}
+
+async function insertPayment(client: PoolClient, input: InsertPaymentInput): Promise<PaymentView> {
+  const result = await client.query<PaymentRow>(
+    `INSERT INTO payments (order_id, method, status, amount, card_last4, account_email, approval_token, transaction_id, failure_reason)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+     RETURNING id, order_id, method, status, amount, card_last4, account_email, approval_token, transaction_id, failure_reason, created_at`,
+    [
+      input.orderId,
+      input.method,
+      input.status,
+      input.amount,
+      input.cardLast4,
+      input.accountEmail,
+      input.approvalToken,
+      input.transactionId,
+      input.failureReason,
+    ],
+  );
+  return mapPayments(result.rows, input.orderId)[0];
+}
+
+/**
+ * Charges the order through the payment method chosen by the buyer.
+ *
+ * - `card`: the card gateway charges synchronously; success marks the order
+ *   as paid, a decline keeps it pending so the buyer can retry.
+ * - `paypal`: a payment session is created and the buyer must approve it;
+ *   the order stays pending until `capturePayPalOrder` completes the flow.
+ *
+ * Only unpaid orders can be paid. Declined card attempts are recorded and
+ * reported with HTTP 402.
+ */
+export async function payOrder(userId: number, orderId: number, request: PayRequest): Promise<PayOutcome> {
+  const result = await withTransaction<PayOutcome>(async (client) => {
+    const order = await getOwnedOrder(client, userId, orderId);
+    if (order.status !== 'pending_payment') {
+      throw conflict(`Order is not awaiting payment (current status: ${order.status})`);
+    }
+
+    if (request.method === 'paypal') {
+      const session = paypalGateway.createPayment({
+        orderId,
+        amountKopecks: order.total,
+        description: `Order #${orderId}`,
+      });
+      const payment = await insertPayment(client, {
+        orderId,
+        method: 'paypal',
+        status: 'created',
+        amount: order.total,
+        cardLast4: null,
+        accountEmail: null,
+        approvalToken: session.approvalToken,
+        transactionId: session.id,
+        failureReason: null,
+      });
+      const [view] = await loadOrderViews(client, 'WHERE id = $1', [orderId]);
+      if (!view) {
+        throw notFound('Order not found');
+      }
+      return {
+        kind: 'paypal-session',
+        order: view,
+        payment,
+        approvalUrl: session.approvalUrl,
+        approvalToken: session.approvalToken,
+      };
+    }
+
+    const card: CardInput = {
+      cardNumber: request.cardNumber,
+      expiry: request.expiry,
+      cvv: request.cvv,
+      holder: request.holder,
+    };
+    const charge = gateway.charge(order.total, card);
+    const payment = await insertPayment(client, {
+      orderId,
+      method: 'card',
+      status: charge.status,
+      amount: order.total,
+      cardLast4: card.cardNumber.replace(/\s+/g, '').slice(-4),
+      accountEmail: null,
+      approvalToken: null,
+      transactionId: charge.transactionId ?? null,
+      failureReason: charge.failureReason ?? null,
+    });
+    const [view] = await loadOrderViews(client, 'WHERE id = $1', [orderId]);
+    if (!view) {
+      throw notFound('Order not found');
+    }
+    if (charge.status === 'declined') {
+      return { kind: 'declined', order: view, payment };
+    }
+
+    await client.query("UPDATE orders SET status = 'paid' WHERE id = $1", [orderId]);
+    const [paid] = await loadOrderViews(client, 'WHERE id = $1', [orderId]);
+    if (!paid) {
+      throw notFound('Order not found');
+    }
+    return { kind: 'completed', order: paid, payment };
+  });
+
+  if (result.kind === 'declined') {
+    throw paymentRequired('Payment declined by gateway', { order: result.order, payment: result.payment });
+  }
+  return result;
+}
+
+/**
+ * Captures a previously created PayPal payment session after the buyer has
+ * approved it. Completes the order on success; a declined account keeps the
+ * order pending (the buyer can start a new session or pay by card).
+ */
+export async function capturePayPalOrder(
+  userId: number,
+  orderId: number,
+  input: { approvalToken: string; accountEmail: string },
+): Promise<PayOrderResult> {
+  const result = await withTransaction<
+    | { outcome: 'completed'; order: OrderView; payment: PaymentView }
+    | { outcome: 'declined'; order: OrderView; payment: PaymentView }
+  >(async (client) => {
+    // Lock the order row first: it serializes concurrent captures/cancels
+    // and guarantees a single completion of the order.
+    const order = await getOwnedOrder(client, userId, orderId);
+    if (order.status !== 'pending_payment') {
+      throw conflict(`Order is not awaiting payment (current status: ${order.status})`);
+    }
+
+    // The approval token must belong to an open session of this order.
+    const sessionResult = await client.query<PaymentRow>(
+      'SELECT * FROM payments WHERE approval_token = $1 AND order_id = $2 FOR UPDATE',
+      [input.approvalToken, orderId],
+    );
+    const session = sessionResult.rows[0];
+    if (!session) {
+      throw badRequest('Invalid approval token');
+    }
+    if (session.status !== 'created') {
+      throw conflict('Payment session has already been processed');
+    }
+
+    const capture = paypalGateway.capturePayment({
+      paymentId: session.transaction_id ?? '',
+      approvalToken: session.approval_token ?? '',
+      accountEmail: input.accountEmail,
+    });
+
+    const updated = await client.query<PaymentRow>(
+      `UPDATE payments
+       SET status = $2,
+           transaction_id = COALESCE($3, transaction_id),
+           account_email = $4,
+           failure_reason = $5
+       WHERE id = $1
+       RETURNING id, order_id, method, status, amount, card_last4, account_email, approval_token, transaction_id, failure_reason, created_at`,
+      [session.id, capture.status, capture.transactionId ?? null, input.accountEmail, capture.failureReason ?? null],
+    );
+    const payment = mapPayments(updated.rows, orderId)[0];
+    if (!payment) {
+      throw notFound('Payment not found');
+    }
+
+    const [view] = await loadOrderViews(client, 'WHERE id = $1', [orderId]);
+    if (!view) {
+      throw notFound('Order not found');
+    }
+
+    if (capture.status === 'declined') {
+      return { outcome: 'declined', order: view, payment };
+    }
+
+    await client.query("UPDATE orders SET status = 'paid' WHERE id = $1", [orderId]);
+    const [paid] = await loadOrderViews(client, 'WHERE id = $1', [orderId]);
+    if (!paid) {
+      throw notFound('Order not found');
+    }
+    return { outcome: 'completed', order: paid, payment };
+  });
+
+  if (result.outcome === 'declined') {
+    throw paymentRequired('Payment declined by gateway', { order: result.order, payment: result.payment });
+  }
+  return { order: result.order, payment: result.payment };
+}
+
+/**
+ * Cancels an unpaid order and returns the reserved stock to the warehouse.
+ */
+export async function cancelOrder(userId: number, orderId: number): Promise<OrderView> {
+  return withTransaction(async (client) => {
+    const order = await getOwnedOrder(client, userId, orderId);
+    if (order.status !== 'pending_payment') {
+      throw conflict(`Only unpaid orders can be cancelled (current status: ${order.status})`);
+    }
+
+    await client.query("UPDATE orders SET status = 'cancelled' WHERE id = $1", [orderId]);
+
+    const items = await client.query<{ product_id: number; quantity: number }>(
+      'SELECT product_id, quantity FROM order_items WHERE order_id = $1 ORDER BY product_id',
+      [orderId],
+    );
+    for (const item of items.rows) {
+      await client.query('UPDATE products SET stock = stock + $1 WHERE id = $2', [item.quantity, item.product_id]);
+    }
+
+    const [view] = await loadOrderViews(client, 'WHERE id = $1', [orderId]);
+    if (!view) {
+      throw notFound('Order not found');
+    }
+    return view;
+  });
+}

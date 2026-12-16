@@ -1,0 +1,11 @@
+export interface CardData { number: string; expiry: string; cvc: string }
+export interface PaymentResult { success: boolean; transactionId?: string; error?: string }
+
+// Заглушка платёжного шлюза: карта, оканчивающаяся на 0000, отклоняется.
+export async function chargeCard(card: CardData, amountKopecks: number): Promise<PaymentResult> {
+  const digits = String(card.number).replace(/\s|-/g, '');
+  if (!/^\d{13,19}$/.test(digits)) return { success: false, error: 'invalid card number' };
+  if (digits.endsWith('0000')) return { success: false, error: 'card declined' };
+  if (amountKopecks < 0) return { success: false, error: 'invalid amount' };
+  return { success: true, transactionId: 'stub-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) };
+}

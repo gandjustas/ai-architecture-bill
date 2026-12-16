@@ -1,0 +1,212 @@
+import { Router } from 'express';
+import { pool } from '../db.js';
+import { requireAuth, AuthedRequest } from '../middleware/auth.js';
+import { badRequest, notFound, forbidden, HttpError } from '../errors.js';
+import { processCardPayment } from '../payments.js';
+import { processPaypalPayment } from '../paypal.js';
+
+export const ordersRouter = Router();
+ordersRouter.use(requireAuth);
+
+async function getOrderWithItems(orderId: number) {
+  const orderResult = await pool.query('SELECT * FROM orders WHERE id = $1', [orderId]);
+  if (!orderResult.rowCount) return null;
+  const order = orderResult.rows[0];
+  const itemsResult = await pool.query(
+    `SELECT oi.id, oi.product_id, oi.quantity, oi.price_kopecks, p.name
+       FROM order_items oi
+       JOIN products p ON p.id = oi.product_id
+      WHERE oi.order_id = $1
+      ORDER BY oi.id`,
+    [orderId],
+  );
+  const paymentResult = await pool.query(
+    'SELECT id, method, status, card_last4, provider_order_id, created_at FROM payments WHERE order_id = $1',
+    [orderId],
+  );
+  return {
+    order,
+    items: itemsResult.rows,
+    payment: paymentResult.rows[0] ?? null,
+  };
+}
+
+ordersRouter.post('/checkout', async (req: AuthedRequest, res, next) => {
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+
+    const cartResult = await client.query(
+      `SELECT ci.product_id, ci.quantity, p.price_kopecks, p.stock
+         FROM cart_items ci
+         JOIN products p ON p.id = ci.product_id
+        WHERE ci.user_id = $1
+        ORDER BY ci.id
+        FOR UPDATE OF p`,
+      [req.user!.id],
+    );
+    if (!cartResult.rowCount) throw badRequest('Корзина пуста');
+
+    let total = 0;
+    const items: { product_id: number; quantity: number; price_kopecks: number }[] = [];
+    for (const row of cartResult.rows) {
+      const qty = Number(row.quantity);
+      const price = Number(row.price_kopecks);
+      const stock = Number(row.stock);
+      if (stock < qty) {
+        throw badRequest(`Недостаточно остатка для товара id=${row.product_id} (доступно ${stock})`);
+      }
+      const update = await client.query(
+        'UPDATE products SET stock = stock - $1, updated_at = now() WHERE id = $2 AND stock >= $1',
+        [qty, row.product_id],
+      );
+      if (!update.rowCount) {
+        throw badRequest(`Недостаточно остатка для товара id=${row.product_id}`);
+      }
+      total += price * qty;
+      items.push({ product_id: Number(row.product_id), quantity: qty, price_kopecks: price });
+    }
+
+    const orderResult = await client.query(
+      "INSERT INTO orders (user_id, status, total_kopecks) VALUES ($1, 'pending', $2) RETURNING *",
+      [req.user!.id, total],
+    );
+    const order = orderResult.rows[0];
+
+    for (const item of items) {
+      await client.query(
+        'INSERT INTO order_items (order_id, product_id, quantity, price_kopecks) VALUES ($1, $2, $3, $4)',
+        [order.id, item.product_id, item.quantity, item.price_kopecks],
+      );
+    }
+
+    await client.query('DELETE FROM cart_items WHERE user_id = $1', [req.user!.id]);
+
+    await client.query('COMMIT');
+
+    const full = await getOrderWithItems(order.id);
+    res.status(201).json(full);
+  } catch (err) {
+    await client.query('ROLLBACK').catch(() => {});
+    next(err);
+  } finally {
+    client.release();
+  }
+});
+
+ordersRouter.get('/', async (req: AuthedRequest, res, next) => {
+  try {
+    const isAdmin = req.user!.role === 'admin';
+    const result = await pool.query(
+      `SELECT o.*, u.email AS user_email, u.name AS user_name,
+              (SELECT COALESCE(SUM(oi.quantity * oi.price_kopecks), 0) FROM order_items oi WHERE oi.order_id = o.id) AS items_total
+         FROM orders o
+         JOIN users u ON u.id = o.user_id
+        WHERE $1::int IS NULL OR o.user_id = $1
+        ORDER BY o.id DESC`,
+      [isAdmin ? null : req.user!.id],
+    );
+    res.json({ orders: result.rows });
+  } catch (err) {
+    next(err);
+  }
+});
+
+ordersRouter.get('/:id', async (req: AuthedRequest, res, next) => {
+  try {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id)) throw badRequest('Некорректный id заказа');
+    const full = await getOrderWithItems(id);
+    if (!full) throw notFound('Заказ не найден');
+    if (full.order.user_id !== req.user!.id && req.user!.role !== 'admin') {
+      throw forbidden('Нет доступа к этому заказу');
+    }
+    res.json(full);
+  } catch (err) {
+    next(err);
+  }
+});
+
+ordersRouter.post('/:id/pay', async (req: AuthedRequest, res, next) => {
+  const client = await pool.connect();
+  try {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id)) throw badRequest('Некорректный id заказа');
+
+    const method = req.body?.method;
+    if (method !== 'card' && method !== 'paypal') {
+      throw badRequest('Укажите способ оплаты: method = card или paypal');
+    }
+
+    await client.query('BEGIN');
+    const orderResult = await client.query('SELECT * FROM orders WHERE id = $1 FOR UPDATE', [id]);
+    if (!orderResult.rowCount) throw notFound('Заказ не найден');
+    const order = orderResult.rows[0];
+    if (order.user_id !== req.user!.id) throw forbidden('Нет доступа к этому заказу');
+    if (order.status === 'paid') throw new HttpError(409, 'Заказ уже оплачен');
+    if (order.status === 'cancelled') throw new HttpError(409, 'Заказ отменён');
+
+    if (method === 'card') {
+      const payment = await processCardPayment({ card_number: req.body?.card_number });
+      await client.query(
+        "INSERT INTO payments (order_id, method, status, card_last4) VALUES ($1, 'card', $2, $3)",
+        [id, payment.status, payment.card_last4],
+      );
+    } else {
+      const owner = await client.query('SELECT email FROM users WHERE id = $1', [order.user_id]);
+      const payerEmail = owner.rows[0]?.email;
+      if (!payerEmail) throw new HttpError(500, 'Не удалось определить плательщика заказа');
+      const payment = await processPaypalPayment({ amount_kopecks: order.total_kopecks, payer_email: payerEmail });
+      await client.query(
+        "INSERT INTO payments (order_id, method, status, provider_order_id) VALUES ($1, 'paypal', $2, $3)",
+        [id, payment.status, payment.provider_order_id],
+      );
+    }
+
+    await client.query("UPDATE orders SET status = 'paid', paid_at = now() WHERE id = $1", [id]);
+    await client.query('COMMIT');
+
+    const updated = await getOrderWithItems(id);
+    res.json(updated);
+  } catch (err) {
+    await client.query('ROLLBACK').catch(() => {});
+    next(err);
+  } finally {
+    client.release();
+  }
+});
+
+ordersRouter.post('/:id/cancel', async (req: AuthedRequest, res, next) => {
+  const client = await pool.connect();
+  try {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id)) throw badRequest('Некорректный id заказа');
+
+    await client.query('BEGIN');
+    const orderResult = await client.query('SELECT * FROM orders WHERE id = $1 FOR UPDATE', [id]);
+    if (!orderResult.rowCount) throw notFound('Заказ не найден');
+    const order = orderResult.rows[0];
+    if (order.user_id !== req.user!.id) throw forbidden('Нет доступа к этому заказу');
+    if (order.status === 'paid') throw new HttpError(409, 'Нельзя отменить оплаченный заказ');
+    if (order.status === 'cancelled') throw new HttpError(409, 'Заказ уже отменён');
+
+    const itemsResult = await client.query('SELECT product_id, quantity FROM order_items WHERE order_id = $1', [id]);
+    for (const item of itemsResult.rows) {
+      await client.query('UPDATE products SET stock = stock + $1, updated_at = now() WHERE id = $2', [
+        Number(item.quantity),
+        Number(item.product_id),
+      ]);
+    }
+    await client.query("UPDATE orders SET status = 'cancelled' WHERE id = $1", [id]);
+
+    await client.query('COMMIT');
+
+    const full = await getOrderWithItems(id);
+    res.json(full);
+  } catch (err) {
+    await client.query('ROLLBACK').catch(() => {});
+    next(err);
+  } finally {
+    client.release();
+  }
+});

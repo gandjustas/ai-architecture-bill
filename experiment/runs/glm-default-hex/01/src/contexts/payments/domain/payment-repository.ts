@@ -1,0 +1,10 @@
+import { Payment } from './payment';
+
+/** Port: persistence of payments. Implementation lives in infrastructure. */
+export interface PaymentRepository {
+  /** Inserts or updates a payment (status transitions are persisted). */
+  save(payment: Payment): Promise<void>;
+  findById(paymentId: string): Promise<Payment | null>;
+  /** Idempotency guard: an order must never be charged twice. */
+  hasSucceededForOrder(orderId: string): Promise<boolean>;
+}

@@ -1,0 +1,149 @@
+import type { EventPublisher } from '../../shared/application/events';
+import type { Clock, IdGenerator, TransactionManager } from '../../shared/application/ports';
+import { isAdmin, type Actor } from '../../shared/domain/Actor';
+import { ForbiddenError } from '../../shared/domain/errors';
+import { Order, type OrderLine } from '../domain/Order';
+import { EmptyCartError, OrderNotFoundError, OutOfStockError, ProductUnavailableError, RefundFailedError } from '../domain/errors';
+import type { CartRepository, OrderRepository } from '../domain/repositories';
+import { toOrderDto, type OrderDto } from './dto';
+import { ORDER_CANCELLED, type OrderCancelled } from './events';
+import type { CatalogGateway, PaymentsGateway, StockLine } from './ports';
+
+/** Оформляет заказ из корзины и списывает остатки — всё в одной транзакции. */
+export class PlaceOrder {
+  constructor(
+    private readonly carts: CartRepository,
+    private readonly orders: OrderRepository,
+    private readonly catalog: CatalogGateway,
+    private readonly tx: TransactionManager,
+    private readonly ids: IdGenerator,
+    private readonly clock: Clock,
+  ) {}
+
+  execute(actor: Actor): Promise<OrderDto> {
+    return this.tx.run(async () => {
+      const cart = await this.carts.get(actor.userId);
+      if (cart.isEmpty) throw new EmptyCartError();
+      const stockLines: StockLine[] = cart.items.map((i) => ({ productId: i.productId, quantity: i.quantity }));
+
+      // Сначала списываем остатки: каталог блокирует строки товаров,
+      // поэтому цены, прочитанные следом, согласованы со списанием.
+      const reservation = await this.catalog.reserve(stockLines);
+      if (!reservation.ok) {
+        if (reservation.reason === 'not_found') throw new ProductUnavailableError(reservation.productId);
+        throw new OutOfStockError(reservation.productId, reservation.requested, reservation.available);
+      }
+
+      const products = new Map((await this.catalog.getProducts(stockLines.map((l) => l.productId))).map((p) => [p.id, p]));
+      const lines: OrderLine[] = cart.items.map((item) => {
+        const product = products.get(item.productId);
+        if (!product) throw new ProductUnavailableError(item.productId);
+        return { productId: product.id, productName: product.name, unitPriceKopecks: product.priceKopecks, quantity: item.quantity };
+      });
+
+      const order = Order.place({ id: this.ids.next(), customerId: actor.userId, lines, now: this.clock.now() });
+      await this.orders.save(order);
+      cart.clear();
+      await this.carts.save(cart);
+      return toOrderDto(order);
+    });
+  }
+}
+
+/**
+ * Отменяет заказ, который ещё не доставлен. Если заказ оплачен — сначала возвращает
+ * деньги через того же провайдера. Остатки возвращаются на склад. Всё в одной транзакции;
+ * событие OrderCancelled уходит подписчикам (уведомление покупателю) после коммита.
+ */
+export class CancelOrder {
+  constructor(
+    private readonly orders: OrderRepository,
+    private readonly catalog: CatalogGateway,
+    private readonly payments: PaymentsGateway,
+    private readonly events: EventPublisher,
+    private readonly tx: TransactionManager,
+    private readonly clock: Clock,
+  ) {}
+
+  execute(actor: Actor, orderId: string): Promise<OrderDto> {
+    return this.tx.run(async () => {
+      const order = await this.orders.findByIdForUpdate(orderId);
+      if (!order || !order.isVisibleTo(actor)) throw new OrderNotFoundError(orderId);
+      order.assertCancellable();
+
+      const wasPaid = order.requiresRefundOnCancel;
+      let refund: { refundId: string; amountKopecks: number; method: string } | null = null;
+      if (wasPaid) {
+        const outcome = await this.payments.refund({
+          orderId: order.id,
+          paymentId: order.paymentId!,
+          amountKopecks: order.totalKopecks,
+          reason: isAdmin(actor) ? 'order_cancelled_by_admin' : 'order_cancelled_by_customer',
+        });
+        if (!outcome.ok) throw new RefundFailedError(order.id, outcome.reason);
+        refund = { refundId: outcome.refundId, amountKopecks: outcome.amountKopecks, method: outcome.method };
+      }
+
+      const now = this.clock.now();
+      order.cancel(now, refund ?? undefined);
+      await this.catalog.release(order.lines.map((l) => ({ productId: l.productId, quantity: l.quantity })));
+      await this.orders.save(order);
+
+      const event: OrderCancelled = {
+        type: ORDER_CANCELLED,
+        occurredAt: now.toISOString(),
+        payload: {
+          orderId: order.id,
+          customerId: order.customerId,
+          totalKopecks: order.totalKopecks,
+          cancelledBy: isAdmin(actor) && !order.isOwnedBy(actor) ? 'admin' : 'customer',
+          wasPaid,
+          refund,
+          items: order.lines.map((l) => ({ productName: l.productName, quantity: l.quantity })),
+        },
+      };
+      await this.events.publish(event);
+      return toOrderDto(order);
+    });
+  }
+}
+
+/** Администратор отмечает оплаченный заказ доставленным; после этого отменить его нельзя. */
+export class MarkOrderDelivered {
+  constructor(
+    private readonly orders: OrderRepository,
+    private readonly tx: TransactionManager,
+    private readonly clock: Clock,
+  ) {}
+
+  async execute(actor: Actor, orderId: string): Promise<OrderDto> {
+    if (!isAdmin(actor)) throw new ForbiddenError('forbidden', 'Only administrators can mark orders as delivered');
+    return this.tx.run(async () => {
+      const order = await this.orders.findByIdForUpdate(orderId);
+      if (!order) throw new OrderNotFoundError(orderId);
+      order.markDelivered(this.clock.now());
+      await this.orders.save(order);
+      return toOrderDto(order);
+    });
+  }
+}
+
+export class ListOrders {
+  constructor(private readonly orders: OrderRepository) {}
+
+  async execute(actor: Actor): Promise<OrderDto[]> {
+    const orders = isAdmin(actor) ? await this.orders.listAll() : await this.orders.listByCustomer(actor.userId);
+    return orders.map(toOrderDto);
+  }
+}
+
+export class GetOrder {
+  constructor(private readonly orders: OrderRepository) {}
+
+  async execute(actor: Actor, orderId: string): Promise<OrderDto> {
+    const order = await this.orders.findById(orderId);
+    // Чужой заказ для покупателя неотличим от несуществующего.
+    if (!order || !order.isVisibleTo(actor)) throw new OrderNotFoundError(orderId);
+    return toOrderDto(order);
+  }
+}

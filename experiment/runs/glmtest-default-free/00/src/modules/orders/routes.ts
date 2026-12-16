@@ -1,0 +1,51 @@
+import { Router } from 'express';
+import { z } from 'zod';
+import { requireAuth } from '../../middleware/auth';
+import { parse, parseId } from '../../middleware/validate';
+import { cancelOrder, checkout, getOrderForUser, listOrders, payOrder } from './service';
+
+const paySchema = z.object({
+  cardNumber: z
+    .string()
+    .transform((value) => value.replace(/[\s-]+/g, ''))
+    .refine((value) => /^\d{13,19}$/.test(value), 'cardNumber must be 13-19 digits'),
+  expiry: z
+    .string()
+    .trim()
+    .regex(/^(0[1-9]|1[0-2])\/\d{2}$/, 'expiry must be in MM/YY format'),
+  cvv: z.string().trim().regex(/^\d{3}$/, 'cvv must be 3 digits'),
+  holder: z.string().trim().min(1).optional(),
+});
+
+export const orderRouter = Router();
+
+orderRouter.use(requireAuth);
+
+orderRouter.post('/', async (req, res) => {
+  const order = await checkout(req.user!.id);
+  res.status(201).json(order);
+});
+
+orderRouter.get('/', async (req, res) => {
+  const orders = await listOrders(req.user!);
+  res.status(200).json(orders);
+});
+
+orderRouter.get('/:id', async (req, res) => {
+  const id = parseId(req.params.id);
+  const order = await getOrderForUser(req.user!, id);
+  res.status(200).json(order);
+});
+
+orderRouter.post('/:id/pay', async (req, res) => {
+  const id = parseId(req.params.id);
+  const card = parse(paySchema, req.body);
+  const result = await payOrder(req.user!.id, id, card);
+  res.status(200).json({ order: result.order, payment: result.payment });
+});
+
+orderRouter.post('/:id/cancel', async (req, res) => {
+  const id = parseId(req.params.id);
+  const order = await cancelOrder(req.user!.id, id);
+  res.status(200).json(order);
+});

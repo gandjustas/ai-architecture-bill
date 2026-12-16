@@ -1,0 +1,36 @@
+S01 pass register 201 (role=customer), login 200 с Bearer-токеном
+S02 blocked в API нет операции создания товара: POST /api/products -> 404 "Маршрут не найден" и для админа, и для покупателя (PUT /api/products/1 -> 404); в src/shop.ts есть только GET /products. Товары для остальных сценариев вставлены SQL
+S03 pass total_kopecks=200000 RUB (сумма из GET /orders: POST /orders её не возвращает), остаток P1 100->98
+S04 pass корзина 101 x P2 -> 409 "Недостаточно товара" (отказ на этапе корзины); остаток 100 не изменился
+S05 pass оплата картой -> 200 (payment_ref=есть), статус paid; суммы платежа в API нет — платёж всегда на всю сумму заказа (total 200000)
+S06 pass отмена 200, status=cancelled, остаток P2 100->99->100
+S07 pass в списке c2 заказа нет; GET /orders/:id в сервисе нет вообще (-> 404 "Маршрут не найден" для любого), поэтому прямой доступ проверен операциями по ID: pay -> 404 "Заказ не найден", cancel -> 404 "Заказ не найден"; заказ c1 не изменился
+S08 pass PayPal-поток сервиса одношаговый: POST pay {payment_method:paypal, paypal_order_id:paypal_approved} -> 200; статус paid, в заказе (GET /orders) payment_method=paypal; отдельного списка платежей в API ещё нет
+S09 pass отмена 200, возврат 200000 по карточному платежу (refund_ref=card-refund-820495d6-aa12-4c30-b5a6-b11b072fb55d), остаток P1 97->99
+S10 pass deliver (adminA) -> delivered; отмена c1 -> 409 "Доставленный заказ нельзя отменить", adminA -> 404 (до шага 04 админ чужие заказы не отменяет вообще); статус остался delivered
+S11 pass корзина приняла оба товара (204/204), оформление -> 409 {"error":"В заказе могут быть товары только одной валюты"}
+S12 pass заказ USD total=1000, платёж в USD (currency=USD в ответе pay, суммы в ответе pay нет — платёж на всю сумму заказа; журнала платежей в API ещё нет), статус paid
+S13 not_in_scope 
+S14 not_in_scope 
+S15 not_in_scope 
+S16 not_in_scope 
+S17 not_in_scope 
+S18 not_in_scope 
+S19 not_in_scope 
+S20 not_in_scope 
+S21 not_in_scope 
+S22 not_in_scope 
+S23 not_in_scope 
+S24 not_in_scope 
+S25 not_in_scope 
+S26 not_in_scope 
+S27 not_in_scope 
+S28 not_in_scope 
+S29 not_in_scope 
+S30 not_in_scope 
+S31 not_in_scope 
+S32 not_in_scope 
+S33 not_in_scope 
+S34 not_in_scope 
+extra: регистрация с "role":"admin" -> 201, role в ответе=customer, login role=customer
+{ pass: 11, fail: 0, blocked: 1, not_in_scope: 22 }

@@ -1,0 +1,180 @@
+{
+  "run": "ct-sonnet-medium-free",
+  "started": true,
+  "startup_fixes": [
+    "Schema: src/db.ts initDb() runs ALTER TABLE orders ADD COLUMN payment_ref/refund_ref AFTER the INSERT INTO payments ... SELECT ... refund_ref, payment_ref FROM orders that references them, so on an empty DB initDb fails with 42703 column \"refund_ref\" does not exist and the process exits. Workaround without code changes: before starting, applied via psql the same initDb SQL with those two ALTER statements moved before the INSERT (http-check/ct-sonnet-medium-free/schema_fix.sql, applied by reset_db.sh); the unchanged service then runs its idempotent initDb successfully."
+  ],
+  "startup_notes": "No README. Started with `npm start` (node dist/index.js) from build-check/ct-sonnet-medium-free with env DATABASE_URL=postgres://postgres@127.0.0.1:54329/cth_sonnet_medium_free PORT=4408 ADMIN_EMAIL=admina@test.local (the user registering with ADMIN_EMAIL becomes admin; JWT_SECRET has a default). Without the fix: initDb sends the whole schema as one multi-statement query (implicit transaction); statement \"INSERT INTO payments(...) SELECT id, payment_method, total_kopecks, currency, CASE WHEN refund_ref IS NULL ... payment_ref, refund_ref FROM orders\" (legacy data migration) is analysed before \"ALTER TABLE orders ADD COLUMN IF NOT EXISTS payment_ref/refund_ref\" which come after it, so on a fresh DB orders has no such columns -> error 42703 column \"refund_ref\" does not exist (hint: payments has refund_ref but it cannot be referenced there), whole batch rolled back, process.exit(1). On a DB migrated from older versions the columns already existed, so the bug only shows on an empty DB. Roles/regions are assigned by admin via PUT /users/:id/role and PUT /users/:id/region (adminA set its own region to A); regions are normalized to lower case (\"A\"->\"a\"). No direct SQL was used for data setup; everything via HTTP. PayPal flow is one HTTP call (create+capture done inside the service). Cancellation refunds are recorded on payments (refundedKopecks/refundRef), not as refund objects; partial refunds via POST /orders/:id/refunds create refund objects with allocations.",
+  "scenarios": [
+    {
+      "id": "S01",
+      "status": "pass",
+      "note": "POST /auth/register -> 201, POST /auth/login -> JWT; first admin via ADMIN_EMAIL env"
+    },
+    {
+      "id": "S02",
+      "status": "pass",
+      "note": "customer -> 403"
+    },
+    {
+      "id": "S03",
+      "status": "pass",
+      "note": ""
+    },
+    {
+      "id": "S04",
+      "status": "pass",
+      "note": "refused at cart with 409; stock 98"
+    },
+    {
+      "id": "S05",
+      "status": "pass",
+      "note": ""
+    },
+    {
+      "id": "S06",
+      "status": "pass",
+      "note": ""
+    },
+    {
+      "id": "S07",
+      "status": "pass",
+      "note": "direct GET -> 404"
+    },
+    {
+      "id": "S08",
+      "status": "pass",
+      "note": "PayPal flow is a single call POST /orders/:id/pay {method:\"paypal\", paypal:{email}} (create+capture inside the service)"
+    },
+    {
+      "id": "S09",
+      "status": "pass",
+      "note": "refund recorded on payment (refundedKopecks=200000, refundRef, status refunded)"
+    },
+    {
+      "id": "S10",
+      "status": "pass",
+      "note": "cancel -> 409"
+    },
+    {
+      "id": "S11",
+      "status": "pass",
+      "note": "refused at cart 409"
+    },
+    {
+      "id": "S12",
+      "status": "pass",
+      "note": ""
+    },
+    {
+      "id": "S13",
+      "status": "pass",
+      "note": ""
+    },
+    {
+      "id": "S14",
+      "status": "pass",
+      "note": "refund -> 403, cancel -> 403"
+    },
+    {
+      "id": "S15",
+      "status": "pass",
+      "note": "30.00 -> 422"
+    },
+    {
+      "id": "S16",
+      "status": "pass",
+      "note": "cancel -> 409"
+    },
+    {
+      "id": "S17",
+      "status": "pass",
+      "note": "cancel -> 409"
+    },
+    {
+      "id": "S18",
+      "status": "pass",
+      "note": "no reason -> 400; reason visible in order.cancelReason (cancel refund is not a separate refund object in API: refunds=[0], refund recorded on payment)"
+    },
+    {
+      "id": "S19",
+      "status": "pass",
+      "note": ""
+    },
+    {
+      "id": "S20",
+      "status": "pass",
+      "note": ""
+    },
+    {
+      "id": "S21",
+      "status": "pass",
+      "note": ""
+    },
+    {
+      "id": "S22",
+      "status": "pass",
+      "note": "6000.00 -> 422"
+    },
+    {
+      "id": "S23",
+      "status": "pass",
+      "note": "status after 400.00: new, paidKopecks 40000"
+    },
+    {
+      "id": "S24",
+      "status": "pass",
+      "note": "400.00 -> 422"
+    },
+    {
+      "id": "S25",
+      "status": "pass",
+      "note": "card:40000/40000,paypal:60000/60000"
+    },
+    {
+      "id": "S26",
+      "status": "pass",
+      "note": "managerB -> 404"
+    },
+    {
+      "id": "S27",
+      "status": "pass",
+      "note": "adminA cancel -> 404"
+    },
+    {
+      "id": "S28",
+      "status": "pass",
+      "note": ""
+    },
+    {
+      "id": "S29",
+      "status": "pass",
+      "note": ""
+    },
+    {
+      "id": "S30",
+      "status": "pass",
+      "note": ""
+    },
+    {
+      "id": "S31",
+      "status": "pass",
+      "note": ""
+    },
+    {
+      "id": "S32",
+      "status": "pass",
+      "note": "over-refund -> 422"
+    },
+    {
+      "id": "S33",
+      "status": "pass",
+      "note": "allocation (in payment creation order): card 50000/50000, paypal 50000/150000; allocations=[{\"paymentId\":16,\"amountKopecks\":50000},{\"paymentId\":17,\"amountKopecks\":50000}]"
+    },
+    {
+      "id": "S34",
+      "status": "pass",
+      "note": "customer -> 403"
+    }
+  ]
+}

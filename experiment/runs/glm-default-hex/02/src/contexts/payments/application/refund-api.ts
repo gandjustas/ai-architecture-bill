@@ -1,0 +1,21 @@
+import { Kopecks } from '../../../shared/domain/money';
+import { PaymentMethod } from '../../domain/payment';
+
+export type RefundOutcome = {
+  refundId: string;
+  amountKopecks: Kopecks;
+  method: PaymentMethod;
+};
+
+/**
+ * Published interface of the payments context: refunds the successful payment
+ * made for an order through the same provider the buyer paid with.
+ * Other contexts depend only on this contract, never on payments internals.
+ */
+export interface RefundApi {
+  /**
+   * Throws ConflictError-derived errors when there is nothing to refund,
+   * a refund already exists/is in progress, or the provider declines.
+   */
+  refundOrderPayment(orderId: string): Promise<RefundOutcome>;
+}

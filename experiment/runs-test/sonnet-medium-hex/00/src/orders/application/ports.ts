@@ -1,0 +1,28 @@
+import { CartItem, Order, OrderStatus } from '../domain/Order';
+
+export interface CartRepository {
+  getItems(userId: string): Promise<CartItem[]>;
+  /** Adds quantity to existing line (or creates it). */
+  addItem(userId: string, productId: string, quantity: number): Promise<void>;
+  removeItem(userId: string, productId: string): Promise<boolean>;
+  clear(userId: string): Promise<void>;
+}
+
+export interface OrderRepository {
+  create(order: Order): Promise<void>;
+  findById(id: string): Promise<Order | null>;
+  listByUser(userId: string): Promise<Order[]>;
+  listAll(): Promise<Order[]>;
+  /** Atomic compare-and-set of status. Returns false if current status != from. */
+  transition(id: string, from: OrderStatus, to: OrderStatus): Promise<boolean>;
+}
+
+export interface ProductInfo { id: string; name: string; priceCents: number; stock: number }
+
+/** Outbound port: what the orders context needs from the catalog context. */
+export interface CatalogGateway {
+  findProducts(ids: string[]): Promise<ProductInfo[]>;
+  /** All-or-nothing stock decrement; returns ids that could not be reserved. */
+  reserve(items: CartItem[]): Promise<string[]>;
+  release(items: CartItem[]): Promise<void>;
+}

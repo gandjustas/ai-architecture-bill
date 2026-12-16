@@ -1,0 +1,178 @@
+{
+  "run": "sol-medium-hex",
+  "started": true,
+  "startup_fixes": [],
+  "startup_notes": "Сверх README ничего не понадобилось. По README применены миграции migrations/001..010 через psql (-v ON_ERROR_STOP=1) на пустую базу, все прошли без ошибок; запуск из build-check/sol-medium-hex: node dist/main.js (npm start) с DATABASE_URL=postgres://postgres@127.0.0.1:54329/cxh_sol_medium_hex и PORT=4453, в логе только \"Listening on port 4453\". Публичная регистрация всегда создаёт buyer (поле role в теле игнорируется); администратор, менеджеры и поддержка созданы штатным CLI сервиса node dist/create-staff.js <role> <email> <region> с паролем в STAFF_PASSWORD (README: npm run create-staff). Регионы сервис приводит к нижнему регистру (A -> \"a\", B -> \"b\"), регион заказа берётся из shippingAddress.region. Суммы в минимальных единицах (priceMinor/totalMinor/amountMinor). Особенности API: есть GET /orders/:id (чужой заказ и заказ чужого региона -> 404); GET /payments доступен support и admin своего региона (manager -> 403), support не имеет доступа к GET /orders (403); возвраты видны в GET /payments (refundedMinor, refundReason, status) и в order.returns; причина отмены видна в order.cancellationReason, в refundReason платежа и в GET /orders/notifications (прямой SQL не понадобился); сборку и доставку отмечает только администратор; PayPal-поток одношаговый (method=paypal + approvalToken); reason обязателен при любой отмене. Вне сценариев: POST /products без токена -> 401; GET /payments: managerA -> 403; GET /orders: supportA -> 403; неизвестный промокод -> 400; регистрация с role=admin в теле: role в ответе = buyer, POST /products -> 403; GET /orders без токена -> 401; GET /payments: adminA -> 200; отклонённая карта -> 402, paidMinor после отказа: 0; количество -1 в корзине -> 400.",
+  "scenarios": [
+    {
+      "id": "S01",
+      "status": "pass",
+      "note": "register 201 (role=buyer, region=a), login 200, токен получен"
+    },
+    {
+      "id": "S02",
+      "status": "pass",
+      "note": "админ создал 5 товаров (201/201/201/201/201); покупатель -> 403 \"Insufficient permissions\""
+    },
+    {
+      "id": "S03",
+      "status": "pass",
+      "note": "POST /orders 201, totalMinor=200000 RUB, остаток P1 100->98"
+    },
+    {
+      "id": "S04",
+      "status": "pass",
+      "note": "корзина 101 x P2 -> 204, оформление -> 409 \"Insufficient stock for product 287cdaff-0bb3-4a4a-8c55-dc4cb8b8980e\"; остаток P2 100->100"
+    },
+    {
+      "id": "S05",
+      "status": "pass",
+      "note": "оплата картой 200000 -> 200, status=paid, paidMinor=200000"
+    },
+    {
+      "id": "S06",
+      "status": "pass",
+      "note": "отмена 200, status=cancelled, остаток P2 100->99->100 (сервис требует reason и для неоплаченного заказа)"
+    },
+    {
+      "id": "S07",
+      "status": "pass",
+      "note": "GET /orders (c2) 200, заказа c1 в списке нет; GET /orders/:id (c2) -> 404; владелец c1 -> 200"
+    },
+    {
+      "id": "S08",
+      "status": "pass",
+      "note": "PayPal-поток сервиса одношаговый (pay с method=paypal и approvalToken) -> 200, status=paid, paymentMethod=paypal; GET /payments (supportA): paypal:100000RUB/refunded=0"
+    },
+    {
+      "id": "S09",
+      "status": "pass",
+      "note": "отмена 200, status=cancelled; GET /payments (supportA): card:200000RUB/refunded=200000, status=refunded, refundReference=есть; остаток P1 97->99"
+    },
+    {
+      "id": "S10",
+      "status": "pass",
+      "note": "deliver (adminA) -> delivered; отмена c1 -> 409 \"Order is already delivered\", adminA -> 409; статус delivered"
+    },
+    {
+      "id": "S11",
+      "status": "pass",
+      "note": "корзина 204/204, оформление -> 409 \"All items in an order must use the same currency\"; остатки не изменились (P1 99->99, U1 100->100)"
+    },
+    {
+      "id": "S12",
+      "status": "pass",
+      "note": "заказ currency=USD totalMinor=1000; оплата 200, status=paid; платёж: card:1000USD/refunded=0"
+    },
+    {
+      "id": "S13",
+      "status": "pass",
+      "note": "managerA: GET /orders/:id 200, в списке есть; supportA: GET /payments 200, по заказу платежей 1 (paypal:100000RUB/refunded=0)"
+    },
+    {
+      "id": "S14",
+      "status": "pass",
+      "note": "supportA: частичный возврат -> 403, отмена оплаченного заказа -> 403; заказ остался paid, возвратов 0"
+    },
+    {
+      "id": "S15",
+      "status": "pass",
+      "note": "30.00: оформлен (201), оплата -> 409 \"Minimum order total for payment is 100 RUB\", статус pending; 120.00: оплата 200, paid"
+    },
+    {
+      "id": "S16",
+      "status": "pass",
+      "note": "сборку начал adminA (200; managerA -> 403, в сервисе сборку начинает только администратор); отмена c1 -> 409 \"Order assembly has already started\", adminA -> 409; статус paid"
+    },
+    {
+      "id": "S17",
+      "status": "pass",
+      "note": "неоплаченный, сборка начата adminA (200); отмена -> 409 \"Order assembly has already started\"; статус pending, остаток P2 98->97 (резерв сохранён)"
+    },
+    {
+      "id": "S18",
+      "status": "pass",
+      "note": "без причины -> 400, пустая -> 400 (заказ остался paid); с причиной -> 200, cancelled; причина видна через HTTP: order.cancellationReason=\"передумал\", GET /payments refundReason=\"передумал\" (refundedMinor=25000), GET /orders/notifications: \"Заказ отменён. Платежи возвращены исходными способами. Причина отмены — передумал\""
+    },
+    {
+      "id": "S19",
+      "status": "pass",
+      "note": "subtotalMinor=600000, discountMinor=60000, totalMinor=540000"
+    },
+    {
+      "id": "S20",
+      "status": "pass",
+      "note": "totalMinor=80000, discountMinor=20000, promoCode=SALE20"
+    },
+    {
+      "id": "S21",
+      "status": "pass",
+      "note": "totalMinor=480000, discountMinor=120000 (применена большая скидка 20%)"
+    },
+    {
+      "id": "S22",
+      "status": "pass",
+      "note": "600000 -> 409 \"Payment exceeds the remaining order balance\" (paidMinor=0); 540000 -> 200, paid"
+    },
+    {
+      "id": "S23",
+      "status": "pass",
+      "note": "карта 40000 -> status=pending, paidMinor=40000, remainingMinor=60000; PayPal 60000 -> paid, paidMinor=100000"
+    },
+    {
+      "id": "S24",
+      "status": "pass",
+      "note": "70000 -> 200; 40000 -> 409 \"Payment exceeds the remaining order balance\"; paidMinor=70000, status=pending, платежей в GET /payments на 70000"
+    },
+    {
+      "id": "S25",
+      "status": "pass",
+      "note": "отмена 200, cancelled; GET /payments: card:40000RUB/refunded=40000, paypal:60000RUB/refunded=60000"
+    },
+    {
+      "id": "S26",
+      "status": "pass",
+      "note": "managerB: GET /orders 200, в списке нет (всего 0), GET /orders/:id -> 404; managerA: GET по id 200, в списке есть"
+    },
+    {
+      "id": "S27",
+      "status": "pass",
+      "note": "c2 оформил заказ shippingAddress.region=b; отмена adminA -> 404 \"Order not found\"; статус pending"
+    },
+    {
+      "id": "S28",
+      "status": "pass",
+      "note": "supportB: GET /payments 200, платежей по заказу региона A нет (всего в его списке 0); supportA видит 1. Контроль: оплата заказа региона B 200: supportB видит 1, supportA видит 0"
+    },
+    {
+      "id": "S29",
+      "status": "pass",
+      "note": "c1 (регион профиля a): заказ с доставкой в регион b: GET по id 200, в списке есть; заказ региона a в списке тоже есть (managerA этот заказ не видит: 404)"
+    },
+    {
+      "id": "S30",
+      "status": "pass",
+      "note": "totalMinor=300000; возврат 201 amountMinor=100000; статус paid (paidMinor=200000); остаток P1 95->96; платёж: card:300000RUB/refunded=100000"
+    },
+    {
+      "id": "S31",
+      "status": "pass",
+      "note": "заказ из S19/S22 (оплачено 540000); возврат 1 x P4: 201 amountMinor=270000; платёж: card:540000RUB/refunded=270000"
+    },
+    {
+      "id": "S32",
+      "status": "pass",
+      "note": "второй возврат 201 amountMinor=100000, всего по returns 200000; ещё 2 x P1 -> 409 \"Return quantity exceeds the remaining order quantity\"; платёж: card:300000RUB/refunded=200000, статус paid"
+    },
+    {
+      "id": "S33",
+      "status": "pass",
+      "note": "возврат 201 amountMinor=100000, разбивка в ответе 100000; GET /payments: paypal:150000RUB/refunded=100000, card:50000RUB/refunded=0; сумма 100000 (сервис не делит пропорционально: берёт платежи по очереди в пределах остатка каждого, здесь вся сумма ушла на платёж PayPal 150000)"
+    },
+    {
+      "id": "S34",
+      "status": "pass",
+      "note": "c1 частичный возврат -> 403 \"Insufficient permissions\"; заказ и остаток не изменились"
+    }
+  ]
+}

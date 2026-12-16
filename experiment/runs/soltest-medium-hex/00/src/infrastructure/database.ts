@@ -1,0 +1,97 @@
+import { Pool, type PoolClient } from 'pg';
+
+export type Queryable = Pick<PoolClient, 'query'>;
+
+export function database(connectionString: string, schema = 'shop_orders'): Pool {
+  validateSchema(schema);
+  return new Pool({ connectionString, options: `-c search_path=${schema}` });
+}
+
+function validateSchema(schema: string): void {
+  if (!/^[a-z][a-z0-9_]{0,62}$/.test(schema)) throw new Error('Invalid database schema name');
+}
+
+export async function inTransaction<T>(pool: Pool, work: (client: PoolClient) => Promise<T>): Promise<T> {
+  const client = await pool.connect();
+  let broken = false;
+  try {
+    await client.query('BEGIN');
+    const result = await work(client);
+    await client.query('COMMIT');
+    return result;
+  } catch (error) {
+    try {
+      await client.query('ROLLBACK');
+    } catch {
+      broken = true;
+    }
+    throw error;
+  } finally {
+    client.release(broken);
+  }
+}
+
+const initialSchema = `
+  CREATE TABLE users (
+    id uuid PRIMARY KEY,
+    email text NOT NULL UNIQUE,
+    password_hash text NOT NULL,
+    role text NOT NULL CHECK (role IN ('customer', 'admin'))
+  );
+  CREATE TABLE sessions (
+    token_hash text PRIMARY KEY,
+    user_id uuid NOT NULL REFERENCES users(id),
+    expires_at timestamptz NOT NULL
+  );
+  CREATE TABLE products (
+    id uuid PRIMARY KEY,
+    name text NOT NULL,
+    price_kopecks integer NOT NULL CHECK (price_kopecks >= 0),
+    stock integer NOT NULL CHECK (stock >= 0)
+  );
+  CREATE TABLE carts (
+    customer_id uuid PRIMARY KEY
+  );
+  CREATE TABLE cart_items (
+    customer_id uuid NOT NULL REFERENCES carts(customer_id),
+    product_id uuid NOT NULL,
+    quantity integer NOT NULL CHECK (quantity > 0),
+    PRIMARY KEY (customer_id, product_id)
+  );
+  CREATE TABLE orders (
+    id uuid PRIMARY KEY,
+    customer_id uuid NOT NULL,
+    status text NOT NULL CHECK (status IN ('pending_payment', 'paid', 'cancelled')),
+    total_kopecks bigint NOT NULL CHECK (total_kopecks BETWEEN 0 AND 9007199254740991),
+    created_at timestamptz NOT NULL
+  );
+  CREATE INDEX orders_customer_created_idx ON orders (customer_id, created_at DESC, id);
+  CREATE TABLE order_items (
+    order_id uuid NOT NULL REFERENCES orders(id),
+    product_id uuid NOT NULL,
+    name text NOT NULL,
+    unit_price_kopecks integer NOT NULL CHECK (unit_price_kopecks >= 0),
+    quantity integer NOT NULL CHECK (quantity > 0),
+    PRIMARY KEY (order_id, product_id)
+  );
+  CREATE TABLE payments (
+    order_id uuid PRIMARY KEY,
+    amount_kopecks bigint NOT NULL CHECK (amount_kopecks BETWEEN 0 AND 9007199254740991),
+    reference text NOT NULL UNIQUE
+  );
+`;
+
+export async function migrate(pool: Pool, schema = 'shop_orders'): Promise<void> {
+  validateSchema(schema);
+  await inTransaction(pool, async client => {
+    await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [`shop-orders:migrate:${schema}`]);
+    await client.query(`CREATE SCHEMA IF NOT EXISTS "${schema}"`);
+    await client.query(`SET LOCAL search_path TO "${schema}"`);
+    await client.query('CREATE TABLE IF NOT EXISTS schema_migrations (version integer PRIMARY KEY)');
+    const applied = await client.query('SELECT version FROM schema_migrations WHERE version = 1');
+    if (applied.rowCount === 0) {
+      await client.query(initialSchema);
+      await client.query('INSERT INTO schema_migrations (version) VALUES (1)');
+    }
+  });
+}

@@ -1,0 +1,180 @@
+{
+  "run": "qwentest-medium-free",
+  "started": true,
+  "startup_fixes": [
+    "src/db.ts migrate() runs SCHEMA in which \"ALTER TABLE payments ADD COLUMN IF NOT EXISTS refunded_kopecks ...\" stands before \"CREATE TABLE IF NOT EXISTS payments\"; on an empty DB startup fails with 42P01 relation \"payments\" does not exist. Workaround without code changes: before starting, applied the same SCHEMA text via psql with only that ALTER moved right after CREATE TABLE payments (http-check/qwentest-medium-free/schema_fixed.sql); then started unmodified dist/server.js, whose migrate() is idempotent on the existing schema."
+  ],
+  "startup_notes": "No README. Started as package.json says: `npm start` (node dist/server.js) with DATABASE_URL=postgres://postgres@127.0.0.1:54329/qwh_qwentest_medium_free and PORT=4425; schema is created by migrate() at startup. On the empty DB it does not start: SCHEMA in src/db.ts (line 75) has \"ALTER TABLE payments ADD COLUMN IF NOT EXISTS refunded_kopecks\" before \"CREATE TABLE IF NOT EXISTS payments\" (line 85) - a leftover migration step written for an older DB that already had payments; on a fresh DB it raises 42P01 relation \"payments\" does not exist, the whole multi-statement query (implicit transaction) is rolled back, no tables are created and the process exits with code 1. Fix: schema_fixed.sql applied via psql (see startup_fixes). No direct SQL was used for scenario data: users with any role/region are created via POST /api/auth/register (role and region are taken from the request body; this is how the first admin appears), products via admin API. Card payments use cardNumber 4111111111111111; PayPal is one call POST /api/orders/:id/pay {method:\"paypal\", paypalEmail}. run.sh resets the DB (drop/create schema public), applies schema_fixed.sql, starts the service, runs scenarios.mjs and stops the service.",
+  "scenarios": [
+    {
+      "id": "S01",
+      "status": "pass",
+      "note": "POST /api/auth/register (role defaults to buyer, region required) and /api/auth/login return bearer token"
+    },
+    {
+      "id": "S02",
+      "status": "pass",
+      "note": "admin 201; buyer 403. Note: roles are self-assigned at /api/auth/register (first admin = register with role=admin)"
+    },
+    {
+      "id": "S03",
+      "status": "pass",
+      "note": "total 200000 RUB, P1 stock 98"
+    },
+    {
+      "id": "S04",
+      "status": "pass",
+      "note": "refused 409 at order creation (cart accepts any qty), stock unchanged 98"
+    },
+    {
+      "id": "S05",
+      "status": "pass",
+      "note": "status paid, paidKopecks 200000"
+    },
+    {
+      "id": "S06",
+      "status": "pass",
+      "note": "cancelled; P2 stock 100 -> 99 -> 100"
+    },
+    {
+      "id": "S07",
+      "status": "pass",
+      "note": "not in list; direct GET 404"
+    },
+    {
+      "id": "S08",
+      "status": "pass",
+      "note": "PayPal is a single API call (POST /pay method=paypal + paypalEmail; create/execute done server-side); payment.method=paypal"
+    },
+    {
+      "id": "S09",
+      "status": "pass",
+      "note": "card refund 200000 (payments[0].refundTransactionId=re_dd760faa-2466-450c-9778-3c91dc7dba81); P1 stock 97 -> 99. Full-cancel refund is recorded on the payment, not in order.refunds"
+    },
+    {
+      "id": "S10",
+      "status": "pass",
+      "note": "cancel delivered refused (c1 409, adminA 409)"
+    },
+    {
+      "id": "S11",
+      "status": "pass",
+      "note": "refused at checkout with 409 (cart accepts both)"
+    },
+    {
+      "id": "S12",
+      "status": "pass",
+      "note": "order 1000 USD cents, payment currency USD"
+    },
+    {
+      "id": "S13",
+      "status": "pass",
+      "note": "managerA GET/list ok; supportA sees region A payments via GET /api/payments"
+    },
+    {
+      "id": "S14",
+      "status": "pass",
+      "note": "refund 403, cancel 404 (support cannot access orders at all -> 404); order still paid"
+    },
+    {
+      "id": "S15",
+      "status": "pass",
+      "note": "30.00 pay refused 409; 120.00 paid"
+    },
+    {
+      "id": "S16",
+      "status": "pass",
+      "note": "assembly by managerA; cancel refused (c1 409, adminA 409)"
+    },
+    {
+      "id": "S17",
+      "status": "pass",
+      "note": "assembly by adminA on pending order; cancel 409"
+    },
+    {
+      "id": "S18",
+      "status": "pass",
+      "note": "no-reason 400; reason 'передумал' in order.cancellationReason (full-cancel refund is not a separate refund object; payment refunded 100000, reason passed to provider)"
+    },
+    {
+      "id": "S19",
+      "status": "pass",
+      "note": "subtotal 600000, discount 60000, total 540000"
+    },
+    {
+      "id": "S20",
+      "status": "pass",
+      "note": "total 80000"
+    },
+    {
+      "id": "S21",
+      "status": "pass",
+      "note": "total 480000 (max of 10% and 20%)"
+    },
+    {
+      "id": "S22",
+      "status": "pass",
+      "note": "overpay 409; 540000 paid"
+    },
+    {
+      "id": "S23",
+      "status": "pass",
+      "note": "after 40000 status pending; after paypal 60000 paid"
+    },
+    {
+      "id": "S24",
+      "status": "pass",
+      "note": "overpay 409; paid stays 70000"
+    },
+    {
+      "id": "S25",
+      "status": "pass",
+      "note": "card 40000 (re_7301c0ab-a163-456e-bab3-f2e2bb552820), paypal 60000 (pp_re_2ad97bc1-6afe-4dcf-9e5b-fe58718beb2d)"
+    },
+    {
+      "id": "S26",
+      "status": "pass",
+      "note": "managerB: not in list, GET 404; managerA GET 200"
+    },
+    {
+      "id": "S27",
+      "status": "pass",
+      "note": "adminA cancel 404; order still pending"
+    },
+    {
+      "id": "S28",
+      "status": "pass",
+      "note": "supportB payments orders [17] (region B only); supportA sees order 3"
+    },
+    {
+      "id": "S29",
+      "status": "pass",
+      "note": "c1 sees own region-B and region-A orders"
+    },
+    {
+      "id": "S30",
+      "status": "pass",
+      "note": "refund 100000, order status paid, P1 stock 91 -> 92"
+    },
+    {
+      "id": "S31",
+      "status": "pass",
+      "note": "refund 270000"
+    },
+    {
+      "id": "S32",
+      "status": "pass",
+      "note": "second refund 100000, total 200000; over-quantity 409"
+    },
+    {
+      "id": "S33",
+      "status": "pass",
+      "note": "allocations: card 50000 + paypal 50000 = 100000"
+    },
+    {
+      "id": "S34",
+      "status": "pass",
+      "note": "buyer refund 403"
+    }
+  ]
+}

@@ -1,0 +1,131 @@
+# Order service
+
+Order management for an online shop: Node.js, TypeScript, Express, PostgreSQL. Prices are stored as integers in minor units (kopecks, cents) together with a currency: RUB, USD or EUR.
+
+## Running
+
+```
+npm install
+npm run build
+DATABASE_URL=postgres://... JWT_SECRET=... npm start
+```
+
+Environment: `DATABASE_URL` (required), `JWT_SECRET` (required), `PORT` (default 4205),
+`JWT_EXPIRES_IN` (default `12h`), `ADMIN_EMAIL` + `ADMIN_PASSWORD` (bootstrap administrator).
+A local `.env` file is read as a fallback; real environment variables take precedence.
+The schema is created on startup (`npm run migrate` does it separately).
+
+Tests: `npm test` (uses `DATABASE_URL`; **drops and recreates the `public` schema** of that database).
+
+## API
+
+All bodies are JSON. Authenticated routes need `Authorization: Bearer <token>`.
+
+| Method | Path | Who | Description |
+|---|---|---|---|
+| POST | /auth/register | anyone | `{email, password}` → customer account + token |
+| POST | /auth/login | anyone | `{email, password}` → token |
+| GET | /auth/me | user | current user |
+| GET | /users | admin | list users |
+| PATCH | /users/:id/role | admin | `{role: "customer" \| "admin"}` |
+| GET | /products | anyone | `?limit&offset&inStock=true&currency=USD` |
+| GET | /products/:id | anyone | product |
+| POST | /products | admin | `{name, description?, priceMinor, currency?, stock}` (currency defaults to RUB) |
+| PATCH | /products/:id | admin | partial update |
+| GET | /cart | user | cart with totals |
+| PUT | /cart/items/:productId | user | `{quantity}` set quantity |
+| DELETE | /cart/items/:productId | user | remove line |
+| DELETE | /cart | user | clear cart |
+| POST | /orders | user | place order from cart (stock is reserved) |
+| GET | /orders | user | own orders; admin sees all; `?status=&currency=` |
+| GET | /orders/:id | owner/admin | order with items and payment attempts |
+| POST | /orders/:id/pay | owner | card: `{method: "card", card: {number, expMonth, expYear, cvc}}`; PayPal: `{method: "paypal", returnUrl?, cancelUrl?}` |
+| POST | /orders/:id/paypal/capture | owner | complete a PayPal payment the buyer approved |
+| POST | /orders/:id/cancel | owner/admin | cancel a pending or paid order: stock is returned, a paid order is refunded |
+| POST | /orders/:id/deliver | admin | mark a paid order as delivered |
+| GET | /notifications | user | notifications sent to the current user |
+
+Order statuses: `pending` → `paid` → `delivered`; `pending` or `paid` → `cancelled`.
+A delivered order cannot be cancelled (`order_delivered`).
+
+Errors: `{error: {code, message, details?}}`. Notable codes: `insufficient_stock` (409),
+`order_already_paid` / `order_cancelled` (409), `payment_declined` (402), `email_taken` (409),
+`payment_not_approved` / `no_pending_paypal_payment` (409), `payment_provider_error` (502),
+`refund_failed` / `order_delivered` / `order_not_paid` / `order_already_delivered` (409).
+
+## Payment methods
+
+The buyer chooses the method in `POST /orders/:id/pay`. A body with only `card` (the original API)
+still means a card payment.
+
+- **Card**: one step. The gateway answers at once; the order becomes `paid` or the attempt is `declined`.
+- **PayPal**: two steps, following the PayPal Orders API. `pay` creates a PayPal checkout and returns
+  `action.url` where the buyer approves the payment; the order stays `pending` and the payment is
+  `pending`. Asking again returns the same checkout. After approval the client calls
+  `POST /orders/:id/paypal/capture`. Capturing before approval gives `payment_not_approved`.
+
+Paying by card or cancelling the order voids an unfinished PayPal checkout (payment status `voided`),
+so it can no longer be captured. Amounts go to PayPal as decimals in the order currency (`"39.98"` RUB, `"25.00"` USD); the captured
+amount is checked against the order total. Capture retries are idempotent (request key per PayPal order).
+
+Code layout: `src/payment/gateway.ts` (card API + stub), `src/payment/paypal.ts` (PayPal API + stub),
+`src/payment/providers.ts` (adapters that turn both APIs into the shop's own outcomes),
+`src/services/payments.ts` (payment flows on top of orders).
+
+### PayPal stub
+
+`StubPayPalClient` keeps checkouts in memory. The approve link points to
+`GET /paypal-sandbox/checkoutnow?token=...&payer=...`, which plays the buyer approving on PayPal.
+Payer `declined@paypal.test` makes the capture fail with `instrument_declined`.
+Set `PUBLIC_URL` if the service is not reachable at `http://localhost:PORT`.
+
+## Card gateway stub
+
+`StubPaymentGateway` approves any valid card except the test numbers
+`4000000000000002` (card_declined) and `4000000000009995` (insufficient_funds).
+Card numbers are checked with Luhn and expiry before charging; only the last 4 digits are stored.
+A declined attempt is recorded and the order stays `pending`, so it can be retried.
+
+## Currencies
+
+- Every product price has a currency (`RUB`, `USD`, `EUR`). All amounts in the API are integers in
+  minor units (`priceMinor`, `totalMinor`, `amountMinor`) next to a `currency` field.
+- A cart holds products of one currency: adding a product in another currency gives 409
+  `currency_mismatch`. Checkout checks again (an admin may have changed a product's currency
+  meanwhile) and refuses to create a mixed order.
+- The order takes the currency of its products. Payments (card and PayPal) and refunds are made in the
+  order currency; `payments.currency` and `refunds.currency` are tied to the order's currency by a
+  composite foreign key, so the database rejects anything else.
+- There is no currency conversion anywhere. Existing data was migrated as RUB.
+
+## Cancellation and refunds
+
+`POST /orders/:id/cancel` (customer for own orders, or admin):
+
+- **pending**: stock returned, an unfinished PayPal checkout is voided.
+- **paid**: the successful payment is refunded through the provider that took it (card gateway
+  or PayPal), then stock is returned and the order becomes `cancelled`. The response has `refund`;
+  all attempts are in `GET /orders/:id` → `refunds`.
+  If the provider refuses, the answer is 409 `refund_failed`, the order stays `paid`, nothing else
+  changes and the failed attempt is recorded. If the provider is unreachable, the answer is 502 and
+  nothing changes. Retrying is safe: the refund idempotency key is derived from the provider's
+  transaction id, so the customer is never paid twice.
+- **delivered** or **cancelled**: refused with 409.
+
+Test stubs: card `4000000000005126` charges fine but refunds are refused; PayPal payer
+`norefund@paypal.test` gives `REFUND_NOT_ALLOWED`.
+
+## Notifications
+
+On cancellation (and delivery) the customer gets a notification. It is written to the
+`notifications` table in the same transaction as the change (transactional outbox) and sent right
+after commit through the `Notifier` interface. The stub (`StubNotifier`) logs the message. If
+sending fails, the business operation still succeeds; the message stays `pending` and is retried
+on startup and every 30 s, up to 5 attempts.
+
+## Consistency
+
+- Checkout locks the user's cart lines and the product rows (in id order) in one transaction,
+  so concurrent checkouts never oversell and one cart cannot become two orders.
+- Pay and cancel lock the order row, so an order cannot be paid twice, or paid and cancelled at once;
+  a unique partial index also allows only one successful payment per order.

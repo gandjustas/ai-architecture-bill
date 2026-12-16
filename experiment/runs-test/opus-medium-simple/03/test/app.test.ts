@@ -1,0 +1,416 @@
+import { test, before, after } from "node:test";
+import assert from "node:assert/strict";
+import request from "supertest";
+import { app, pool, initDb, sentNotifications, gatewayCalls } from "../src/app";
+
+let admin: string;
+let alice: string;
+let bob: string;
+
+async function login(email: string) {
+  await request(app).post("/register").send({ email, password: "secret123" });
+  const res = await request(app).post("/login").send({ email, password: "secret123" });
+  return res.body.token as string;
+}
+
+async function createProduct(price: number, stock: number) {
+  const res = await request(app)
+    .post("/products")
+    .set("Authorization", `Bearer ${admin}`)
+    .send({ name: "Product", price, stock });
+  assert.equal(res.status, 201);
+  return res.body.id as number;
+}
+
+async function stockOf(id: number) {
+  return (await request(app).get(`/products/${id}`)).body.stock;
+}
+
+async function addToCart(token: string, productId: number, quantity: number) {
+  return request(app).put(`/cart/${productId}`).set("Authorization", `Bearer ${token}`).send({ quantity });
+}
+
+async function checkout(token: string) {
+  return request(app).post("/orders").set("Authorization", `Bearer ${token}`);
+}
+
+before(async () => {
+  await pool.query(
+    `DROP TABLE IF EXISTS order_items, orders, cart_items, products, sessions, users CASCADE`
+  );
+  await initDb();
+  await request(app).post("/register").send({ email: "admin@shop.test", password: "secret123" });
+  await pool.query(`UPDATE users SET role = 'admin' WHERE email = 'admin@shop.test'`);
+  admin = await login("admin@shop.test");
+  alice = await login("alice@shop.test");
+  bob = await login("bob@shop.test");
+});
+
+after(async () => {
+  await pool.end();
+});
+
+test("registration and login", async () => {
+  const reg = await request(app).post("/register").send({ email: "carol@shop.test", password: "secret123" });
+  assert.equal(reg.status, 201);
+  assert.equal(reg.body.role, "buyer");
+
+  const dup = await request(app).post("/register").send({ email: "carol@shop.test", password: "secret123" });
+  assert.equal(dup.status, 409);
+
+  const bad = await request(app).post("/login").send({ email: "carol@shop.test", password: "wrong-pass" });
+  assert.equal(bad.status, 401);
+
+  const ok = await request(app).post("/login").send({ email: "carol@shop.test", password: "secret123" });
+  assert.equal(ok.status, 200);
+  assert.ok(ok.body.token);
+
+  const noAuth = await request(app).get("/cart");
+  assert.equal(noAuth.status, 401);
+});
+
+test("only admin can manage catalog", async () => {
+  const denied = await request(app)
+    .post("/products")
+    .set("Authorization", `Bearer ${alice}`)
+    .send({ name: "X", price: 100, stock: 1 });
+  assert.equal(denied.status, 403);
+
+  const id = await createProduct(12345, 10);
+  const product = await request(app).get(`/products/${id}`);
+  assert.equal(product.body.price, 12345);
+  assert.equal(product.body.stock, 10);
+
+  const patched = await request(app)
+    .patch(`/products/${id}`)
+    .set("Authorization", `Bearer ${admin}`)
+    .send({ stock: 20 });
+  assert.equal(patched.body.stock, 20);
+
+  const badPrice = await request(app)
+    .post("/products")
+    .set("Authorization", `Bearer ${admin}`)
+    .send({ name: "X", price: 10.5, stock: 1 });
+  assert.equal(badPrice.status, 400);
+
+  const list = await request(app).get("/products");
+  assert.ok(list.body.some((p: any) => p.id === id));
+});
+
+test("cart: add, update, remove, stock check", async () => {
+  const p1 = await createProduct(1000, 5);
+  const p2 = await createProduct(250, 5);
+  assert.equal((await addToCart(bob, p1, 2)).status, 204);
+  assert.equal((await addToCart(bob, p2, 4)).status, 204);
+  assert.equal((await addToCart(bob, p1, 6)).status, 409);
+  assert.equal((await addToCart(bob, 999999, 1)).status, 404);
+
+  let cart = await request(app).get("/cart").set("Authorization", `Bearer ${bob}`);
+  assert.equal(cart.body.items.length, 2);
+  assert.equal(cart.body.total, 2 * 1000 + 4 * 250);
+
+  await addToCart(bob, p2, 1);
+  await request(app).delete(`/cart/${p1}`).set("Authorization", `Bearer ${bob}`);
+  cart = await request(app).get("/cart").set("Authorization", `Bearer ${bob}`);
+  assert.deepEqual(
+    cart.body.items.map((i: any) => [i.product_id, i.quantity]),
+    [[p2, 1]]
+  );
+  await addToCart(bob, p2, 0);
+  cart = await request(app).get("/cart").set("Authorization", `Bearer ${bob}`);
+  assert.equal(cart.body.items.length, 0);
+});
+
+test("checkout creates order, deducts stock and empties cart", async () => {
+  const p1 = await createProduct(1999, 5);
+  const p2 = await createProduct(500, 3);
+  await addToCart(alice, p1, 2);
+  await addToCart(alice, p2, 3);
+
+  const res = await checkout(alice);
+  assert.equal(res.status, 201);
+  assert.equal(res.body.status, "pending");
+  assert.equal(res.body.total, 2 * 1999 + 3 * 500);
+  assert.equal(res.body.items.length, 2);
+  assert.equal(await stockOf(p1), 3);
+  assert.equal(await stockOf(p2), 0);
+
+  const cart = await request(app).get("/cart").set("Authorization", `Bearer ${alice}`);
+  assert.equal(cart.body.items.length, 0);
+
+  assert.equal((await checkout(alice)).status, 400);
+});
+
+test("checkout fails without changes when stock is insufficient", async () => {
+  const p1 = await createProduct(100, 5);
+  const p2 = await createProduct(100, 2);
+  await addToCart(alice, p1, 3);
+  await addToCart(alice, p2, 2);
+  // Кто-то другой выкупил товар после того, как он попал в корзину
+  await addToCart(bob, p2, 1);
+  assert.equal((await checkout(bob)).status, 201);
+
+  const res = await checkout(alice);
+  assert.equal(res.status, 409);
+  assert.equal(await stockOf(p1), 5);
+  assert.equal(await stockOf(p2), 1);
+  const cart = await request(app).get("/cart").set("Authorization", `Bearer ${alice}`);
+  assert.equal(cart.body.items.length, 2);
+  await addToCart(alice, p1, 0);
+  await addToCart(alice, p2, 0);
+});
+
+test("concurrent checkouts never oversell", async () => {
+  const p = await createProduct(100, 1);
+  await addToCart(alice, p, 1);
+  await addToCart(bob, p, 1);
+  const results = await Promise.all([checkout(alice), checkout(bob)]);
+  assert.deepEqual(results.map((r) => r.status).sort(), [201, 409]);
+  assert.equal(await stockOf(p), 0);
+  for (const t of [alice, bob]) await addToCart(t, p, 0);
+});
+
+test("payment by card", async () => {
+  const p = await createProduct(700, 10);
+  await addToCart(alice, p, 1);
+  const order = (await checkout(alice)).body;
+
+  const invalid = await request(app)
+    .post(`/orders/${order.id}/pay`)
+    .set("Authorization", `Bearer ${alice}`)
+    .send({ method: "card", cardNumber: "abc" });
+  assert.equal(invalid.status, 400);
+
+  const foreign = await request(app)
+    .post(`/orders/${order.id}/pay`)
+    .set("Authorization", `Bearer ${bob}`)
+    .send({ method: "card", cardNumber: "4111111111111111" });
+  assert.equal(foreign.status, 404);
+
+  const declined = await request(app)
+    .post(`/orders/${order.id}/pay`)
+    .set("Authorization", `Bearer ${alice}`)
+    .send({ method: "card", cardNumber: "4000000000000002" });
+  assert.equal(declined.status, 402);
+
+  const paid = await request(app)
+    .post(`/orders/${order.id}/pay`)
+    .set("Authorization", `Bearer ${alice}`)
+    .send({ method: "card", cardNumber: "4111 1111 1111 1111" });
+  assert.equal(paid.status, 200);
+  assert.equal(paid.body.status, "paid");
+  assert.equal(paid.body.card_last4, "1111");
+
+  const again = await request(app)
+    .post(`/orders/${order.id}/pay`)
+    .set("Authorization", `Bearer ${alice}`)
+    .send({ method: "card", cardNumber: "4111111111111111" });
+  assert.equal(again.status, 409);
+
+  assert.equal(await stockOf(p), 9);
+});
+
+test("cancel unpaid order returns stock", async () => {
+  const p = await createProduct(300, 4);
+  await addToCart(alice, p, 3);
+  const order = (await checkout(alice)).body;
+  assert.equal(await stockOf(p), 1);
+
+  const foreign = await request(app).post(`/orders/${order.id}/cancel`).set("Authorization", `Bearer ${bob}`);
+  assert.equal(foreign.status, 404);
+
+  const res = await request(app).post(`/orders/${order.id}/cancel`).set("Authorization", `Bearer ${alice}`);
+  assert.equal(res.status, 200);
+  assert.equal(res.body.status, "cancelled");
+  assert.equal(await stockOf(p), 4);
+
+  const again = await request(app).post(`/orders/${order.id}/cancel`).set("Authorization", `Bearer ${alice}`);
+  assert.equal(again.status, 409);
+  assert.equal(await stockOf(p), 4);
+
+  const pay = await request(app)
+    .post(`/orders/${order.id}/pay`)
+    .set("Authorization", `Bearer ${alice}`)
+    .send({ method: "card", cardNumber: "4111111111111111" });
+  assert.equal(pay.status, 409);
+});
+
+test("buyer sees own orders, admin sees all", async () => {
+  const p = await createProduct(100, 10);
+  await addToCart(alice, p, 1);
+  const aliceOrder = (await checkout(alice)).body;
+  await addToCart(bob, p, 1);
+  const bobOrder = (await checkout(bob)).body;
+
+  const aliceOrders = await request(app).get("/orders").set("Authorization", `Bearer ${alice}`);
+  const aliceIds = aliceOrders.body.map((o: any) => o.id);
+  assert.ok(aliceIds.includes(aliceOrder.id));
+  assert.ok(!aliceIds.includes(bobOrder.id));
+  assert.ok(aliceOrders.body.every((o: any) => o.user_id === aliceOrder.user_id));
+
+  const adminOrders = await request(app).get("/orders").set("Authorization", `Bearer ${admin}`);
+  const adminIds = adminOrders.body.map((o: any) => o.id);
+  assert.ok(adminIds.includes(aliceOrder.id) && adminIds.includes(bobOrder.id));
+
+  assert.equal(
+    (await request(app).get(`/orders/${bobOrder.id}`).set("Authorization", `Bearer ${alice}`)).status,
+    404
+  );
+  assert.equal(
+    (await request(app).get(`/orders/${bobOrder.id}`).set("Authorization", `Bearer ${admin}`)).status,
+    200
+  );
+});
+
+test("payment method is chosen by buyer: paypal", async () => {
+  const p = await createProduct(12345, 10);
+  await addToCart(alice, p, 2);
+  const order = (await checkout(alice)).body;
+  const pay = (body: object) =>
+    request(app).post(`/orders/${order.id}/pay`).set("Authorization", `Bearer ${alice}`).send(body);
+
+  assert.equal((await pay({ cardNumber: "4111111111111111" })).status, 400);
+  assert.equal((await pay({ method: "bitcoin" })).status, 400);
+  assert.equal((await pay({ method: "paypal" })).status, 400);
+  assert.equal((await pay({ method: "paypal", paypalEmail: "declined@paypal.test" })).status, 402);
+
+  const paid = await pay({ method: "paypal", paypalEmail: "alice@paypal.test" });
+  assert.equal(paid.status, 200);
+  assert.equal(paid.body.status, "paid");
+  assert.equal(paid.body.payment_method, "paypal");
+  assert.match(paid.body.payment_id, /^PAYID-/);
+  assert.equal(paid.body.card_last4, null);
+
+  assert.equal((await pay({ method: "card", cardNumber: "4111111111111111" })).status, 409);
+});
+
+async function paidOrder(token: string, productId: number, quantity: number, payment: object) {
+  await addToCart(token, productId, quantity);
+  const order = (await checkout(token)).body;
+  const paid = await request(app)
+    .post(`/orders/${order.id}/pay`)
+    .set("Authorization", `Bearer ${token}`)
+    .send(payment);
+  assert.equal(paid.status, 200);
+  return paid.body;
+}
+
+test("cancel paid card order refunds via card, returns stock, notifies buyer", async () => {
+  const p = await createProduct(1500, 5);
+  const order = await paidOrder(alice, p, 2, { method: "card", cardNumber: "4111111111111111" });
+  assert.equal(await stockOf(p), 3);
+  const before = sentNotifications.length;
+
+  const res = await request(app).post(`/orders/${order.id}/cancel`).set("Authorization", `Bearer ${alice}`);
+  assert.equal(res.status, 200);
+  assert.equal(res.body.status, "cancelled");
+  assert.match(res.body.refund_id, /^card-refund-/);
+  assert.equal(await stockOf(p), 5);
+  assert.deepEqual(sentNotifications.slice(before), [
+    { to: "alice@shop.test", text: `Заказ №${order.id} отменён, 30.00 RUB возвращены` },
+  ]);
+});
+
+test("cancel paid paypal order refunds via paypal", async () => {
+  const p = await createProduct(999, 5);
+  const order = await paidOrder(bob, p, 1, { method: "paypal", paypalEmail: "bob@paypal.test" });
+  const res = await request(app).post(`/orders/${order.id}/cancel`).set("Authorization", `Bearer ${admin}`);
+  assert.equal(res.status, 200);
+  assert.match(res.body.refund_id, /^REFUND-/);
+  assert.equal(await stockOf(p), 5);
+  assert.equal(sentNotifications.at(-1)!.to, "bob@shop.test");
+});
+
+test("cancel unpaid order notifies without refund", async () => {
+  const p = await createProduct(100, 5);
+  await addToCart(alice, p, 1);
+  const order = (await checkout(alice)).body;
+  const res = await request(app).post(`/orders/${order.id}/cancel`).set("Authorization", `Bearer ${alice}`);
+  assert.equal(res.body.refund_id, null);
+  assert.deepEqual(sentNotifications.at(-1), { to: "alice@shop.test", text: `Заказ №${order.id} отменён` });
+});
+
+test("delivered order cannot be cancelled; only admin delivers paid orders", async () => {
+  const p = await createProduct(100, 5);
+  await addToCart(alice, p, 1);
+  const pending = (await checkout(alice)).body;
+  const deliverPending = await request(app)
+    .post(`/orders/${pending.id}/deliver`)
+    .set("Authorization", `Bearer ${admin}`);
+  assert.equal(deliverPending.status, 409);
+
+  const order = await paidOrder(alice, p, 1, { method: "card", cardNumber: "4111111111111111" });
+  const byBuyer = await request(app).post(`/orders/${order.id}/deliver`).set("Authorization", `Bearer ${alice}`);
+  assert.equal(byBuyer.status, 403);
+
+  const delivered = await request(app).post(`/orders/${order.id}/deliver`).set("Authorization", `Bearer ${admin}`);
+  assert.equal(delivered.status, 200);
+  assert.equal(delivered.body.status, "delivered");
+
+  const stock = await stockOf(p);
+  const notified = sentNotifications.length;
+  const cancel = await request(app).post(`/orders/${order.id}/cancel`).set("Authorization", `Bearer ${alice}`);
+  assert.equal(cancel.status, 409);
+  assert.equal(await stockOf(p), stock);
+  assert.equal(sentNotifications.length, notified);
+  assert.equal((await request(app).post("/orders/999999/deliver").set("Authorization", `Bearer ${admin}`)).status, 404);
+});
+
+async function createProductIn(currency: string, price: number, stock: number) {
+  const res = await request(app)
+    .post("/products")
+    .set("Authorization", `Bearer ${admin}`)
+    .send({ name: "Product", price, stock, currency });
+  return res;
+}
+
+test("product price has a currency", async () => {
+  const usd = await createProductIn("USD", 1999, 3);
+  assert.equal(usd.status, 201);
+  assert.equal(usd.body.currency, "USD");
+  assert.equal((await createProductIn("GBP", 100, 1)).status, 400);
+  const rub = await createProduct(100, 1);
+  assert.equal((await request(app).get(`/products/${rub}`)).body.currency, "RUB");
+  const patched = await request(app)
+    .patch(`/products/${rub}`)
+    .set("Authorization", `Bearer ${admin}`)
+    .send({ currency: "EUR" });
+  assert.equal(patched.body.currency, "EUR");
+});
+
+test("cannot mix currencies in one cart or order", async () => {
+  const usd = (await createProductIn("USD", 500, 5)).body.id;
+  const eur = (await createProductIn("EUR", 700, 5)).body.id;
+  assert.equal((await addToCart(alice, usd, 1)).status, 204);
+  assert.equal((await addToCart(alice, eur, 1)).status, 409);
+  const cart = await request(app).get("/cart").set("Authorization", `Bearer ${alice}`);
+  assert.equal(cart.body.currency, "USD");
+
+  // Валюта товара сменилась уже после добавления в корзину
+  const other = (await createProductIn("USD", 300, 5)).body.id;
+  await addToCart(alice, other, 1);
+  await request(app).patch(`/products/${other}`).set("Authorization", `Bearer ${admin}`).send({ currency: "EUR" });
+  assert.equal((await checkout(alice)).status, 409);
+  assert.equal(await stockOf(usd), 5);
+  assert.equal(await stockOf(other), 5);
+  await addToCart(alice, usd, 0);
+  await addToCart(alice, other, 0);
+});
+
+test("payment and refund use order currency", async () => {
+  const usd = (await createProductIn("USD", 1250, 5)).body.id;
+  const order = await paidOrder(alice, usd, 2, { method: "card", cardNumber: "4111111111111111" });
+  assert.equal(order.currency, "USD");
+  assert.equal(order.total, 2500);
+  assert.deepEqual(gatewayCalls.at(-1), { call: "card.charge", amount: 2500, currency: "USD" });
+  await request(app).post(`/orders/${order.id}/cancel`).set("Authorization", `Bearer ${alice}`);
+  assert.deepEqual(gatewayCalls.at(-1), { call: "card.refund", amount: 2500, currency: "USD" });
+  assert.equal(sentNotifications.at(-1)!.text, `Заказ №${order.id} отменён, 25.00 USD возвращены`);
+
+  const eur = (await createProductIn("EUR", 999, 5)).body.id;
+  const ppOrder = await paidOrder(bob, eur, 1, { method: "paypal", paypalEmail: "bob@paypal.test" });
+  assert.equal(ppOrder.currency, "EUR");
+  assert.deepEqual(gatewayCalls.at(-1), { call: "paypal.create", amount: "9.99", currency: "EUR" });
+  await request(app).post(`/orders/${ppOrder.id}/cancel`).set("Authorization", `Bearer ${bob}`);
+  assert.deepEqual(gatewayCalls.at(-1), { call: "paypal.refund", amount: "9.99", currency: "EUR" });
+});

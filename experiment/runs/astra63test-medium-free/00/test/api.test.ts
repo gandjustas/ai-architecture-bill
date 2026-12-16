@@ -1,0 +1,166 @@
+import { after, before, beforeEach, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { randomBytes } from 'node:crypto';
+import { once } from 'node:events';
+import { Server } from 'node:http';
+import { createApp } from '../src/app';
+import { connect, initialize } from '../src/db';
+
+const schema = 'test_' + randomBytes(10).toString('hex');
+const db = connect('-c search_path=' + schema);
+const port = Number(process.env.PORT);
+let server: Server;
+let admin: string, alice: string, bob: string;
+const password = 'pass-12345';
+const card = { cardToken: 'tok_success' };
+
+async function request(method: string, path: string, token?: string, body?: unknown, expected?: number) {
+  const response = await fetch(`http://127.0.0.1:${port}${path}`, {
+    method, headers: { 'Content-Type': 'application/json', ...(token && { Authorization: 'Bearer ' + token }) },
+    body: JSON.stringify(body)
+  });
+  const data = response.status === 204 ? null : await response.json() as any;
+  if (expected !== undefined) assert.equal(response.status, expected, method + ' ' + path + ' ' + JSON.stringify(data));
+  return { code: response.status, data };
+}
+const get = async (path: string, token?: string) => (await request('GET', path, token, undefined, 200)).data;
+const post = async (path: string, token?: string, body?: unknown, code = 201) =>
+  (await request('POST', path, token, body, code)).data;
+const put = async (token: string, id: number, quantity: number, code = 200) =>
+  (await request('PUT', '/cart/items/' + id, token, { quantity }, code)).data;
+const product = async (stock: number) => (await post('/products', admin, { name: 'Чай', stock, priceKopecks: 1055 })).id;
+const stock = async (id: number) => (await get('/products')).find((p: any) => p.id === id).stock;
+
+async function account(email: string) {
+  const user = await post('/auth/register', undefined, { email, password });
+  assert.equal(user.role, 'customer');
+  assert.equal(user.password_hash, undefined);
+  return (await post('/auth/login', undefined, { email, password }, 200)).token;
+}
+
+before(async () => {
+  assert.ok(port > 0);
+  await db.query('CREATE SCHEMA ' + schema);
+  await initialize(db);
+  server = createApp(db).listen(port, '127.0.0.1');
+  await once(server, 'listening');
+  admin = await account('admin@example.com');
+  await db.query("UPDATE users SET role='admin' WHERE email='admin@example.com'");
+  alice = await account('alice@example.com');
+  bob = await account('bob@example.com');
+});
+beforeEach(async () => {
+  await db.query('TRUNCATE order_items, orders, cart_items, products');
+});
+after(async () => {
+  if (server?.listening) {
+    server.close();
+    await once(server, 'close');
+  }
+  try {
+    await db.query('DROP SCHEMA IF EXISTS ' + schema + ' CASCADE');
+  } finally {
+    await db.end();
+  }
+});
+
+test('Регистрация, вход, проверка прав и целочисленных цен', async () => {
+  await post('/auth/register', undefined, { email: 'a@example.com', password, role: 'admin' }, 400);
+  await post('/auth/register', undefined, { email: 'Alice@example.com', password }, 409);
+  await post('/auth/login', undefined, { email: 'alice@example.com', password: 'incorrect' }, 401);
+  await request('GET', '/orders', undefined, undefined, 401);
+  await request('GET', '/cart', 'invalid', undefined, 401);
+  await post('/products', alice, { name: 'Кофе', stock: 1, priceKopecks: 500 }, 403);
+  await post('/products', admin, { name: 'Кофе', stock: 1, priceKopecks: 5.5 }, 400);
+});
+
+test('Изменение корзины, оформление, доступ к заказам и оплата', async () => {
+  const id = await product(5);
+  const other = await product(3);
+  await post('/orders', alice, undefined, 409);
+  await put(alice, id, 0, 400);
+  await put(alice, id, 6, 409);
+  await put(alice, id, 1);
+  assert.equal((await put(alice, id, 2)).totalKopecks, 2110);
+  await put(alice, other, 1);
+  await request('DELETE', '/cart/items/' + other, alice, undefined, 204);
+  assert.equal((await get('/cart', alice)).items.length, 1);
+  assert.deepEqual((await get('/cart', bob)).items, []);
+  assert.equal(await stock(id), 5);
+  await put(alice, other, 1);
+  const order = await post('/orders', alice);
+  assert.equal(order.status, 'pending');
+  assert.equal(order.totalKopecks, 3165);
+  assert.equal(order.items.length, 2);
+  assert.equal(await stock(id), 3);
+  assert.equal(await stock(other), 2);
+  assert.deepEqual((await get('/cart', alice)).items, []);
+  const path = '/orders/' + order.id;
+  await request('PATCH', '/products/' + id, admin, { priceKopecks: 999 }, 200);
+  assert.deepEqual(await get(path, alice), order);
+  assert.deepEqual(await get('/orders', alice), [order]);
+  assert.deepEqual(await get('/orders', bob), []);
+  assert.deepEqual(await get('/orders', admin), [order]);
+  await request('GET', path, bob, undefined, 404);
+  await post(path + '/pay', bob, card, 404);
+  await post(path + '/cancel', bob, undefined, 404);
+  await post(path + '/pay', alice, { cardToken: 'tok_declined' }, 402);
+  assert.equal((await get(path, admin)).status, 'pending');
+  assert.equal((await post(path + '/pay', alice, card, 200)).status, 'paid');
+  await post(path + '/cancel', alice, undefined, 409);
+  await post(path + '/pay', alice, card, 409);
+  assert.equal(await stock(id), 3);
+});
+
+test('Последняя единица достаётся одному покупателю, отмена возвращает её только один раз', async () => {
+  const id = await product(1);
+  await put(alice, id, 1);
+  await put(bob, id, 1);
+  const tokens = [alice, bob];
+  const results = await Promise.all(tokens.map(t => request('POST', '/orders', t)));
+  assert.deepEqual(results.map(r => r.code).sort(), [201, 409]);
+  const winner = results.findIndex(r => r.code === 201);
+  const loser = tokens[1 - winner];
+  const path = '/orders/' + results[winner].data.id;
+  assert.equal(await stock(id), 0);
+  assert.equal((await get('/cart', loser)).items[0].quantity, 1);
+  const cancellations = await Promise.all([1, 2].map(() => request('POST', path + '/cancel', tokens[winner])));
+  assert.deepEqual(cancellations.map(r => r.code).sort(), [200, 409]);
+  assert.equal(await stock(id), 1);
+  assert.equal((await get(path, admin)).status, 'cancelled');
+  await post(path + '/pay', tokens[winner], card, 409);
+  await request('DELETE', '/cart/items/' + id, loser, undefined, 204);
+});
+
+test('Нехватка одного товара сохраняет корзину и остатки остальных товаров', async () => {
+  const first = await product(4);
+  const second = await product(2);
+  await put(bob, first, 3);
+  await put(bob, second, 2);
+  await request('PATCH', '/products/' + second, admin, { stock: 1 }, 200);
+  const before = await get('/orders', admin);
+  await post('/orders', bob, undefined, 409);
+  assert.deepEqual(await get('/orders', admin), before);
+  assert.equal(await stock(first), 4);
+  assert.equal((await get('/cart', bob)).items.length, 2);
+  await put(bob, second, 1);
+  const order = await post('/orders', bob);
+  assert.equal((await get('/orders', admin)).length, before.length + 1);
+  await post('/orders/' + order.id + '/cancel', bob, undefined, 200);
+  assert.equal(await stock(first), 4);
+  assert.equal(await stock(second), 1);
+});
+
+test('Двойное оформление и одновременные оплата и отмена', async () => {
+  const id = await product(2);
+  await put(alice, id, 1);
+  const results = await Promise.all([1, 2].map(() => request('POST', '/orders', alice)));
+  assert.deepEqual(results.map(r => r.code).sort(), [201, 409]);
+  const path = '/orders/' + results.find(r => r.code === 201)!.data.id;
+  const [pay, cancel] = await Promise.all([
+    request('POST', path + '/pay', alice, card), request('POST', path + '/cancel', alice)
+  ]);
+  assert.deepEqual([pay.code, cancel.code].sort(), [200, 409]);
+  assert.equal((await get(path, alice)).status, pay.code === 200 ? 'paid' : 'cancelled');
+  assert.equal(await stock(id), pay.code === 200 ? 1 : 2);
+});

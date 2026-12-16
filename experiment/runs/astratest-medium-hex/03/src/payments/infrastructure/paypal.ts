@@ -1,0 +1,41 @@
+import type { PaymentGateway } from '../application'
+import { Currency, Money, decimalAmount } from '../../shared/money'
+
+interface CaptureRequest {
+  merchantReference: string
+  approvalToken: string
+  amount: { currency: Currency; value: string }
+}
+
+interface PayPalApi {
+  refundCapture(request: { merchantReference: string; amount: CaptureRequest['amount'] }): Promise<{ refundId: string }>
+  capture(request: CaptureRequest): Promise<{ status: 'COMPLETED' | 'DENIED' }>
+}
+
+export class StubPayPalApi implements PayPalApi {
+  async refundCapture(request: { merchantReference: string; amount: CaptureRequest['amount'] }) {
+    return { refundId: 'paypal-refund-' + request.merchantReference }
+  }
+  async capture(request: CaptureRequest) {
+    return { status: request.approvalToken === 'paypal_success' ? 'COMPLETED' as const : 'DENIED' as const }
+  }
+}
+
+export class PayPalGateway implements PaymentGateway {
+  constructor(private api: PayPalApi) {}
+  private amount(money: Money): CaptureRequest['amount'] {
+    return { currency: money.currency, value: decimalAmount(money) }
+  }
+  async refund(orderId: string, amount: Money) {
+    const result = await this.api.refundCapture({merchantReference: orderId, amount: this.amount(amount)})
+    return result.refundId
+  }
+  async charge(orderId: string, amount: Money, approvalToken: string) {
+    const result = await this.api.capture({
+      merchantReference: orderId,
+      approvalToken,
+      amount: this.amount(amount)
+    })
+    return result.status === 'COMPLETED'
+  }
+}

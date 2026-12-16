@@ -1,0 +1,50 @@
+import type { NextFunction, Request, RequestHandler } from 'express';
+import jwt from 'jsonwebtoken';
+import { config } from '../config';
+import { forbidden, unauthorized } from '../errors';
+import type { AuthUser } from '../types';
+
+declare global {
+  // eslint-disable-next-line @typescript-eslint/no-namespace
+  namespace Express {
+    interface Request {
+      user?: AuthUser;
+    }
+  }
+}
+
+/** Reads and verifies the Bearer token, populating `req.user`. */
+export const requireAuth: RequestHandler = (req, res, next) => {
+  const header = req.headers.authorization;
+  if (!header || !header.startsWith('Bearer ')) {
+    next(unauthorized());
+    return;
+  }
+  const token = header.slice('Bearer '.length).trim();
+  try {
+    const payload = jwt.verify(token, config.jwtSecret) as jwt.JwtPayload;
+    const id = Number(payload.sub);
+    const email = typeof payload.email === 'string' ? payload.email : '';
+    const role = payload.role === 'admin' ? 'admin' : 'customer';
+    if (!Number.isInteger(id) || id <= 0 || !email) {
+      throw new Error('Malformed token payload');
+    }
+    req.user = { id, email, role };
+    next();
+  } catch {
+    next(unauthorized('Invalid or expired token'));
+  }
+};
+
+/** Must be used after `requireAuth`. Allows admins only. */
+export const requireAdmin: RequestHandler = (req, res, next) => {
+  if (!req.user) {
+    next(unauthorized());
+    return;
+  }
+  if (req.user.role !== 'admin') {
+    next(forbidden('Admin access required'));
+    return;
+  }
+  next();
+};

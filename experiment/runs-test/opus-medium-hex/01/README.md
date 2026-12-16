@@ -1,0 +1,19 @@
+# Order service
+
+Node.js + TypeScript + Express + PostgreSQL, hexagonal architecture.
+
+- `src/shared` – shared kernel (errors, actor, money in kopecks), transaction/ID/clock ports, pg infrastructure.
+- `src/{users,catalog,orders,payments}` – bounded contexts, each with `domain` / `application` (use cases, ports) / `infrastructure` (adapters) / `http` (controllers).
+- Contexts talk only via published interfaces: `catalog/application/catalog-api.ts`, `orders/application/order-payment-api.ts`, consumed through adapters.
+- `src/composition-root.ts` wires everything.
+
+Env: `DATABASE_URL` (required), `PORT`, `TOKEN_SECRET`, `ADMIN_EMAIL` + `ADMIN_PASSWORD` (bootstrap admin).
+
+API: `POST /auth/register|login`, `GET /auth/me`, `GET/POST /products`, `PATCH /products/:id` (admin),
+`GET /cart`, `POST /cart/items`, `PUT|DELETE /cart/items/:productId`, `POST /orders` (checkout),
+`GET /orders`, `GET /orders/:id`, `POST /orders/:id/cancel`, `POST /orders/:id/pay` with `method` chosen by the customer:
+  - `card` (default): card fields, charged at once via the stub card gateway (card `4000000000000002` is declined) → 201 / 402;
+  - `paypal`: optional `payerEmail`, returns 202 with a pending payment and `approvalUrl` (fake PayPal Orders API in `payments/infrastructure/paypal`, translated by `PayPalAdapter`);
+    after approval `POST /payments/:id/capture` → 201 / 402 (payer `declined@paypal.test` is declined).
+
+`npm run build`, `npm test` (uses `DATABASE_URL`).

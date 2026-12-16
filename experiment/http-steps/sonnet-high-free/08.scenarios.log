@@ -1,0 +1,26 @@
+S01 pass регистрация 201, вход 200 с JWT
+S02 pass админ 201, покупатель 403
+S03 pass total 200000 RUB, остаток P1 98
+S04 pass корзина: 409 "insufficient_stock"; остаток 100 не изменился
+S05 pass paid, платёж 200000 картой
+S06 pass cancelled, остаток 100 -> 99 -> 100
+S07 pass нет в списке, прямой запрос 404
+S08 pass pay(paypal) 202 -> approve -> capture 200, paid, method=paypal
+S09 pass возврат 200000 card succeeded, остаток 97 -> 99
+S10 pass отмена доставленного: 409 "order_delivered"
+S11 pass корзина: 409 "currency_mismatch"
+S12 pass заказ 1000 USD, платёж 1000 USD, paid
+S13 pass managerA видит заказ (200, в списке); supportA видит 1 платеж(а); регионов на этом шаге нет, роли без региона
+S14 pass отмена с возвратом 403 "forbidden"; отдельной операции возврата на этом шаге нет, заказ остался paid без возвратов
+S15 pass 30.00 -> 422 "order_below_minimum_payment"; 120.00 -> paid
+S16 pass покупатель 409 "order_assembly_started", админ 409 "order_assembly_started"
+S17 pass отмена неоплаченного после сборки: 409 "order_assembly_started"
+S18 pass без причины 400; refunds[0].reason=«передумал», cancelReason=«передумал»
+S19 pass subtotal 600000, скидка 10% (volume), total 540000
+S20 pass total 80000 (promo 20%)
+S21 pass total 480000, discountType=promo
+S22 pass 6000.00 -> 422 "overpayment"; 5400.00 -> paid
+S23 pass после 400.00 pending (оплачено 40000), после PayPal 600.00 paid
+S24 pass 400.00 -> 422 "overpayment", paidKopecks 70000
+S25 pass возвраты: card 40000, paypal 60000; cancelled
+{ pass: 25, not_in_scope: 9 }

@@ -1,0 +1,11 @@
+S01 pass - register 201 + login 200 with JWT
+S02 pass - admin 201, customer 403
+S03 pass - total 200000 (kopecks), P1 stock 98
+S04 pass - refused at cart stage: PUT /cart/items 409; stock unchanged 98
+S05 pass - status paid, total 200000 (single payment for the order total)
+S06 pass - cancelled, P2 stock 100->99->100
+S07 pass - not in list, direct GET 404
+S08 pass - paid; payment.method=paypal (createOrder+capture done inside POST /pay) [платёж/возврат прочитаны SQL-запросом: API на этом шаге платежи не отдаёт (GET /payments появляется на шаге 04)]
+S09 pass - refund 200000 card, stock 97->99; cancel response refundedKopecks=200000 [платёж/возврат прочитаны SQL-запросом: API на этом шаге платежи не отдаёт (GET /payments появляется на шаге 04)]
+S10 pass - cancel delivered: customer 409, admin 409
+{ pass: 10, not_in_scope: 24 }

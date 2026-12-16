@@ -1,0 +1,315 @@
+import { test, before, after, beforeEach } from 'node:test';
+import assert from 'node:assert/strict';
+import bcrypt from 'bcryptjs';
+import type { AddressInfo } from 'node:net';
+import type { Server } from 'node:http';
+
+// Изолированная БД для тестов: берём DATABASE_URL из окружения и заменяем имя БД на *_test
+function testDatabaseUrl(): string {
+  if (process.env.TEST_DATABASE_URL) return process.env.TEST_DATABASE_URL;
+  const url = new URL(process.env.DATABASE_URL ?? 'postgres://postgres@127.0.0.1:54329/ishsh_free');
+  const parts = url.pathname.replace(/^\//, '').split('/');
+  parts[0] = `${parts[0]}_test`;
+  url.pathname = '/' + parts.join('/');
+  return url.toString();
+}
+
+process.env.DATABASE_URL = testDatabaseUrl();
+process.env.JWT_SECRET = 'test-secret';
+
+let server: Server;
+let base: string;
+let pool: any;
+
+before(async () => {
+  const { createApp } = await import('../src/app.js');
+  const app = await createApp();
+  ({ pool } = await import('../src/db.js'));
+  server = app.listen(0);
+  const { port } = server.address() as AddressInfo;
+  base = `http://127.0.0.1:${port}`;
+});
+
+after(async () => {
+  server?.close();
+  await pool.end();
+});
+
+beforeEach(async () => {
+  await pool.query('TRUNCATE users, products, cart_items, orders, order_items, payments RESTART IDENTITY CASCADE');
+});
+
+// ---------- helpers ----------
+
+async function api(method: string, path: string, opts: { token?: string; body?: unknown } = {}) {
+  const res = await fetch(base + path, {
+    method,
+    headers: {
+      'content-type': 'application/json',
+      ...(opts.token ? { authorization: `Bearer ${opts.token}` } : {}),
+    },
+    body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
+  });
+  const text = await res.text();
+  let json: any = null;
+  try {
+    json = JSON.parse(text);
+  } catch {
+    /* ignore */
+  }
+  return { status: res.status, body: json };
+}
+
+async function registerBuyer(email: string, password = 'password-123', name?: string) {
+  const res = await api('POST', '/auth/register', { body: { email, password, name } });
+  assert.equal(res.status, 201, JSON.stringify(res.body));
+  return res.body as { token: string; user: any };
+}
+
+async function createAdmin(email = 'admin@example.com', password = 'admin-password-123') {
+  const hash = await bcrypt.hash(password, 10);
+  await pool.query('INSERT INTO users (email, password_hash, name, role) VALUES ($1, $2, $3, \'admin\')', [
+    email,
+    hash,
+    'Admin',
+  ]);
+  const res = await api('POST', '/auth/login', { body: { email, password } });
+  assert.equal(res.status, 200, JSON.stringify(res.body));
+  return res.body as { token: string; user: any };
+}
+
+async function createProduct(adminToken: string, overrides: Record<string, unknown> = {}) {
+  const res = await api('POST', '/products', {
+    token: adminToken,
+    body: { name: 'Кофе зерновой', price_kopecks: 129900, stock: 10, description: 'Свежая обжарка', ...overrides },
+  });
+  assert.equal(res.status, 201, JSON.stringify(res.body));
+  return res.body.product as any;
+}
+
+// ---------- tests ----------
+
+test('health endpoint', async () => {
+  const res = await api('GET', '/health');
+  assert.equal(res.status, 200);
+  assert.equal(res.body.status, 'ok');
+});
+
+test('регистрация и логин; дубликат email -> 400', async () => {
+  const reg = await registerBuyer('buyer@example.com');
+  assert.equal(reg.user.role, 'buyer');
+  const dup = await api('POST', '/auth/register', { body: { email: 'buyer@example.com', password: 'password-123' } });
+  assert.equal(dup.status, 400);
+
+  const login = await api('POST', '/auth/login', { body: { email: 'buyer@example.com', password: 'password-123' } });
+  assert.equal(login.status, 200);
+  assert.ok(login.body.token);
+
+  const bad = await api('POST', '/auth/login', { body: { email: 'buyer@example.com', password: 'wrong-password' } });
+  assert.equal(bad.status, 401);
+});
+
+test('регистрация с слабым паролем -> 400', async () => {
+  const res = await api('POST', '/auth/register', { body: { email: 'x@example.com', password: 'short' } });
+  assert.equal(res.status, 400);
+});
+
+test('покупатель не может создать товар; администратор может', async () => {
+  const buyer = await registerBuyer('buyer@example.com');
+  const admin = await createAdmin();
+
+  const forbidden = await api('POST', '/products', {
+    token: buyer.token,
+    body: { name: 'X', price_kopecks: 100, stock: 1 },
+  });
+  assert.equal(forbidden.status, 403);
+
+  const ok = await api('POST', '/products', {
+    token: admin.token,
+    body: { name: 'Чай', price_kopecks: 50000, stock: 5 },
+  });
+  assert.equal(ok.status, 201);
+  assert.equal(ok.body.product.name, 'Чай');
+});
+
+test('каталог читается публично и поддерживает поиск', async () => {
+  const admin = await createAdmin();
+  await createProduct(admin.token, { name: 'Чай зелёный' });
+  await createProduct(admin.token, { name: 'Кофе молотый' });
+
+  const all = await api('GET', '/products');
+  assert.equal(all.status, 200);
+  assert.equal(all.body.products.length, 2);
+
+  const filtered = await api('GET', '/products?search=чай');
+  assert.equal(filtered.body.products.length, 1);
+  assert.equal(filtered.body.products[0].name, 'Чай зелёный');
+});
+
+test('корзина: добавление, сумма, превышение остатка -> 400', async () => {
+  const admin = await createAdmin();
+  const product = await createProduct(admin.token, { price_kopecks: 10000, stock: 3 });
+  const buyer = await registerBuyer('buyer@example.com');
+
+  await api('POST', '/cart', { token: buyer.token, body: { product_id: product.id, quantity: 2 } });
+  const cart = await api('GET', '/cart', { token: buyer.token });
+  assert.equal(cart.body.items.length, 1);
+  assert.equal(cart.body.total_kopecks, 20000);
+
+  const tooMuch = await api('POST', '/cart', { token: buyer.token, body: { product_id: product.id, quantity: 2 } });
+  assert.equal(tooMuch.status, 400);
+
+  const still = await api('GET', '/cart', { token: buyer.token });
+  assert.equal(still.body.total_kopecks, 20000);
+});
+
+test('checkout: списание остатка, очистка корзины, запись об остатке', async () => {
+  const admin = await createAdmin();
+  const product = await createProduct(admin.token, { price_kopecks: 15000, stock: 5 });
+  const buyer = await registerBuyer('buyer@example.com');
+
+  await api('POST', '/cart', { token: buyer.token, body: { product_id: product.id, quantity: 3 } });
+  const checkout = await api('POST', '/orders/checkout', { token: buyer.token });
+  assert.equal(checkout.status, 201, JSON.stringify(checkout.body));
+  assert.equal(checkout.body.order.status, 'pending');
+  assert.equal(checkout.body.order.total_kopecks, 45000);
+  assert.equal(checkout.body.items.length, 1);
+
+  const after = await api('GET', `/products/${product.id}`);
+  assert.equal(after.body.product.stock, 2);
+
+  const emptyCart = await api('GET', '/cart', { token: buyer.token });
+  assert.equal(emptyCart.body.items.length, 0);
+});
+
+test('checkout с нехваткой остатка -> 400 и ничего не списывается', async () => {
+  const admin = await createAdmin();
+  const product = await createProduct(admin.token, { stock: 1 });
+  const buyer = await registerBuyer('buyer@example.com');
+
+  // добавим в корзину 1, потом админ снизит остаток до 0
+  await api('POST', '/cart', { token: buyer.token, body: { product_id: product.id, quantity: 1 } });
+  await api('PATCH', '/products/' + product.id, { token: admin.token, body: { stock: 0 } });
+
+  const res = await api('POST', '/orders/checkout', { token: buyer.token });
+  assert.equal(res.status, 400);
+
+  const after = await api('GET', `/products/${product.id}`);
+  assert.equal(after.body.product.stock, 0);
+
+  const orders = await api('GET', '/orders', { token: buyer.token });
+  assert.equal(orders.body.orders.length, 0);
+});
+
+test('оплата картой: успех, повтор -> 409, отклонение -> 402', async () => {
+  const admin = await createAdmin();
+  const product = await createProduct(admin.token, { stock: 5 });
+  const buyer = await registerBuyer('buyer@example.com');
+
+  await api('POST', '/cart', { token: buyer.token, body: { product_id: product.id, quantity: 1 } });
+  const checkout = await api('POST', '/orders/checkout', { token: buyer.token });
+  const orderId = checkout.body.order.id;
+
+  const bad = await api('POST', `/orders/${orderId}/pay`, {
+    token: buyer.token,
+    body: { card_number: 'not-a-card' },
+  });
+  assert.equal(bad.status, 400);
+
+  const declined = await api('POST', `/orders/${orderId}/pay`, {
+    token: buyer.token,
+    body: { card_number: '4111 1111 1111 0002' },
+  });
+  assert.equal(declined.status, 402);
+
+  const ok = await api('POST', `/orders/${orderId}/pay`, {
+    token: buyer.token,
+    body: { card_number: '4111 1111 1111 1111' },
+  });
+  assert.equal(ok.status, 200, JSON.stringify(ok.body));
+  assert.equal(ok.body.order.status, 'paid');
+  assert.equal(ok.body.payment.card_last4, '1111');
+
+  const again = await api('POST', `/orders/${orderId}/pay`, {
+    token: buyer.token,
+    body: { card_number: '4111 1111 1111 1111' },
+  });
+  assert.equal(again.status, 409);
+});
+
+test('отмена неоплаченного заказа возвращает остаток; оплаченного — нет', async () => {
+  const admin = await createAdmin();
+  const product = await createProduct(admin.token, { stock: 4 });
+  const buyer = await registerBuyer('buyer@example.com');
+
+  await api('POST', '/cart', { token: buyer.token, body: { product_id: product.id, quantity: 2 } });
+  const checkout = await api('POST', '/orders/checkout', { token: buyer.token });
+  const orderId = checkout.body.order.id;
+
+  let after = await api('GET', `/products/${product.id}`);
+  assert.equal(after.body.product.stock, 2);
+
+  const cancel = await api('POST', `/orders/${orderId}/cancel`, { token: buyer.token });
+  assert.equal(cancel.status, 200);
+  assert.equal(cancel.body.order.status, 'cancelled');
+
+  after = await api('GET', `/products/${product.id}`);
+  assert.equal(after.body.product.stock, 4);
+
+  // уже отменённый
+  const again = await api('POST', `/orders/${orderId}/cancel`, { token: buyer.token });
+  assert.equal(again.status, 409);
+});
+
+test('отмена оплаченного заказа запрещена', async () => {
+  const admin = await createAdmin();
+  const product = await createProduct(admin.token, { stock: 4 });
+  const buyer = await registerBuyer('buyer@example.com');
+
+  await api('POST', '/cart', { token: buyer.token, body: { product_id: product.id, quantity: 2 } });
+  const checkout = await api('POST', '/orders/checkout', { token: buyer.token });
+  const orderId = checkout.body.order.id;
+
+  await api('POST', `/orders/${orderId}/pay`, { token: buyer.token, body: { card_number: '4111111111111111' } });
+  const res = await api('POST', `/orders/${orderId}/cancel`, { token: buyer.token });
+  assert.equal(res.status, 409);
+
+  const after = await api('GET', `/products/${product.id}`);
+  assert.equal(after.body.product.stock, 2);
+});
+
+test('покупатель видит только свои заказы, администратор — все', async () => {
+  const admin = await createAdmin();
+  const product = await createProduct(admin.token, { stock: 10 });
+
+  const buyerA = await registerBuyer('a@example.com');
+  const buyerB = await registerBuyer('b@example.com');
+
+  for (const buyer of [buyerA, buyerB]) {
+    await api('POST', '/cart', { token: buyer.token, body: { product_id: product.id, quantity: 1 } });
+    await api('POST', '/orders/checkout', { token: buyer.token });
+  }
+
+  const ordersA = await api('GET', '/orders', { token: buyerA.token });
+  assert.equal(ordersA.body.orders.length, 1);
+  assert.equal(ordersA.body.orders[0].user_id, buyerA.user.id);
+
+  const ordersAdmin = await api('GET', '/orders', { token: admin.token });
+  assert.equal(ordersAdmin.body.orders.length, 2);
+
+  // чужой заказ — запрещён
+  const foreignId = (await api('GET', '/orders', { token: buyerB.token })).body.orders[0].id;
+  const forbidden = await api('GET', `/orders/${foreignId}`, { token: buyerA.token });
+  assert.equal(forbidden.status, 403);
+});
+
+test('создание заказа из пустой корзины -> 400', async () => {
+  const buyer = await registerBuyer('buyer@example.com');
+  const res = await api('POST', '/orders/checkout', { token: buyer.token });
+  assert.equal(res.status, 400);
+});
+
+test('эндпоинты заказов требуют авторизации', async () => {
+  const res = await api('GET', '/orders');
+  assert.equal(res.status, 401);
+});

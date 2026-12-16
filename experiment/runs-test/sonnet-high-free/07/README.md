@@ -1,0 +1,69 @@
+# Shop orders service
+
+Node.js + TypeScript + Express + PostgreSQL. Prices are integers in kopecks.
+
+    npm install
+    npm run build
+    DATABASE_URL=postgres://... JWT_SECRET=... PORT=4211 npm start
+    npm test            # needs DATABASE_URL (a disposable database: tests truncate all tables)
+
+Tables are created on startup. Set `ADMIN_EMAIL` / `ADMIN_PASSWORD` to create an admin
+account at startup (public registration always creates customers).
+
+## API (JSON, `Authorization: Bearer <token>`)
+
+- `POST /auth/register`, `POST /auth/login`, `GET /auth/me`
+- `GET /products`, `GET /products/:id` (public); admin: `POST /products`, `PATCH /products/:id`, `DELETE /products/:id`
+- `GET /cart`, `POST /cart/items {productId, quantity}`, `PUT /cart/items/:productId {quantity}`, `DELETE /cart/items/:productId`, `DELETE /cart`
+- `POST /orders` - checkout the cart, deducts stock
+- `GET /orders` (own; admin: all, filters `status`, `userId`), `GET /orders/:id`
+- `POST /orders/:id/pay` - the buyer picks the method: `{method: "card", card: {number, expMonth, expYear, cvc}}` (a missing method means card) or `{method: "paypal", paypal: {email}}`. Both providers are stubs (card `4000000000000002` and payer `declined@paypal.test` are declined with 402). PayPal flow: create order, then capture; amounts are sent as decimal strings in RUB.
+- `POST /orders/:id/deliver` - admin only; paid -> delivered
+- `POST /orders/:id/cancel` - owner or admin; pending or paid orders only (delivered/cancelled -> 409). A paid order is refunded through the provider it was paid with (card gateway or PayPal capture refund); if the provider fails or declines the refund the order stays paid (502). Stock is returned and the customer is notified (notifier is a stub that logs).
+
+Order statuses: `pending`, `paid`, `delivered`, `cancelled`. Orders list `payments` and `refunds`.
+
+## Currencies
+
+Products have a `currency` (`RUB` default, `USD`, `EUR`); `priceKopecks` is in minor units of that currency
+(kopecks / cents). A cart and an order hold one currency only (`409 currency_mismatch` otherwise, also at checkout
+if an admin re-denominated a product). Changing a product's currency via `PATCH` requires a new `priceKopecks`.
+Orders, payments and refunds carry `currency`; card and PayPal charges and refunds are made in the order's currency.
+
+## Roles
+
+`customer` (default for registration), `manager`, `support`, `admin`. Roles are assigned by an admin
+(`GET /users`, `PUT /users/:id/role {role}`); the role is read from the database on every request, so a change
+applies immediately.
+
+| | customer | manager | support | admin |
+|---|---|---|---|---|
+| own orders (create, pay, cancel) | yes | yes | yes, but cannot cancel a *paid* one (that is a refund) | yes |
+| see all orders | - | yes (without payment/refund details of other people's orders) | - | yes |
+| cancel any order (refund) | - | - | - | yes |
+| mark delivered, manage catalog and roles | - | - | - | yes |
+| payments `GET /payments`, `GET /payments/:id` | own | - | all (read-only, with refunds) | all |
+
+## Minimum payable amount
+
+An order whose total is below 100 RUB / 2 USD / 2 EUR cannot be paid (`409 amount_below_minimum`, the payment
+provider is not contacted); such an order can still be cancelled. Exactly the minimum is payable.
+
+## Picking (assembly) and cancellation rules
+
+- `POST /orders/:id/start-picking` (admin only) sets `pickingStartedAt`; allowed once, for pending or paid orders.
+- `POST /orders/:id/cancel {reason}` - `reason` (1..500 chars) is required. A pending or paid order can be cancelled
+  only while picking has not started (`409 order_picking_started` afterwards, for everybody including admin).
+  The reason is stored on the order (`cancelReason`, `cancelledBy`) and on the refund, passed to the provider
+  (PayPal `noteToPayer`) and included in the customer notification.
+
+## Discounts
+
+`POST /orders` accepts an optional `{promoCode}`. `subtotalKopecks` (sum of price x quantity) minus the discount is
+`totalKopecks`, which is what is paid, refunded and compared with the minimum payable amount.
+- subtotal strictly greater than 5000 RUB: 10% (assumption: 100 USD / 100 EUR for those currencies, same rate as the
+  minimum amount rule);
+- promo code `SALE20` (case-insensitive): 20%; an unknown code is a 400;
+- discounts do not stack (the larger applies) and never exceed 50% of the subtotal;
+- the discount is rounded down to a whole kopeck/cent. The order shows `discountKopecks`, `discountPercent`,
+  `discountType` (`volume` | `promo`) and `promoCode`.

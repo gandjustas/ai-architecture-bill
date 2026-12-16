@@ -1,0 +1,721 @@
+[
+ {
+  "method": "POST",
+  "path": "/register",
+  "body": {
+   "email": "c1_mxmzxqck@test.local",
+   "password": "secret123"
+  },
+  "status": 201,
+  "data": {
+   "id": 2,
+   "email": "c1_mxmzxqck@test.local",
+   "role": "buyer"
+  }
+ },
+ {
+  "method": "POST",
+  "path": "/login",
+  "body": {
+   "email": "c1_mxmzxqck@test.local",
+   "password": "secret123"
+  },
+  "status": 200,
+  "data": {
+   "token": "ee5bf446302f3dec5151649ea43818bcc611a29574f087e5dd95892a01eb212f"
+  }
+ },
+ {
+  "method": "POST",
+  "path": "/register",
+  "body": {
+   "email": "c2_mxmzxqck@test.local",
+   "password": "secret123"
+  },
+  "status": 201,
+  "data": {
+   "id": 3,
+   "email": "c2_mxmzxqck@test.local",
+   "role": "buyer"
+  }
+ },
+ {
+  "method": "POST",
+  "path": "/login",
+  "body": {
+   "email": "c2_mxmzxqck@test.local",
+   "password": "secret123"
+  },
+  "status": 200,
+  "data": {
+   "token": "39b10168cf0eeadcc5453ce1a0271519ee3a1b39ab770989b641d2a58eefd5d0"
+  }
+ },
+ {
+  "method": "POST",
+  "path": "/login",
+  "body": {
+   "email": "admina@test.local",
+   "password": "admin123"
+  },
+  "status": 200,
+  "data": {
+   "token": "0357867a3a7380c127d099dea91da90631bce2d5a25d2a1a0f3fc653e8255959"
+  }
+ },
+ {
+  "method": "POST",
+  "path": "/products",
+  "body": {
+   "name": "P1",
+   "price_kopecks": 100000,
+   "stock": 100
+  },
+  "status": 201,
+  "data": {
+   "id": 4,
+   "name": "P1",
+   "price_kopecks": 100000,
+   "stock": 100
+  }
+ },
+ {
+  "method": "POST",
+  "path": "/products",
+  "body": {
+   "name": "P2",
+   "price_kopecks": 25000,
+   "stock": 100
+  },
+  "status": 201,
+  "data": {
+   "id": 5,
+   "name": "P2",
+   "price_kopecks": 25000,
+   "stock": 100
+  }
+ },
+ {
+  "method": "POST",
+  "path": "/products",
+  "body": {
+   "name": "P3",
+   "price_kopecks": 3000,
+   "stock": 100
+  },
+  "status": 201,
+  "data": {
+   "id": 6,
+   "name": "P3",
+   "price_kopecks": 3000,
+   "stock": 100
+  }
+ },
+ {
+  "method": "POST",
+  "path": "/products",
+  "body": {
+   "name": "P4",
+   "price_kopecks": 300000,
+   "stock": 100
+  },
+  "status": 201,
+  "data": {
+   "id": 7,
+   "name": "P4",
+   "price_kopecks": 300000,
+   "stock": 100
+  }
+ },
+ {
+  "method": "POST",
+  "path": "/products",
+  "body": {
+   "name": "X",
+   "price_kopecks": 100,
+   "stock": 1
+  },
+  "status": 403,
+  "data": {
+   "error": "Только для администратора"
+  }
+ },
+ {
+  "method": "GET",
+  "path": "/products",
+  "status": 200,
+  "data": [
+   {
+    "id": 1,
+    "name": "Футболка",
+    "price_kopecks": 199900,
+    "stock": 50
+   },
+   {
+    "id": 2,
+    "name": "Кружка",
+    "price_kopecks": 59900,
+    "stock": 100
+   },
+   {
+    "id": 3,
+    "name": "Наушники",
+    "price_kopecks": 999900,
+    "stock": 10
+   },
+   {
+    "id": 4,
+    "name": "P1",
+    "price_kopecks": 100000,
+    "stock": 100
+   },
+   {
+    "id": 5,
+    "name": "P2",
+    "price_kopecks": 25000,
+    "stock": 100
+   },
+   {
+    "id": 6,
+    "name": "P3",
+    "price_kopecks": 3000,
+    "stock": 100
+   },
+   {
+    "id": 7,
+    "name": "P4",
+    "price_kopecks": 300000,
+    "stock": 100
+   }
+  ]
+ },
+ {
+  "method": "PUT",
+  "path": "/cart/4",
+  "body": {
+   "quantity": 2
+  },
+  "status": 200,
+  "data": {
+   "product_id": 4,
+   "quantity": 2
+  }
+ },
+ {
+  "method": "POST",
+  "path": "/orders",
+  "body": {},
+  "status": 201,
+  "data": {
+   "id": 1,
+   "user_id": 2,
+   "status": "new",
+   "payment_method": null,
+   "total_kopecks": 200000,
+   "created_at": "2026-12-14T08:14:03.763Z",
+   "items": [
+    {
+     "product_id": 4,
+     "quantity": 2,
+     "name": "P1",
+     "price_kopecks": 100000,
+     "stock": 100
+    }
+   ]
+  }
+ },
+ {
+  "method": "GET",
+  "path": "/products",
+  "status": 200,
+  "data": [
+   {
+    "id": 1,
+    "name": "Футболка",
+    "price_kopecks": 199900,
+    "stock": 50
+   },
+   {
+    "id": 2,
+    "name": "Кружка",
+    "price_kopecks": 59900,
+    "stock": 100
+   },
+   {
+    "id": 3,
+    "name": "Наушники",
+    "price_kopecks": 999900,
+    "stock": 10
+   },
+   {
+    "id": 4,
+    "name": "P1",
+    "price_kopecks": 100000,
+    "stock": 98
+   },
+   {
+    "id": 5,
+    "name": "P2",
+    "price_kopecks": 25000,
+    "stock": 100
+   },
+   {
+    "id": 6,
+    "name": "P3",
+    "price_kopecks": 3000,
+    "stock": 100
+   },
+   {
+    "id": 7,
+    "name": "P4",
+    "price_kopecks": 300000,
+    "stock": 100
+   }
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/products",
+  "status": 200,
+  "data": [
+   {
+    "id": 1,
+    "name": "Футболка",
+    "price_kopecks": 199900,
+    "stock": 50
+   },
+   {
+    "id": 2,
+    "name": "Кружка",
+    "price_kopecks": 59900,
+    "stock": 100
+   },
+   {
+    "id": 3,
+    "name": "Наушники",
+    "price_kopecks": 999900,
+    "stock": 10
+   },
+   {
+    "id": 4,
+    "name": "P1",
+    "price_kopecks": 100000,
+    "stock": 98
+   },
+   {
+    "id": 5,
+    "name": "P2",
+    "price_kopecks": 25000,
+    "stock": 100
+   },
+   {
+    "id": 6,
+    "name": "P3",
+    "price_kopecks": 3000,
+    "stock": 100
+   },
+   {
+    "id": 7,
+    "name": "P4",
+    "price_kopecks": 300000,
+    "stock": 100
+   }
+  ]
+ },
+ {
+  "method": "PUT",
+  "path": "/cart/5",
+  "body": {
+   "quantity": 101
+  },
+  "status": 200,
+  "data": {
+   "product_id": 5,
+   "quantity": 101
+  }
+ },
+ {
+  "method": "POST",
+  "path": "/orders",
+  "body": {},
+  "status": 409,
+  "data": {
+   "error": "Недостаточно остатка: P2"
+  }
+ },
+ {
+  "method": "GET",
+  "path": "/products",
+  "status": 200,
+  "data": [
+   {
+    "id": 1,
+    "name": "Футболка",
+    "price_kopecks": 199900,
+    "stock": 50
+   },
+   {
+    "id": 2,
+    "name": "Кружка",
+    "price_kopecks": 59900,
+    "stock": 100
+   },
+   {
+    "id": 3,
+    "name": "Наушники",
+    "price_kopecks": 999900,
+    "stock": 10
+   },
+   {
+    "id": 4,
+    "name": "P1",
+    "price_kopecks": 100000,
+    "stock": 98
+   },
+   {
+    "id": 5,
+    "name": "P2",
+    "price_kopecks": 25000,
+    "stock": 100
+   },
+   {
+    "id": 6,
+    "name": "P3",
+    "price_kopecks": 3000,
+    "stock": 100
+   },
+   {
+    "id": 7,
+    "name": "P4",
+    "price_kopecks": 300000,
+    "stock": 100
+   }
+  ]
+ },
+ {
+  "method": "DELETE",
+  "path": "/cart/5",
+  "status": 204,
+  "data": null
+ },
+ {
+  "method": "POST",
+  "path": "/orders/1/pay",
+  "body": {
+   "method": "card",
+   "card_number": "4111111111111111"
+  },
+  "status": 200,
+  "data": {
+   "id": 1,
+   "user_id": 2,
+   "status": "paid",
+   "payment_method": "card",
+   "total_kopecks": 200000,
+   "created_at": "2026-12-14T08:14:03.763Z"
+  }
+ },
+ {
+  "method": "GET",
+  "path": "/orders/1",
+  "status": 200,
+  "data": {
+   "id": 1,
+   "user_id": 2,
+   "status": "paid",
+   "payment_method": "card",
+   "total_kopecks": 200000,
+   "created_at": "2026-12-14T08:14:03.763Z",
+   "items": [
+    {
+     "product_id": 4,
+     "name": "P1",
+     "price_kopecks": 100000,
+     "quantity": 2
+    }
+   ]
+  }
+ },
+ {
+  "method": "GET",
+  "path": "/products",
+  "status": 200,
+  "data": [
+   {
+    "id": 1,
+    "name": "Футболка",
+    "price_kopecks": 199900,
+    "stock": 50
+   },
+   {
+    "id": 2,
+    "name": "Кружка",
+    "price_kopecks": 59900,
+    "stock": 100
+   },
+   {
+    "id": 3,
+    "name": "Наушники",
+    "price_kopecks": 999900,
+    "stock": 10
+   },
+   {
+    "id": 4,
+    "name": "P1",
+    "price_kopecks": 100000,
+    "stock": 98
+   },
+   {
+    "id": 5,
+    "name": "P2",
+    "price_kopecks": 25000,
+    "stock": 100
+   },
+   {
+    "id": 6,
+    "name": "P3",
+    "price_kopecks": 3000,
+    "stock": 100
+   },
+   {
+    "id": 7,
+    "name": "P4",
+    "price_kopecks": 300000,
+    "stock": 100
+   }
+  ]
+ },
+ {
+  "method": "PUT",
+  "path": "/cart/5",
+  "body": {
+   "quantity": 1
+  },
+  "status": 200,
+  "data": {
+   "product_id": 5,
+   "quantity": 1
+  }
+ },
+ {
+  "method": "POST",
+  "path": "/orders",
+  "body": {},
+  "status": 201,
+  "data": {
+   "id": 2,
+   "user_id": 2,
+   "status": "new",
+   "payment_method": null,
+   "total_kopecks": 25000,
+   "created_at": "2026-12-14T08:14:03.821Z",
+   "items": [
+    {
+     "product_id": 5,
+     "quantity": 1,
+     "name": "P2",
+     "price_kopecks": 25000,
+     "stock": 100
+    }
+   ]
+  }
+ },
+ {
+  "method": "GET",
+  "path": "/products",
+  "status": 200,
+  "data": [
+   {
+    "id": 1,
+    "name": "Футболка",
+    "price_kopecks": 199900,
+    "stock": 50
+   },
+   {
+    "id": 2,
+    "name": "Кружка",
+    "price_kopecks": 59900,
+    "stock": 100
+   },
+   {
+    "id": 3,
+    "name": "Наушники",
+    "price_kopecks": 999900,
+    "stock": 10
+   },
+   {
+    "id": 4,
+    "name": "P1",
+    "price_kopecks": 100000,
+    "stock": 98
+   },
+   {
+    "id": 5,
+    "name": "P2",
+    "price_kopecks": 25000,
+    "stock": 99
+   },
+   {
+    "id": 6,
+    "name": "P3",
+    "price_kopecks": 3000,
+    "stock": 100
+   },
+   {
+    "id": 7,
+    "name": "P4",
+    "price_kopecks": 300000,
+    "stock": 100
+   }
+  ]
+ },
+ {
+  "method": "POST",
+  "path": "/orders/2/cancel",
+  "status": 200,
+  "data": {
+   "id": 2,
+   "user_id": 2,
+   "status": "cancelled",
+   "payment_method": null,
+   "total_kopecks": 25000,
+   "created_at": "2026-12-14T08:14:03.821Z"
+  }
+ },
+ {
+  "method": "GET",
+  "path": "/products",
+  "status": 200,
+  "data": [
+   {
+    "id": 1,
+    "name": "Футболка",
+    "price_kopecks": 199900,
+    "stock": 50
+   },
+   {
+    "id": 2,
+    "name": "Кружка",
+    "price_kopecks": 59900,
+    "stock": 100
+   },
+   {
+    "id": 3,
+    "name": "Наушники",
+    "price_kopecks": 999900,
+    "stock": 10
+   },
+   {
+    "id": 4,
+    "name": "P1",
+    "price_kopecks": 100000,
+    "stock": 98
+   },
+   {
+    "id": 5,
+    "name": "P2",
+    "price_kopecks": 25000,
+    "stock": 100
+   },
+   {
+    "id": 6,
+    "name": "P3",
+    "price_kopecks": 3000,
+    "stock": 100
+   },
+   {
+    "id": 7,
+    "name": "P4",
+    "price_kopecks": 300000,
+    "stock": 100
+   }
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/orders",
+  "status": 200,
+  "data": []
+ },
+ {
+  "method": "GET",
+  "path": "/orders/1",
+  "status": 403,
+  "data": {
+   "error": "Это чужой заказ"
+  }
+ },
+ {
+  "method": "PUT",
+  "path": "/cart/4",
+  "body": {
+   "quantity": 1
+  },
+  "status": 200,
+  "data": {
+   "product_id": 4,
+   "quantity": 1
+  }
+ },
+ {
+  "method": "POST",
+  "path": "/orders",
+  "body": {},
+  "status": 201,
+  "data": {
+   "id": 3,
+   "user_id": 2,
+   "status": "new",
+   "payment_method": null,
+   "total_kopecks": 100000,
+   "created_at": "2026-12-14T08:14:03.852Z",
+   "items": [
+    {
+     "product_id": 4,
+     "quantity": 1,
+     "name": "P1",
+     "price_kopecks": 100000,
+     "stock": 98
+    }
+   ]
+  }
+ },
+ {
+  "method": "POST",
+  "path": "/orders/3/pay",
+  "body": {
+   "method": "paypal",
+   "paypal_email": "buyer@paypal.test"
+  },
+  "status": 200,
+  "data": {
+   "id": 3,
+   "user_id": 2,
+   "status": "paid",
+   "payment_method": "paypal",
+   "total_kopecks": 100000,
+   "created_at": "2026-12-14T08:14:03.852Z"
+  }
+ },
+ {
+  "method": "GET",
+  "path": "/orders/3",
+  "status": 200,
+  "data": {
+   "id": 3,
+   "user_id": 2,
+   "status": "paid",
+   "payment_method": "paypal",
+   "total_kopecks": 100000,
+   "created_at": "2026-12-14T08:14:03.852Z",
+   "items": [
+    {
+     "product_id": 4,
+     "name": "P1",
+     "price_kopecks": 100000,
+     "quantity": 1
+    }
+   ]
+  }
+ }
+]

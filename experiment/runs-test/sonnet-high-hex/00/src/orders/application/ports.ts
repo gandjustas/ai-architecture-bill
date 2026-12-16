@@ -1,0 +1,64 @@
+import { Cart } from '../domain/cart';
+import { Order } from '../domain/order';
+
+/** Outbound port: persistence of carts. */
+export interface CartRepository {
+  /** Read-only snapshot (empty cart if the user has none). */
+  findByUserId(userId: string): Promise<Cart>;
+  /**
+   * Loads the cart and serializes concurrent modifications by the same user
+   * until the surrounding transaction ends.
+   */
+  loadForUpdate(userId: string): Promise<Cart>;
+  save(cart: Cart): Promise<void>;
+}
+
+/** Outbound port: persistence of orders. */
+export interface OrderRepository {
+  add(order: Order): Promise<void>;
+  /** Persists status changes of an existing order. */
+  save(order: Order): Promise<void>;
+  findById(id: string): Promise<Order | null>;
+  /** Loads the order and locks it until the surrounding transaction ends. */
+  findByIdForUpdate(id: string): Promise<Order | null>;
+  findByUserId(userId: string): Promise<Order[]>;
+  findAll(): Promise<Order[]>;
+}
+
+export interface CatalogProduct {
+  readonly id: string;
+  readonly name: string;
+  readonly priceKopecks: number;
+  readonly stock: number;
+}
+
+export interface StockLine {
+  readonly productId: string;
+  readonly quantity: number;
+}
+
+/** Outbound port to the catalog context (implemented by an anti-corruption adapter). */
+export interface CatalogGateway {
+  findProducts(ids: string[]): Promise<CatalogProduct[]>;
+  /** All-or-nothing; throws `insufficient_stock` / `product_not_found`. */
+  reserveStock(lines: StockLine[]): Promise<void>;
+  releaseStock(lines: StockLine[]): Promise<void>;
+}
+
+export interface CardData {
+  readonly number: unknown;
+  readonly expMonth: unknown;
+  readonly expYear: unknown;
+  readonly cvc: unknown;
+}
+
+export interface PaymentOutcome {
+  readonly approved: boolean;
+  readonly paymentId: string;
+  readonly declineReason?: string;
+}
+
+/** Outbound port to the payments context (implemented by an anti-corruption adapter). */
+export interface PaymentGateway {
+  charge(request: { orderId: string; amountKopecks: number; card: CardData }): Promise<PaymentOutcome>;
+}

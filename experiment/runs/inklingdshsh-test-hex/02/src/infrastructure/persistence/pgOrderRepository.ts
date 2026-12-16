@@ -1,0 +1,152 @@
+import type { Pool } from 'pg';
+import type {
+  CreateOrderInput,
+  OrdersRepository,
+} from '../../contexts/orders/ports/orderRepository.js';
+import type { Order, OrderItem, OrderStatus } from '../../contexts/orders/domain/order.js';
+import type { TransactionHandle } from '../../shared/transaction.js';
+
+interface OrderRow {
+  id: string;
+  user_id: string;
+  status: string;
+  total_kopecks: string | number;
+  created_at: Date;
+  paid_at: Date | null;
+  delivered_at: Date | null;
+  cancelled_at: Date | null;
+}
+
+interface OrderItemRow {
+  id: string;
+  order_id: string;
+  product_id: string;
+  quantity: number;
+  price_kopecks: string | number;
+}
+
+function rowToItem(row: OrderItemRow): OrderItem {
+  return {
+    id: row.id,
+    orderId: row.order_id,
+    productId: row.product_id,
+    quantity: row.quantity,
+    priceKopecks: Number(row.price_kopecks),
+  };
+}
+
+function rowToOrder(row: OrderRow, items: OrderItem[]): Order {
+  return {
+    id: row.id,
+    userId: row.user_id,
+    status: row.status as OrderStatus,
+    totalKopecks: Number(row.total_kopecks),
+    items,
+    createdAt: row.created_at,
+    paidAt: row.paid_at,
+    deliveredAt: row.delivered_at,
+    cancelledAt: row.cancelled_at,
+  };
+}
+
+export class PgOrdersRepository implements OrdersRepository {
+  constructor(private readonly pool: Pool) {}
+
+  private exec(tx?: TransactionHandle) {
+    return tx ?? this.pool;
+  }
+
+  private async loadItems(orderIds: string[], tx?: TransactionHandle): Promise<Map<string, OrderItem[]>> {
+    const map = new Map<string, OrderItem[]>();
+    if (orderIds.length === 0) return map;
+    const res = await this.exec(tx).query<OrderItemRow>(
+      'SELECT * FROM order_items WHERE order_id = ANY($1::uuid[]) ORDER BY order_id, created_at ASC',
+      [orderIds],
+    );
+    for (const row of res.rows) {
+      const list = map.get(row.order_id) ?? [];
+      list.push(rowToItem(row));
+      map.set(row.order_id, list);
+    }
+    return map;
+  }
+
+  async createWithItems(input: CreateOrderInput, exec?: TransactionHandle): Promise<Order> {
+    const total = input.items.reduce((sum, i) => sum + i.quantity * i.priceKopecks, 0);
+    const orderRes = await this.exec(exec).query<OrderRow>(
+      'INSERT INTO orders (user_id, status, total_kopecks) VALUES ($1, $2, $3) RETURNING *',
+      [input.userId, 'pending_payment', total],
+    );
+    const orderRow = orderRes.rows[0];
+    if (!orderRow) throw new Error('failed to create order');
+
+    for (const item of input.items) {
+      await this.exec(exec).query(
+        'INSERT INTO order_items (order_id, product_id, quantity, price_kopecks) VALUES ($1, $2, $3, $4)',
+        [orderRow.id, item.productId, item.quantity, item.priceKopecks],
+      );
+    }
+
+    return this.findById(orderRow.id, exec).then((o) => {
+      if (!o) throw new Error('order not found after creation');
+      return o;
+    });
+  }
+
+  async findById(id: string, exec?: TransactionHandle): Promise<Order | null> {
+    const res = await this.exec(exec).query<OrderRow>('SELECT * FROM orders WHERE id = $1', [id]);
+    const row = res.rows[0];
+    if (!row) return null;
+    const items = await this.loadItems([row.id], exec);
+    return rowToOrder(row, items.get(row.id) ?? []);
+  }
+
+  async findByUserId(userId: string, exec?: TransactionHandle): Promise<Order[]> {
+    const res = await this.exec(exec).query<OrderRow>(
+      'SELECT * FROM orders WHERE user_id = $1 ORDER BY created_at DESC',
+      [userId],
+    );
+    const ids = res.rows.map((r) => r.id);
+    const items = await this.loadItems(ids, exec);
+    return res.rows.map((r) => rowToOrder(r, items.get(r.id) ?? []));
+  }
+
+  async findAll(exec?: TransactionHandle): Promise<Order[]> {
+    const res = await this.exec(exec).query<OrderRow>(
+      'SELECT * FROM orders ORDER BY created_at DESC',
+    );
+    const ids = res.rows.map((r) => r.id);
+    const items = await this.loadItems(ids, exec);
+    return res.rows.map((r) => rowToOrder(r, items.get(r.id) ?? []));
+  }
+
+  async updateStatus(
+    id: string,
+    status: OrderStatus,
+    fields?: { paidAt?: Date | null; deliveredAt?: Date | null; cancelledAt?: Date | null },
+    exec?: TransactionHandle,
+  ): Promise<Order> {
+    const sets = ['status = $2'];
+    const params: unknown[] = [id, status];
+    let i = 3;
+    if (fields?.paidAt !== undefined) {
+      sets.push(`paid_at = $${i++}`);
+      params.push(fields.paidAt);
+    }
+    if (fields?.deliveredAt !== undefined) {
+      sets.push(`delivered_at = $${i++}`);
+      params.push(fields.deliveredAt);
+    }
+    if (fields?.cancelledAt !== undefined) {
+      sets.push(`cancelled_at = $${i++}`);
+      params.push(fields.cancelledAt);
+    }
+    await this.exec(exec).query(
+      `UPDATE orders SET ${sets.join(', ')} WHERE id = $1`,
+      params,
+    );
+    const order = await this.findById(id, exec);
+    if (!order) throw new Error('order not found after status update');
+    return order;
+  }
+}

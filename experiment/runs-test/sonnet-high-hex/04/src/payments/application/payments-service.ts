@@ -1,0 +1,102 @@
+import { notFoundError, validationError } from '../../shared/kernel/errors';
+import { parseCurrency } from '../../shared/kernel/money';
+import { Clock, IdGenerator } from '../../shared/kernel/ports';
+import { requireInteger } from '../../shared/kernel/validation';
+import { Payment } from '../domain/payment';
+import { Refund } from '../domain/refund';
+import { ChargeRequest, ChargeResult, PaymentsApi, RefundRequest, RefundResult } from '../index';
+import { PaymentMethodStrategy } from './payment-methods';
+import { PaymentRepository, RefundRepository } from './ports';
+
+/** Implementation of the payments context's public API. */
+export class PaymentsService implements PaymentsApi {
+  private readonly methods: Map<string, PaymentMethodStrategy>;
+
+  constructor(
+    private readonly deps: {
+      payments: PaymentRepository;
+      refunds: RefundRepository;
+      methods: PaymentMethodStrategy[];
+      ids: IdGenerator;
+      clock: Clock;
+    },
+  ) {
+    this.methods = new Map(deps.methods.map((m) => [m.type, m]));
+  }
+
+  async charge(request: ChargeRequest): Promise<ChargeResult> {
+    const amountKopecks = requireInteger(request.amountKopecks, 'amountKopecks', { min: 1 });
+    const currency = parseCurrency(request.currency);
+    const strategy = this.methods.get(String(request.method?.type));
+    if (!strategy) {
+      throw validationError(
+        'unsupported_payment_method',
+        `payment method must be one of: ${[...this.methods.keys()].join(', ')}`,
+      );
+    }
+    const now = this.deps.clock.now();
+    const paymentId = this.deps.ids.next();
+
+    const outcome = await strategy.pay({ amountKopecks, currency, paymentId, now }, request.method);
+
+    const payment = Payment.record({
+      id: paymentId,
+      orderId: request.orderId,
+      amountKopecks,
+      currency,
+      method: strategy.type,
+      status: outcome.approved ? 'approved' : 'declined',
+      cardLast4: outcome.cardLast4 ?? null,
+      payerEmail: outcome.payerEmail ?? null,
+      externalReference: outcome.externalReference ?? null,
+      declineReason: outcome.approved ? null : (outcome.declineReason ?? 'declined'),
+      createdAt: now,
+    });
+    await this.deps.payments.add(payment);
+
+    return {
+      paymentId: payment.id,
+      method: payment.method,
+      currency: payment.currency,
+      approved: payment.approved,
+      declineReason: payment.declineReason ?? undefined,
+    };
+  }
+
+  async refund(request: RefundRequest): Promise<RefundResult> {
+    const payment = await this.deps.payments.findApprovedByOrderId(request.orderId);
+    if (!payment) {
+      throw notFoundError('payment_not_found', 'The order has no approved payment to refund');
+    }
+    const strategy = this.methods.get(payment.method);
+    if (!strategy) {
+      throw validationError('unsupported_payment_method', `no provider for "${payment.method}" payments`);
+    }
+
+    const outcome = await strategy.refund(payment);
+
+    const refund = Refund.record({
+      id: this.deps.ids.next(),
+      paymentId: payment.id,
+      orderId: payment.orderId,
+      amountKopecks: payment.amountKopecks,
+      currency: payment.currency,
+      method: payment.method,
+      status: outcome.succeeded ? 'succeeded' : 'failed',
+      externalReference: outcome.externalReference ?? null,
+      failureReason: outcome.succeeded ? null : (outcome.failureReason ?? 'refund_failed'),
+      createdAt: this.deps.clock.now(),
+    });
+    await this.deps.refunds.add(refund);
+
+    return {
+      refundId: refund.id,
+      paymentId: payment.id,
+      method: refund.method,
+      amountKopecks: refund.amountKopecks,
+      currency: refund.currency,
+      succeeded: refund.succeeded,
+      failureReason: refund.failureReason ?? undefined,
+    };
+  }
+}

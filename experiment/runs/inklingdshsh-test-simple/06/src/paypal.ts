@@ -1,0 +1,71 @@
+import crypto from 'crypto';
+
+// PayPal — заглушка API.
+// Не похож на карточный шлюз: сначала создаётся заказ с ссылкой на одобрение
+// (createPayPalOrder), затем он захватывается (capturePayPalOrder),
+// возврат — через refundPayPalOrder.
+
+const CURRENCIES = ['RUB', 'USD', 'EUR'];
+
+function checkCurrency(currency: string): boolean {
+  return typeof currency === 'string' && CURRENCIES.includes(currency);
+}
+
+interface StubOrder {
+  id: string;
+  shopOrderId: number;
+  amountCents: number;
+  currency: string;
+  status: 'created' | 'captured' | 'refunded';
+}
+
+const orders = new Map<string, StubOrder>();
+
+export function createPayPalOrder(
+  shopOrderId: number,
+  amountCents: number,
+  currency = 'RUB'
+): { id: string; approval_url: string; currency: string } {
+  if (!checkCurrency(currency)) throw new Error('invalid currency');
+  const id = 'PAYPAL-' + crypto.randomBytes(8).toString('hex').toUpperCase();
+  orders.set(id, { id, shopOrderId, amountCents, currency, status: 'created' });
+  return { id, approval_url: `https://www.paypal.example/checkoutnow?token=${id}`, currency };
+}
+
+export function capturePayPalOrder(
+  paypalOrderId: string,
+  shopOrderId: number,
+  currency = 'RUB'
+): { ok: boolean; code: string; currency?: string } {
+  const order = orders.get(paypalOrderId);
+  if (!order || order.shopOrderId !== shopOrderId) return { ok: false, code: 'invalid_order' };
+  if (!checkCurrency(currency) || order.currency !== currency) return { ok: false, code: 'invalid_currency' };
+  if (order.status === 'captured') return { ok: false, code: 'already_captured' };
+  if (order.status === 'refunded') return { ok: false, code: 'already_refunded' };
+  order.status = 'captured';
+  return {
+    ok: true,
+    code: 'PAYPAL-' + crypto.randomBytes(6).toString('hex').toUpperCase(),
+    currency: order.currency,
+  };
+}
+
+export function refundPayPalOrder(
+  paypalOrderId: string,
+  shopOrderId: number,
+  currency = 'RUB',
+  reason?: string
+): { ok: boolean; code: string; currency?: string; reason?: string } {
+  const order = orders.get(paypalOrderId);
+  if (!order || order.shopOrderId !== shopOrderId) return { ok: false, code: 'invalid_order' };
+  if (!checkCurrency(currency) || order.currency !== currency) return { ok: false, code: 'invalid_currency' };
+  if (order.status === 'refunded') return { ok: false, code: 'already_refunded' };
+  if (order.status !== 'captured') return { ok: false, code: 'not_captured' };
+  order.status = 'refunded';
+  return {
+    ok: true,
+    code: 'PAYPAL-RFND-' + crypto.randomBytes(4).toString('hex').toUpperCase(),
+    currency: order.currency,
+    reason,
+  };
+}

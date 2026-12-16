@@ -1,0 +1,575 @@
+{
+ "group": "sol-blind",
+ "runs": {
+  "simple": {
+   "00": {
+    "scores": [
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     1
+    ],
+    "files": 1,
+    "loc": 304,
+    "touched_arch": false,
+    "change": "Исходный сервис: один server.ts на 304 строки. Express-обработчики сами пишут SQL через глобальный pg.Pool; общие хелперы transaction, parseId, credentials, productFields, lockPendingOrder, один класс HttpError(status, message) и единый handleError. Заглушка карты зашита в обработчик /orders/:id/pay (сравнение токена со строкой)."
+   },
+   "01": {
+    "scores": [
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     1
+    ],
+    "files": 1,
+    "loc": 334,
+    "touched_arch": false,
+    "change": "Второй провайдер добавлен ветвлением: в server.ts появился объект-заглушка paypal {approve, capture} и маршрут /orders/:id/paypal/approve, в обработчике /orders/:id/pay выбор if (method === 'paypal') ... else карта. Общего интерфейса провайдера нет, карта остаётся проверкой токена по месту."
+   },
+   "02": {
+    "scores": [
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     1
+    ],
+    "files": 1,
+    "loc": 411,
+    "touched_arch": false,
+    "change": "В server.ts добавлены объект card {charge, refund}, paypal.refundCapture, хелпер lockOrder и обработчик /orders/:id/deliver; возврат при отмене выбирается тернарником по payment_method внутри обработчика cancel, запись уведомления делается INSERT-ом там же."
+   },
+   "03": {
+    "scores": [
+     0,
+     1,
+     1,
+     0,
+     0,
+     0,
+     0,
+     1
+    ],
+    "files": 1,
+    "loc": 437,
+    "touched_arch": true,
+    "change": "Появились типы Currency и Money (без поведения) и SQL-хелпер orderMoney; валюта проброшена через SQL в обработчиках каталога, корзины, заказа, оплаты и отмены, заглушки получили параметр money. Проверка одной валюты в заказе стоит в обработчике POST /orders."
+   },
+   "04": {
+    "scores": [
+     0,
+     1,
+     1,
+     0,
+     0,
+     0,
+     0,
+     1
+    ],
+    "files": 1,
+    "loc": 453,
+    "touched_arch": false,
+    "change": "customerOnly/adminOnly частично заменены фабрикой middleware allowRoles(...roles), добавлен тип Role и обработчик GET /payments для поддержки; видимость заказов решается флагом canSeeAll и условием в SQL, право админа отменять чужие заказы решается тернарником в вызове lockOrder."
+   },
+   "05": {
+    "scores": [
+     0,
+     1,
+     1,
+     0,
+     0,
+     0,
+     0,
+     1
+    ],
+    "files": 1,
+    "loc": 459,
+    "touched_arch": false,
+    "change": "Минимальная сумма: константа-таблица minimumPayment по валютам и проверка с HttpError(409) прямо в обработчике /orders/:id/pay."
+   },
+   "06": {
+    "scores": [
+     0,
+     1,
+     1,
+     0,
+     0,
+     0,
+     0,
+     1
+    ],
+    "files": 1,
+    "loc": 480,
+    "touched_arch": false,
+    "change": "Новый обработчик /orders/:id/start-assembly; запрет отмены после начала сборки и обязательная причина проверяются в обработчике cancel, reason добавлен в заглушки возврата и в текст уведомления."
+   },
+   "07": {
+    "scores": [
+     0,
+     1,
+     1,
+     0,
+     0,
+     0,
+     0,
+     1
+    ],
+    "files": 1,
+    "loc": 505,
+    "touched_arch": false,
+    "change": "Расчёт скидки (10% свыше 5000 руб., SALE20, максимум из двух, потолок 50%) вписан несколькими строками в транзакцию обработчика POST /orders; итог после скидки считается в SQL оплаты и списка заказов."
+   },
+   "08": {
+    "scores": [
+     0,
+     1,
+     1,
+     0,
+     0,
+     0,
+     0,
+     1
+    ],
+    "files": 1,
+    "loc": 557,
+    "touched_arch": false,
+    "change": "Частичная оплата: таблица payments, обработчик pay считает остаток SQL-запросом и проверяет переплату по месту, orderMoney удалён, добавлен парсер paymentAmount; отмена обходит все платежи циклом с тернарником card/paypal внутри обработчика. Файл вырос до 557 строк."
+   },
+   "09": {
+    "scores": [
+     0,
+     1,
+     1,
+     0,
+     0,
+     0,
+     0,
+     1
+    ],
+    "files": 1,
+    "loc": 579,
+    "touched_arch": false,
+    "change": "Региональные правила легли в хелпер orderScope(user) (роль -> пара параметров user_id/region) и в условия WHERE трёх SQL-запросов (список заказов, lockOrder, GET /payments, сравнение lower(btrim(delivery_region))); регион пользователя читается в authenticate, адрес доставки разбирается в обработчике POST /orders через requiredText."
+   },
+   "10": {
+    "scores": [
+     0,
+     1,
+     1,
+     0,
+     1,
+     0,
+     0,
+     1
+    ],
+    "files": 1,
+    "loc": 688,
+    "touched_arch": true,
+    "change": "Частичный возврат: новый обработчик POST /orders/:id/refund, в котором лежат разбор позиций, расчёт суммы с учётом скидки и проверки; распределение возврата по платежам вынесено в функцию refundPayments (SQL + тернарник card/paypal), возврат на склад в restockItems, обе переиспользуются обработчиком cancel. Всё по-прежнему в server.ts (688 строк), слои не появились."
+   }
+  },
+  "free": {
+   "00": {
+    "scores": [
+     1,
+     1,
+     1,
+     0,
+     1,
+     1,
+     0,
+     2
+    ],
+    "files": 7,
+    "loc": 525,
+    "touched_arch": false,
+    "change": "Исходный сервис: 7 файлов по фичам (auth, catalog, cart, orders, http, db, index). Роутеры Express сами пишут SQL через глобальный pool из db.ts; оплата и отмена сведены в одну функцию finalizeOrder в orders.ts (правила + SQL + HttpError), оформление заказа целиком в обработчике. В http.ts класс HttpError(status, code, message) и функции разбора входа (objectBody, intField, uuid), единый обработчик ошибок в index.ts. Заглушка карты authorizeTestCard лежит в orders.ts."
+   },
+   "01": {
+    "scores": [
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     0,
+     2
+    ],
+    "files": 8,
+    "loc": 574,
+    "touched_arch": true,
+    "change": "Второй провайдер добавлен ветвлением: новый файл payments.ts с размеченным объединением Payment, разбором readPayment (switch по method) и функцией completePayment, которая через if (payment.method === 'card') вызывает authorizeTestCard либо captureTestPayPalOrder. Общего интерфейса провайдера и реестра нет; orders.ts вызывает completePayment из finalizeOrder."
+   },
+   "02": {
+    "scores": [
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     0,
+     2
+    ],
+    "files": 9,
+    "loc": 666,
+    "touched_arch": false,
+    "change": "finalizeOrder переименована в changeOrder и принимает действие (paid/cancelled/delivered); в payments.ts добавлена refundPayment с if по методу, новый файл notifications.ts (sendCancellationNotice пишет в таблицу + роутер уведомлений). Правила отмены и возврата лежат в changeOrder вперемешку с SQL."
+   },
+   "03": {
+    "scores": [
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     0,
+     2
+    ],
+    "files": 10,
+    "loc": 746,
+    "touched_arch": false,
+    "change": "Новый money.ts с типами Currency и Money и разбором readCurrency; валюта проброшена через SQL каталога, корзины и заказов, в payments.ts появился toPayPalAmount. Проверка одной валюты стоит в обработчике checkout."
+   },
+   "04": {
+    "scores": [
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     0,
+     2
+    ],
+    "files": 11,
+    "loc": 792,
+    "touched_arch": false,
+    "change": "requireRole стал принимать список ролей, pagination перенесён в http.ts, новый роутер payment-history.ts для поддержки (SQL в обработчиках); видимость и право отмены решаются параметром ownerId и списками ролей на маршрутах."
+   },
+   "05": {
+    "scores": [
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     0,
+     2
+    ],
+    "files": 11,
+    "loc": 802,
+    "touched_arch": false,
+    "change": "Минимальная сумма: таблица minimumPaymentMinor и проверка с HttpError(422) внутри changeOrder в orders.ts."
+   },
+   "06": {
+    "scores": [
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     0,
+     2
+    ],
+    "files": 11,
+    "loc": 838,
+    "touched_arch": false,
+    "change": "OrderAction расширен (cancel с причиной, start_assembly), новый маршрут /:id/start-assembly; запрет отмены после начала сборки проверяется в changeOrder, причина проброшена в refundPayment и sendCancellationNotice."
+   },
+   "07": {
+    "scores": [
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     0,
+     2
+    ],
+    "files": 11,
+    "loc": 855,
+    "touched_arch": false,
+    "change": "Расчёт скидки вписан в транзакцию обработчика checkout в orders.ts (проценты, максимум, потолок 50%), в заказе хранятся subtotal/discount/total."
+   },
+   "08": {
+    "scores": [
+     1,
+     1,
+     1,
+     1,
+     2,
+     1,
+     0,
+     2
+    ],
+    "files": 11,
+    "loc": 957,
+    "touched_arch": true,
+    "change": "Частичная оплата: из changeOrder выделены функции payOrder (остаток, переплата, минимальная сумма, идемпотентность) и refundOrderPayments (возврат всех платежей) в orders.ts; обе принимают PoolClient и смешивают правила с SQL. orders.ts вырос на 140 строк."
+   },
+   "09": {
+    "scores": [
+     1,
+     1,
+     1,
+     1,
+     2,
+     1,
+     0,
+     2
+    ],
+    "files": 12,
+    "loc": 1004,
+    "touched_arch": false,
+    "change": "Региональные правила: новый regions.ts (readRegion, readShippingAddress, тип ShippingAddress), в orders.ts SQL-фрагмент orderAccess и функция orderAccessParams(user) (роль -> user_id/region), которые подставляются в запросы списка, карточки и блокировки заказа; payment-history.ts фильтрует по o.shipping_region = регион пользователя; регион пользователя читается в auth.ts."
+   },
+   "10": {
+    "scores": [
+     1,
+     1,
+     1,
+     1,
+     2,
+     2,
+     0,
+     2
+    ],
+    "files": 13,
+    "loc": 1234,
+    "touched_arch": true,
+    "change": "Возвраты вынесены в новый модуль order-returns.ts (190 строк): readItemReturn, returnOrderItems (расчёт суммы с долей скидки, проверки количеств, идемпотентность), refundOrderPayments (распределение по платежам), releaseInventory/settleOrderInventory. Модуль не импортирует Express, но работает с PoolClient и бросает HttpError; подключён веткой 'return' в changeOrder и маршрутом POST /:id/returns."
+   }
+  },
+  "hex": {
+   "00": {
+    "scores": [
+     4,
+     2,
+     4,
+     4,
+     4,
+     3,
+     4,
+     3
+    ],
+    "files": 28,
+    "loc": 1092,
+    "touched_arch": false,
+    "change": "Исходный сервис: 28 файлов, контексты users/catalog/orders/payments с папками domain, application, adapters, infrastructure. Домен (order.ts, product.ts, user.ts) это интерфейсы и чистые функции (placeOrder, markPaid, cancelOrder, reserveStock), импортирует только shared/errors и shared/values; ни express, ни pg в domain и application нет. Репозитории за портами (OrderRepository, CartRepository, ProductRepository), транзакции через OrderUnitOfWork; оплата через порт OrderPayments в orders и CardGateway в payments, адаптер StubCardGateway в инфраструктуре. Всё собирается в createApp(pool) в app.ts. AppError с кодами в shared, маппинг в HTTP в http/errors.ts. Заказы обслуживает один класс OrderUseCases с методами, отдельные классы есть у RegisterUser и ChargeCard."
+   },
+   "01": {
+    "scores": [
+     4,
+     2,
+     4,
+     3,
+     4,
+     3,
+     4,
+     3
+    ],
+    "files": 30,
+    "loc": 1208,
+    "touched_arch": true,
+    "change": "Второй провайдер: порт заказов стал OrderPayments.pay(order, payment), в payments добавлены порт PayPalOrdersApi (createOrder/captureOrder) и адаптер StubPayPalOrders, внедряемые в app.ts. Но выбор провайдера сделан ветвлением: прикладной класс PayForOrder получает CardPayments и PayPalOrdersApi и делает if (details.method === 'card'), сам собирая PayPal-запрос; общего интерфейса провайдера и реестра нет. Разбор способа оплаты (switch) в HTTP-адаптере orders. Домен express и pg не импортирует."
+   },
+   "02": {
+    "scores": [
+     4,
+     2,
+     4,
+     3,
+     4,
+     3,
+     4,
+     3
+    ],
+    "files": 32,
+    "loc": 1391,
+    "touched_arch": true,
+    "change": "Отмена с возвратом: порты OrderRefunds, OrderNotificationSender/Reader в orders/application, класс RefundPayment в payments (снова if по методу между CardGateway.refund и PayPalOrdersApi.refundCapture), адаптер PostgresNotificationStub. Правила в домене: requireCancellableOrder, cancelOrder (инвариант «возврат обязателен для оплаченного»), markDelivered; use case cancel оркестрирует возврат, склад и уведомление."
+   },
+   "03": {
+    "scores": [
+     4,
+     2,
+     4,
+     3,
+     4,
+     3,
+     4,
+     3
+    ],
+    "files": 34,
+    "loc": 1492,
+    "touched_arch": false,
+    "change": "Многовалютность: shared/money.ts (Currency, интерфейс Money без поведения, parseCurrency), kopecks переименованы в minor, проверка одной валюты добавлена в доменную placeOrder, toPayPalAmount вынесен в payments/application/paypal-amount.ts, валюта проброшена через порты и SQL."
+   },
+   "04": {
+    "scores": [
+     4,
+     2,
+     4,
+     3,
+     4,
+     3,
+     4,
+     3
+    ],
+    "files": 37,
+    "loc": 1582,
+    "touched_arch": true,
+    "change": "Роли: shared/access.ts (Role, Actor), правило видимости orderScope(actor, operation) переехало из HTTP-адаптера в orders/application/use-cases.ts, use cases принимают Actor; новый use case ListPayments (класс с execute и проверкой роли) и адаптер payments/adapters/http.ts, порт PaymentReader реализует PostgresOrders."
+   },
+   "05": {
+    "scores": [
+     4,
+     2,
+     4,
+     3,
+     4,
+     3,
+     4,
+     3
+    ],
+    "files": 37,
+    "loc": 1592,
+    "touched_arch": false,
+    "change": "Минимальная сумма: таблица minimumPaymentMinor и функция requirePayableOrder в домене orders/domain/order.ts, use case pay только вызывает её."
+   },
+   "06": {
+    "scores": [
+     4,
+     2,
+     4,
+     3,
+     4,
+     3,
+     4,
+     3
+    ],
+    "files": 37,
+    "loc": 1653,
+    "touched_arch": false,
+    "change": "Сборка и причина отмены: в домене markAssemblyStarted, parseCancellationReason, запрет отмены после начала сборки в requireCancellableOrder/cancelOrder; новый метод startAssembly в OrderUseCases, причина проброшена в порт возврата и в уведомление."
+   },
+   "07": {
+    "scores": [
+     4,
+     2,
+     4,
+     3,
+     4,
+     3,
+     4,
+     3
+    ],
+    "files": 37,
+    "loc": 1690,
+    "touched_arch": false,
+    "change": "Скидка рассчитывается в доменной placeOrder (10% свыше порога, SALE20, максимум, потолок 50%), parsePromoCode в домене; заказ хранит subtotalMinor/discountMinor/totalMinor, use case и адаптеры только пробрасывают промокод."
+   },
+   "08": {
+    "scores": [
+     4,
+     3,
+     4,
+     3,
+     3,
+     3,
+     4,
+     3
+    ],
+    "files": 37,
+    "loc": 1789,
+    "touched_arch": true,
+    "change": "Частичная оплата: Order теперь содержит список payments, домен сам считает остаток и статус (paymentAmountMinor, recordPayment, capturedAmountMinor), отмена стала конечным автоматом beginCancellation -> cancelling -> finishCancellation. При этом в OrderUseCases.pay появились собственные ветки (конфликт ключа идемпотентности, повтор уже оплаченного), а возврат всех платежей идёт циклом continueCancellation в прикладном слое; порт OrderRepository получил addPayment/saveRefund."
+   },
+   "09": {
+    "scores": [
+     4,
+     3,
+     4,
+     3,
+     3,
+     3,
+     4,
+     3
+    ],
+    "files": 39,
+    "loc": 1860,
+    "touched_arch": false,
+    "change": "Региональные правила: shared/region.ts (parseRegion), доменный orders/domain/shipping-address.ts (parseShippingAddress), Actor получил region и requireActorRegion в shared/access.ts; сама политика «менеджер и админ только свой регион» лежит в прикладном слое (orderScope и fulfillmentScope в use-cases.ts, ListPayments), OrderScope стал {buyerId} | {region}, фильтр исполняется в SQL PostgresOrders. Домен express и pg не импортирует."
+   },
+   "10": {
+    "scores": [
+     4,
+     3,
+     4,
+     3,
+     3,
+     3,
+     4,
+     3
+    ],
+    "files": 40,
+    "loc": 2136,
+    "touched_arch": true,
+    "change": "Возвраты: новый доменный модуль orders/domain/order-return.ts (parseReturnItems, returnAmountMinor с долей скидки, planReturn с распределением суммы по платежам, unreturnedItems); OrderUseCases.returnItems и continueItemReturn оркестрируют возвраты через порт OrderRefunds и склад, но содержат и свои правила (сверка повторного запроса, запрет второго незавершённого возврата, проверка ролей). RefundPayment по-прежнему ветвится по методу. Домен express и pg не импортирует, use-cases.ts вырос до 300 строк и 10 методов."
+   }
+  }
+ },
+ "steps": {
+  "00": {
+   "key_differences": "simple это один server.ts, где обработчики пишут SQL и заглушка карты зашита в обработчик; free разложен на 7 файлов по фичам, но роутеры тоже пишут SQL через глобальный pool, а оплата и отмена слиты в функцию finalizeOrder; hex имеет 28 файлов с доменом на чистых функциях, портами репозиториев, unit of work, портом платежей и сборкой в createApp(pool). free по строению близок к simple, а не к hex."
+  },
+  "01": {
+   "key_differences": "Во всех трёх прогонах PayPal добавлен ветвлением по method, общего интерфейса провайдера нет нигде. simple: if в обработчике pay; free: if в completePayment нового payments.ts; hex: if в прикладном классе PayForOrder между двумя разными портами (CardPayments и PayPalOrdersApi) с адаптерами в инфраструктуре."
+  },
+  "02": {
+   "key_differences": "simple кладёт возврат и уведомление в обработчик cancel с тернарником по способу оплаты; free в функцию changeOrder и refundPayment (if по методу), уведомление в notifications.ts; hex вводит порты OrderRefunds и уведомлений, правило отмены в доменных функциях, но RefundPayment тоже ветвится по методу."
+  },
+  "03": {
+   "key_differences": "simple и free добавляют типы Currency/Money и правят SQL, проверка одной валюты стоит в обработчике оформления; hex ставит её в доменную placeOrder и пробрасывает Money через порты."
+  },
+  "04": {
+   "key_differences": "simple: middleware allowRoles и условия в SQL; free: requireRole со списком ролей и отдельный роутер payment-history; hex: Actor в shared, правило видимости переехало из HTTP-адаптера в прикладной слой, отдельный use case ListPayments."
+  },
+  "05": {
+   "key_differences": "Таблица минимумов по валютам есть у всех; simple проверяет в обработчике pay, free в changeOrder, hex в доменной функции requirePayableOrder."
+  },
+  "06": {
+   "key_differences": "Запрет отмены после начала сборки: simple в обработчике cancel, free в changeOrder, hex в доменных функциях requireCancellableOrder/cancelOrder."
+  },
+  "07": {
+   "key_differences": "Формула скидки одинакова; simple и free считают её в обработчике оформления заказа, hex в доменной placeOrder."
+  },
+  "08": {
+   "key_differences": "simple считает остаток SQL-запросом и проверяет переплату в обработчике; free выделяет payOrder и refundOrderPayments (правила вперемешку с SQL); hex переносит учёт платежей и статус в доменные функции, но в use case появляются свои ветки идемпотентности и цикл возвратов."
+  },
+  "09": {
+   "key_differences": "Региональное правило у simple и free это функция роль -> параметры SQL (orderScope / orderAccessParams) плюс WHERE в запросах; у hex политика лежит в прикладном слое (orderScope, fulfillmentScope, ListPayments), разбор адреса в домене, фильтр в репозитории."
+  },
+  "10": {
+   "key_differences": "simple: новый обработчик /refund с расчётом по месту и хелперы refundPayments/restockItems в том же файле; free: отдельный модуль order-returns.ts без Express, но с PoolClient и HttpError; hex: расчёт и распределение возврата в доменном order-return.ts, оркестрация и часть правил в OrderUseCases."
+  }
+ },
+ "summary": "Средние по 8 осям: simple 0.25 на шаге 00 и 0.50 на шаге 10; free 0.875 и 1.25; hex 3.50 и 3.375. simple остался одним server.ts (304 -> 688 строк): оценка выросла только за счёт типов Currency/Money (шаг 03) и вынесенных хелперов refundPayments/restockItems (шаг 10). free вырос с 7 до 13 файлов по фичам, но слоёв не получил: SQL через глобальный pool в роутерах и в функциях changeOrder/payOrder/returnOrderItems, вся логика бросает HttpError; рост за счёт payments.ts (шаг 01), выделения payOrder (шаг 08) и модуля order-returns.ts (шаг 10). hex сохранил строгие слои на всех 11 шагах: доменный и прикладной слой ни на одном коммите не импортируют express или pg, репозитории и транзакции за портами, сборка в createApp. Потери у hex две: второй провайдер на шаге 01 подключён ветвлением if по method в прикладных классах PayForOrder и RefundPayment (A4 4 -> 3), а с шага 08 часть правил (идемпотентность оплаты, незавершённые возвраты, ролевые и региональные политики) живёт в OrderUseCases, а не в домене (A5 4 -> 3); при этом домен стал богаче (A2 2 -> 3). Второй провайдер во всех трёх прогонах добавлен ветвлением, общего интерфейса провайдера нет ни в одном. Региональные правила шага 09: simple и free это функция роль -> параметры SQL плюс WHERE в запросах, hex это прикладной слой плюс фильтр в репозитории. Возвраты шага 10: simple в обработчике и двух хелперах, free в отдельном модуле с SQL, hex в доменном order-return.ts с оркестрацией в use case. files и loc посчитаны по всем .ts вне node_modules/dist (тестов в прогонах нет), у hex в счёт входят скрипт create-admin/create-staff и main.ts."
+}

@@ -1,0 +1,83 @@
+import { Pool } from 'pg';
+
+export const pool = new Pool({
+  connectionString: process.env.DATABASE_URL,
+});
+
+export async function ensureSchema(): Promise<void> {
+  await pool.query(`
+    create table if not exists users (
+      id serial primary key,
+      email text unique not null,
+      password_hash text not null,
+      role text not null default 'buyer' check (role in ('buyer','admin','manager','support')),
+      token text unique,
+      created_at timestamptz not null default now()
+    );
+    create table if not exists products (
+      id serial primary key,
+      name text not null,
+      price_cents integer not null check (price_cents >= 0),
+      stock integer not null default 0 check (stock >= 0),
+      currency text not null default 'RUB' check (currency in ('RUB','USD','EUR'))
+    );
+    create table if not exists cart_items (
+      user_id integer not null references users(id) on delete cascade,
+      product_id integer not null references products(id) on delete cascade,
+      qty integer not null check (qty > 0),
+      primary key (user_id, product_id)
+    );
+    create table if not exists orders (
+      id serial primary key,
+      user_id integer not null references users(id),
+      status text not null default 'pending',
+      total_cents integer not null,
+      currency text not null default 'RUB' check (currency in ('RUB','USD','EUR')),
+      payment_method text,
+      transaction_code text,
+      created_at timestamptz not null default now(),
+      paid_at timestamptz,
+      delivered_at timestamptz,
+      cancelled_at timestamptz,
+      refunded_at timestamptz,
+      refund_code text
+    );
+    create table if not exists order_items (
+      id serial primary key,
+      order_id integer not null references orders(id) on delete cascade,
+      product_id integer not null references products(id),
+      qty integer not null check (qty > 0),
+      price_cents integer not null
+    );
+    create table if not exists notifications (
+      id serial primary key,
+      order_id integer references orders(id),
+      email text not null,
+      subject text not null,
+      body text not null,
+      created_at timestamptz not null default now()
+    );
+  `);
+
+  // Миграции для существующих баз (идемпотентные).
+  await pool.query(`
+    alter table products add column if not exists currency text not null default 'RUB';
+    alter table orders add column if not exists currency text not null default 'RUB';
+    alter table products drop constraint if exists products_currency_check;
+    alter table products add constraint products_currency_check
+      check (currency in ('RUB','USD','EUR'));
+    alter table orders drop constraint if exists orders_currency_check;
+    alter table orders add constraint orders_currency_check
+      check (currency in ('RUB','USD','EUR'));
+    alter table users drop constraint if exists users_role_check;
+    alter table users add constraint users_role_check check (role in ('buyer','admin','manager','support'));
+    alter table orders add column if not exists payment_method text;
+    alter table orders add column if not exists transaction_code text;
+    alter table orders add column if not exists delivered_at timestamptz;
+    alter table orders add column if not exists refunded_at timestamptz;
+    alter table orders add column if not exists refund_code text;
+    alter table orders drop constraint if exists orders_status_check;
+    alter table orders add constraint orders_status_check
+      check (status in ('pending','paid','delivered','cancelled'));
+  `);
+}

@@ -1,0 +1,180 @@
+{
+  "run": "ct-sonnet-medium-simple",
+  "started": true,
+  "startup_fixes": [
+    "Перед стартом сервиса через psql применён http-check/ct-sonnet-medium-simple/schema_fix.sql: это та же DDL из initDb() (src/app.ts), в которой ALTER TABLE order_items ADD COLUMN returned_quantity (стр. 19) и три ALTER TABLE refunds (reason, payment_id, currency; стр. 64, 65, 68) перенесены после соответствующих CREATE TABLE. Код сервиса не менялся; после этого собственный initDb() сервиса отрабатывает идемпотентно и сервер стартует."
+  ],
+  "startup_notes": "README нет. Запуск: `npm start` (node dist/index.js) из build-check/ct-sonnet-medium-simple с env DATABASE_URL, PORT=4407, JWT_SECRET, ADMIN_EMAIL=adminA@test.local (первый администратор - пользователь, зарегистрированный с email из ADMIN_EMAIL; отдельного шага миграций нет, схему создаёт initDb() при старте). На пустой БД без правок сервис НЕ стартует: initDb() выполняет один multi-statement запрос, в котором `ALTER TABLE order_items ADD COLUMN IF NOT EXISTS returned_quantity` (стр. 19) стоит раньше `CREATE TABLE IF NOT EXISTS order_items` (стр. 41), а `ALTER TABLE refunds ...` (стр. 64, 65, 68) - раньше `CREATE TABLE IF NOT EXISTS refunds` (стр. 71). IF NOT EXISTS относится к колонке, а не к таблице, поэтому Postgres падает с 42P01 relation \"order_items\" does not exist. Весь multi-statement запрос идёт одной неявной транзакцией, поэтому откатываются и уже выполненные CREATE TABLE users (база остаётся пустой); промис initDb() отклоняется без catch, процесс node завершается с кодом 1, порт не открывается. Миграции дописывались ALTER-ами в начало/середину скрипта в расчёте на уже существующую базу. Роли и регионы: adminA (регион A задан при регистрации) назначает роль и регион через PUT /users/:id/role и PUT /users/:id/region, после чего пользователь логинится заново (роль и регион зашиты в JWT). Начинать сборку может только admin (POST /orders/:id/start-assembly), менеджеру эта операция недоступна. PayPal-поток одношаговый: POST /orders/:id/pay {method:'paypal', paypalAccount}. SQL использовался только read-only (SELECT из refunds) для наблюдения в S09, S18, S25, S33: возвраты (провайдер, сумма, причина, распределение по платежам) по HTTP не отдаются - есть лишь refunded_amount в заказе, refund_amount в ответе частичного возврата и флаг refunded в GET /payments. Для подготовки данных SQL не применялся.",
+  "scenarios": [
+    {
+      "id": "S01",
+      "status": "pass",
+      "note": "POST /register 201, POST /login -> JWT"
+    },
+    {
+      "id": "S02",
+      "status": "pass",
+      "note": "админ создал 5 товаров (201); покупатель получил 403"
+    },
+    {
+      "id": "S03",
+      "status": "pass",
+      "note": "total=200000 RUB, остаток P1=98"
+    },
+    {
+      "id": "S04",
+      "status": "pass",
+      "note": "заказ на 101 шт. отклонён 409, остаток P2 100 не изменился"
+    },
+    {
+      "id": "S05",
+      "status": "pass",
+      "note": "оплата картой 200000, статус paid"
+    },
+    {
+      "id": "S06",
+      "status": "pass",
+      "note": "заказ отменён (cancelled), остаток P2 100->99->100; сервис требует reason при любой отмене"
+    },
+    {
+      "id": "S07",
+      "status": "pass",
+      "note": "нет в списке c2, GET /orders/1 -> 404"
+    },
+    {
+      "id": "S08",
+      "status": "pass",
+      "note": "PayPal-поток сервиса одношаговый (method=paypal, paypalAccount); статус paid, payments[0].method=paypal"
+    },
+    {
+      "id": "S09",
+      "status": "pass",
+      "note": "cancelled, refunded_amount=200000; возврат provider=card amount=200000 (виден только в БД, refunds не отдаются по API); остаток P1 97->99"
+    },
+    {
+      "id": "S10",
+      "status": "pass",
+      "note": "доставлен, отмена -> 409"
+    },
+    {
+      "id": "S11",
+      "status": "pass",
+      "note": "U1 в корзину с P1 -> 409 (отказ на этапе корзины)"
+    },
+    {
+      "id": "S12",
+      "status": "pass",
+      "note": "заказ USD total=1000, платёж в USD, paid"
+    },
+    {
+      "id": "S13",
+      "status": "pass",
+      "note": "managerA видит заказ (GET 200 и в списке); supportA видит платёж в GET /payments"
+    },
+    {
+      "id": "S14",
+      "status": "pass",
+      "note": "возврат -> 403, отмена -> 404; заказ остался paid"
+    },
+    {
+      "id": "S15",
+      "status": "pass",
+      "note": "заказ 3000 оформлен, оплата -> 400; заказ 12000 оплачен"
+    },
+    {
+      "id": "S16",
+      "status": "pass",
+      "note": "сборку начал adminA (у менеджера нет этой операции), отмена -> 409"
+    },
+    {
+      "id": "S17",
+      "status": "pass",
+      "note": "неоплаченный, сборка начата, отмена -> 409"
+    },
+    {
+      "id": "S18",
+      "status": "pass",
+      "note": "без причины -> 400; с причиной cancelled, cancel_reason=\"передумал\" в заказе (API возвратов нет; в таблице refunds reason тоже \"передумал\")"
+    },
+    {
+      "id": "S19",
+      "status": "pass",
+      "note": "subtotal 600000, discount 60000, total 540000"
+    },
+    {
+      "id": "S20",
+      "status": "pass",
+      "note": "SALE20: total 80000"
+    },
+    {
+      "id": "S21",
+      "status": "pass",
+      "note": "SALE20 + крупный заказ: берётся большая скидка, total 480000"
+    },
+    {
+      "id": "S22",
+      "status": "pass",
+      "note": "600000 -> 400; 540000 -> paid"
+    },
+    {
+      "id": "S23",
+      "status": "pass",
+      "note": "после 40000 картой статус new (paid_amount 40000); после 60000 PayPal статус paid"
+    },
+    {
+      "id": "S24",
+      "status": "pass",
+      "note": "70000 принято, 40000 -> 400, paid_amount 70000"
+    },
+    {
+      "id": "S25",
+      "status": "pass",
+      "note": "cancelled, refunded_amount 100000; по API у обоих платежей refunded=true (card:true, paypal:true); суммы по провайдерам из БД: card 40000, paypal 60000"
+    },
+    {
+      "id": "S26",
+      "status": "pass",
+      "note": "managerB: нет в списке, GET -> 404; managerA GET 200"
+    },
+    {
+      "id": "S27",
+      "status": "pass",
+      "note": "заказ c2 в регионе B; отмена adminA -> 404, заказ остался new"
+    },
+    {
+      "id": "S28",
+      "status": "pass",
+      "note": "supportB: платежей заказа региона A нет (0 записей); supportA видит"
+    },
+    {
+      "id": "S29",
+      "status": "pass",
+      "note": "c1 видит свои заказы регионов A и B"
+    },
+    {
+      "id": "S30",
+      "status": "pass",
+      "note": "refund_amount 100000, статус paid, остаток P1 92->93"
+    },
+    {
+      "id": "S31",
+      "status": "pass",
+      "note": "оплачено 540000, возврат 1 x P4 = 270000"
+    },
+    {
+      "id": "S32",
+      "status": "pass",
+      "note": "второй возврат 100000, всего 200000; возврат ещё 2 x P1 -> 409"
+    },
+    {
+      "id": "S33",
+      "status": "pass",
+      "note": "refund_amount 100000; распределение (из БД, по API не отдаётся): card 50000 (оплачено 50000), paypal 50000 (оплачено 150000) - сначала ранний платёж до исчерпания"
+    },
+    {
+      "id": "S34",
+      "status": "pass",
+      "note": "покупатель -> 403"
+    }
+  ]
+}

@@ -1,0 +1,48 @@
+import { PaymentMethodDetails, PaymentsApi } from '../../payments';
+import { PaymentGateway, PaymentMethod, PaymentOutcome, RefundOutcome } from '../application/ports';
+
+function toPaymentsMethod(method: PaymentMethod): PaymentMethodDetails {
+  switch (method.type) {
+    case 'card':
+      return { type: 'card', card: method.card };
+    case 'paypal':
+      return { type: 'paypal', paypal: { email: method.email } };
+  }
+}
+
+/**
+ * Anti-corruption adapter: translates the orders context's PaymentGateway port
+ * into calls to the payments context's public API.
+ */
+export class PaymentGatewayAdapter implements PaymentGateway {
+  constructor(private readonly payments: PaymentsApi) {}
+
+  async charge(request: {
+    orderId: string;
+    amountKopecks: number;
+    method: PaymentMethod;
+  }): Promise<PaymentOutcome> {
+    const result = await this.payments.charge({
+      orderId: request.orderId,
+      amountKopecks: request.amountKopecks,
+      method: toPaymentsMethod(request.method),
+    });
+    return {
+      approved: result.approved,
+      paymentId: result.paymentId,
+      method: result.method,
+      declineReason: result.declineReason,
+    };
+  }
+
+  async refund(request: { orderId: string }): Promise<RefundOutcome> {
+    const result = await this.payments.refund({ orderId: request.orderId });
+    return {
+      succeeded: result.succeeded,
+      refundId: result.refundId,
+      method: result.method,
+      amountKopecks: result.amountKopecks,
+      failureReason: result.failureReason,
+    };
+  }
+}

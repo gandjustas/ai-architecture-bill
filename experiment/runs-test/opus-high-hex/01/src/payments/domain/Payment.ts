@@ -1,0 +1,154 @@
+import { isAdmin, type Actor } from '../../shared/domain/Actor';
+import { assertKopecks, type Kopecks } from '../../shared/domain/money';
+import type { Card, CardBrand } from './Card';
+import { OrderNotPayableError, PaymentNotPendingError } from './errors';
+
+/** Способ оплаты выбирает покупатель. */
+export type PaymentMethod = 'card' | 'paypal';
+export const PAYMENT_METHODS: readonly PaymentMethod[] = ['card', 'paypal'];
+
+/**
+ * pending — платёж начат, но деньги ещё не списаны (PayPal ждёт подтверждения покупателя);
+ * succeeded — деньги списаны, заказ оплачен; declined — платёж отклонён или прерван.
+ */
+export type PaymentStatus = 'pending' | 'succeeded' | 'declined';
+
+export interface PaymentProps {
+  readonly id: string;
+  readonly orderId: string;
+  readonly payerId: string;
+  readonly amountKopecks: Kopecks;
+  readonly method: PaymentMethod;
+  status: PaymentStatus;
+  readonly cardLast4: string | null;
+  readonly cardBrand: CardBrand | null;
+  /** Идентификатор платежа на стороне провайдера (например, PayPal order id). */
+  readonly providerReference: string | null;
+  /** Куда отправить покупателя для подтверждения платежа у провайдера. */
+  readonly approvalUrl: string | null;
+  gatewayTransactionId: string | null;
+  failureReason: string | null;
+  readonly createdAt: Date;
+  updatedAt: Date;
+}
+
+/** Заказ, который собираются оплатить, — как его видит контекст payments. */
+export interface PayableOrder {
+  readonly orderId: string;
+  readonly amountKopecks: Kopecks;
+  readonly status: 'pending_payment' | 'paid' | 'cancelled';
+}
+
+/** Оплатить можно только заказ, ожидающий оплаты, и с корректной суммой. */
+export function assertOrderPayable(order: PayableOrder): void {
+  if (order.status !== 'pending_payment') {
+    throw new OrderNotPayableError(order.orderId, order.status);
+  }
+  assertKopecks(order.amountKopecks, 'amountKopecks');
+}
+
+export class Payment {
+  private constructor(private readonly props: PaymentProps) {}
+
+  /** Оплата картой проходит синхронно: результат шлюза известен сразу. */
+  static byCard(input: {
+    id: string;
+    order: PayableOrder;
+    payerId: string;
+    card: Card;
+    result: { approved: true; transactionId: string } | { approved: false; reason: string };
+    now: Date;
+  }): Payment {
+    assertOrderPayable(input.order);
+    return new Payment({
+      id: input.id,
+      orderId: input.order.orderId,
+      payerId: input.payerId,
+      amountKopecks: input.order.amountKopecks,
+      method: 'card',
+      status: input.result.approved ? 'succeeded' : 'declined',
+      cardLast4: input.card.last4,
+      cardBrand: input.card.brand,
+      providerReference: null,
+      approvalUrl: null,
+      gatewayTransactionId: input.result.approved ? input.result.transactionId : null,
+      failureReason: input.result.approved ? null : input.result.reason,
+      createdAt: input.now,
+      updatedAt: input.now,
+    });
+  }
+
+  /** PayPal: платёж создаётся в статусе pending и ждёт подтверждения покупателем. */
+  static startPaypal(input: {
+    id: string;
+    order: PayableOrder;
+    payerId: string;
+    providerReference: string;
+    approvalUrl: string;
+    now: Date;
+  }): Payment {
+    assertOrderPayable(input.order);
+    return new Payment({
+      id: input.id,
+      orderId: input.order.orderId,
+      payerId: input.payerId,
+      amountKopecks: input.order.amountKopecks,
+      method: 'paypal',
+      status: 'pending',
+      cardLast4: null,
+      cardBrand: null,
+      providerReference: input.providerReference,
+      approvalUrl: input.approvalUrl,
+      gatewayTransactionId: null,
+      failureReason: null,
+      createdAt: input.now,
+      updatedAt: input.now,
+    });
+  }
+
+  static restore(props: PaymentProps): Payment {
+    return new Payment({ ...props });
+  }
+
+  get id(): string { return this.props.id; }
+  get orderId(): string { return this.props.orderId; }
+  get payerId(): string { return this.props.payerId; }
+  get amountKopecks(): Kopecks { return this.props.amountKopecks; }
+  get method(): PaymentMethod { return this.props.method; }
+  get status(): PaymentStatus { return this.props.status; }
+  get succeeded(): boolean { return this.props.status === 'succeeded'; }
+  get isPending(): boolean { return this.props.status === 'pending'; }
+  get cardLast4(): string | null { return this.props.cardLast4; }
+  get cardBrand(): CardBrand | null { return this.props.cardBrand; }
+  get providerReference(): string | null { return this.props.providerReference; }
+  get approvalUrl(): string | null { return this.props.approvalUrl; }
+  get gatewayTransactionId(): string | null { return this.props.gatewayTransactionId; }
+  get failureReason(): string | null { return this.props.failureReason; }
+  get createdAt(): Date { return this.props.createdAt; }
+  get updatedAt(): Date { return this.props.updatedAt; }
+
+  isVisibleTo(actor: Actor): boolean {
+    return isAdmin(actor) || this.props.payerId === actor.userId;
+  }
+
+  /** Деньги списаны провайдером. */
+  complete(transactionId: string, now: Date): void {
+    this.assertPending();
+    this.props.status = 'succeeded';
+    this.props.gatewayTransactionId = transactionId;
+    this.props.updatedAt = now;
+  }
+
+  decline(reason: string, now: Date): void {
+    this.assertPending();
+    this.props.status = 'declined';
+    this.props.failureReason = reason;
+    this.props.updatedAt = now;
+  }
+
+  private assertPending(): void {
+    if (this.props.status !== 'pending') {
+      throw new PaymentNotPendingError(this.props.id, this.props.status);
+    }
+  }
+}

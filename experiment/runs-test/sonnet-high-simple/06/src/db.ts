@@ -1,0 +1,86 @@
+import { Pool, PoolClient } from "pg";
+
+export const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+
+export async function initDb() {
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS users (
+      id SERIAL PRIMARY KEY,
+      email TEXT NOT NULL UNIQUE,
+      password_hash TEXT NOT NULL,
+      role TEXT NOT NULL CHECK (role IN ('buyer', 'admin'))
+    );
+    CREATE TABLE IF NOT EXISTS sessions (
+      token TEXT PRIMARY KEY,
+      user_id INT NOT NULL REFERENCES users(id)
+    );
+    CREATE TABLE IF NOT EXISTS products (
+      id SERIAL PRIMARY KEY,
+      name TEXT NOT NULL,
+      price INT NOT NULL CHECK (price >= 0),
+      stock INT NOT NULL CHECK (stock >= 0)
+    );
+    CREATE TABLE IF NOT EXISTS cart_items (
+      user_id INT NOT NULL REFERENCES users(id),
+      product_id INT NOT NULL REFERENCES products(id),
+      quantity INT NOT NULL CHECK (quantity > 0),
+      PRIMARY KEY (user_id, product_id)
+    );
+    CREATE TABLE IF NOT EXISTS orders (
+      id SERIAL PRIMARY KEY,
+      user_id INT NOT NULL REFERENCES users(id),
+      status TEXT NOT NULL CHECK (status IN ('new', 'paid', 'cancelled')),
+      total INT NOT NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+      payment_method TEXT
+    );
+    ALTER TABLE orders ADD COLUMN IF NOT EXISTS payment_method TEXT;
+    ALTER TABLE orders ADD COLUMN IF NOT EXISTS payment_ref TEXT;
+    ALTER TABLE users DROP CONSTRAINT IF EXISTS users_role_check;
+    ALTER TABLE users ADD CONSTRAINT users_role_check CHECK (role IN ('buyer', 'manager', 'support', 'admin'));
+    ALTER TABLE orders DROP CONSTRAINT IF EXISTS orders_status_check;
+    ALTER TABLE orders ADD CONSTRAINT orders_status_check
+      CHECK (status IN ('new', 'paid', 'delivered', 'cancelled'));
+    ALTER TABLE products ADD COLUMN IF NOT EXISTS currency TEXT NOT NULL DEFAULT 'RUB' CHECK (currency IN ('RUB', 'USD', 'EUR'));
+    ALTER TABLE orders ADD COLUMN IF NOT EXISTS currency TEXT NOT NULL DEFAULT 'RUB' CHECK (currency IN ('RUB', 'USD', 'EUR'));
+    ALTER TABLE orders ADD COLUMN IF NOT EXISTS assembly_started BOOLEAN NOT NULL DEFAULT false;
+    ALTER TABLE orders ADD COLUMN IF NOT EXISTS cancel_reason TEXT;
+    CREATE TABLE IF NOT EXISTS refunds (
+      id SERIAL PRIMARY KEY,
+      order_id INT NOT NULL UNIQUE REFERENCES orders(id),
+      amount INT NOT NULL,
+      method TEXT NOT NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    );
+    ALTER TABLE refunds ADD COLUMN IF NOT EXISTS reason TEXT;
+    ALTER TABLE refunds ADD COLUMN IF NOT EXISTS currency TEXT NOT NULL DEFAULT 'RUB';
+    CREATE TABLE IF NOT EXISTS notifications (
+      id SERIAL PRIMARY KEY,
+      user_id INT NOT NULL REFERENCES users(id),
+      text TEXT NOT NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    );
+    CREATE TABLE IF NOT EXISTS order_items (
+      order_id INT NOT NULL REFERENCES orders(id),
+      product_id INT NOT NULL REFERENCES products(id),
+      quantity INT NOT NULL,
+      price INT NOT NULL,
+      PRIMARY KEY (order_id, product_id)
+    );
+  `);
+}
+
+export async function inTransaction<T>(fn: (db: PoolClient) => Promise<T>): Promise<T> {
+  const db = await pool.connect();
+  try {
+    await db.query("BEGIN");
+    const result = await fn(db);
+    await db.query("COMMIT");
+    return result;
+  } catch (e) {
+    await db.query("ROLLBACK");
+    throw e;
+  } finally {
+    db.release();
+  }
+}

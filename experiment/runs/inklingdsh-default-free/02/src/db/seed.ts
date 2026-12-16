@@ -1,0 +1,44 @@
+import { pool } from '../db';
+import { migrate } from './migrate';
+import { createUser } from '../services/authService';
+import { createProduct } from '../services/productService';
+
+/**
+ * Seeds an initial admin account and a few demo products.
+ * Safe to run repeatedly — existing email/products are skipped.
+ */
+async function main(): Promise<void> {
+  await migrate();
+
+  const adminEmail = process.env.ADMIN_EMAIL ?? 'admin@example.com';
+  const adminPassword = process.env.ADMIN_PASSWORD ?? 'change-me-now';
+
+  const { rows } = await pool.query('SELECT id FROM users WHERE email = $1', [adminEmail]);
+  if (rows.length === 0) {
+    await createUser({ email: adminEmail, password: adminPassword, role: 'admin' });
+    console.log(`[seed] created admin account: ${adminEmail}`);
+  } else {
+    console.log(`[seed] admin account already exists: ${adminEmail}`);
+  }
+
+  const demoProducts = [
+    { name: 'T-shirt', description: 'Cotton T-shirt', price_kopecks: 199900, stock: 50 },
+    { name: 'Hoodie', description: 'Warm hoodie', price_kopecks: 499900, stock: 30 },
+    { name: 'Mug', description: 'Ceramic mug 350ml', price_kopecks: 39900, stock: 100 },
+  ];
+  for (const p of demoProducts) {
+    const { rows: existing } = await pool.query('SELECT id FROM products WHERE name = $1', [p.name]);
+    if (existing.length > 0) continue;
+    await createProduct(p);
+    console.log(`[seed] created product: ${p.name}`);
+  }
+
+  await pool.end();
+}
+
+if (require.main === module) {
+  main().catch((err) => {
+    console.error('[seed] failed:', err);
+    process.exit(1);
+  });
+}

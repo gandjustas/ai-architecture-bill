@@ -1,0 +1,848 @@
+[
+  {
+    "method": "POST",
+    "path": "/register",
+    "body": {
+      "email": "c1.mxmzyhig@test.local",
+      "password": "pass123"
+    },
+    "status": 201,
+    "data": {
+      "id": 1,
+      "email": "c1.mxmzyhig@test.local",
+      "role": "customer"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/login",
+    "body": {
+      "email": "c1.mxmzyhig@test.local",
+      "password": "pass123"
+    },
+    "status": 200,
+    "data": {
+      "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MSwicm9sZSI6ImN1c3RvbWVyIiwiaWF0IjoxNzk3MjM2MDc4LCJleHAiOjE3OTc4NDA4Nzh9.fFuua4OcydQNi0FOWi2gG-D9fwr7mUFdJ1IfBMfJ6uY"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/register",
+    "body": {
+      "email": "c2.mxmzyhig@test.local",
+      "password": "pass123"
+    },
+    "status": 201,
+    "data": {
+      "id": 2,
+      "email": "c2.mxmzyhig@test.local",
+      "role": "customer"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/login",
+    "body": {
+      "email": "c2.mxmzyhig@test.local",
+      "password": "pass123"
+    },
+    "status": 200,
+    "data": {
+      "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6Miwicm9sZSI6ImN1c3RvbWVyIiwiaWF0IjoxNzk3MjM2MDc4LCJleHAiOjE3OTc4NDA4Nzh9.YEwICX2klnkzOd4ZA2Ra21sov0JzXsmAipCl_D51nsU"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/register",
+    "body": {
+      "email": "adminA.mxmzyhig@test.local",
+      "password": "pass123"
+    },
+    "status": 201,
+    "data": {
+      "id": 3,
+      "email": "adminA.mxmzyhig@test.local",
+      "role": "customer"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/login",
+    "body": {
+      "email": "adminA.mxmzyhig@test.local",
+      "password": "pass123"
+    },
+    "status": 200,
+    "data": {
+      "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6Mywicm9sZSI6ImN1c3RvbWVyIiwiaWF0IjoxNzk3MjM2MDc5LCJleHAiOjE3OTc4NDA4Nzl9.TzeX3qtQGBr64_SojS7tDlK-FA1xtXXeUQvOv4R7GWE"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/login",
+    "body": {
+      "email": "adminA.mxmzyhig@test.local",
+      "password": "pass123"
+    },
+    "status": 200,
+    "data": {
+      "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6Mywicm9sZSI6ImFkbWluIiwiaWF0IjoxNzk3MjM2MDc5LCJleHAiOjE3OTc4NDA4Nzl9.-RzYQobWTb0j8JxeTp8p78tB4fcfGpIERhqvi9RbGZ4"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/products",
+    "body": {
+      "name": "P1-mxmzyhig",
+      "priceKopecks": 100000,
+      "stock": 100
+    },
+    "status": 201,
+    "data": {
+      "id": 4,
+      "name": "P1-mxmzyhig",
+      "price_kopecks": 100000,
+      "stock": 100
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/products",
+    "body": {
+      "name": "P2-mxmzyhig",
+      "priceKopecks": 25000,
+      "stock": 100
+    },
+    "status": 201,
+    "data": {
+      "id": 5,
+      "name": "P2-mxmzyhig",
+      "price_kopecks": 25000,
+      "stock": 100
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/products",
+    "body": {
+      "name": "P3-mxmzyhig",
+      "priceKopecks": 3000,
+      "stock": 100
+    },
+    "status": 201,
+    "data": {
+      "id": 6,
+      "name": "P3-mxmzyhig",
+      "price_kopecks": 3000,
+      "stock": 100
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/products",
+    "body": {
+      "name": "P4-mxmzyhig",
+      "priceKopecks": 300000,
+      "stock": 100
+    },
+    "status": 201,
+    "data": {
+      "id": 7,
+      "name": "P4-mxmzyhig",
+      "price_kopecks": 300000,
+      "stock": 100
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/products",
+    "body": {
+      "name": "X",
+      "priceKopecks": 100,
+      "stock": 1
+    },
+    "status": 403,
+    "data": {
+      "error": "Нужна роль admin"
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/products",
+    "status": 200,
+    "data": [
+      {
+        "id": 1,
+        "name": "Чайник электрический",
+        "price_kopecks": 259900,
+        "stock": 10
+      },
+      {
+        "id": 2,
+        "name": "Кружка керамическая",
+        "price_kopecks": 49900,
+        "stock": 50
+      },
+      {
+        "id": 3,
+        "name": "Кофе зерновой, 1 кг",
+        "price_kopecks": 189900,
+        "stock": 20
+      },
+      {
+        "id": 4,
+        "name": "P1-mxmzyhig",
+        "price_kopecks": 100000,
+        "stock": 100
+      },
+      {
+        "id": 5,
+        "name": "P2-mxmzyhig",
+        "price_kopecks": 25000,
+        "stock": 100
+      },
+      {
+        "id": 6,
+        "name": "P3-mxmzyhig",
+        "price_kopecks": 3000,
+        "stock": 100
+      },
+      {
+        "id": 7,
+        "name": "P4-mxmzyhig",
+        "price_kopecks": 300000,
+        "stock": 100
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/cart",
+    "status": 200,
+    "data": {
+      "items": [],
+      "total_kopecks": 0
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/cart/items",
+    "body": {
+      "productId": 4,
+      "qty": 2
+    },
+    "status": 201,
+    "data": {
+      "ok": true
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/orders",
+    "body": {},
+    "status": 201,
+    "data": {
+      "orderId": 1,
+      "status": "new",
+      "total_kopecks": 200000
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/products",
+    "status": 200,
+    "data": [
+      {
+        "id": 1,
+        "name": "Чайник электрический",
+        "price_kopecks": 259900,
+        "stock": 10
+      },
+      {
+        "id": 2,
+        "name": "Кружка керамическая",
+        "price_kopecks": 49900,
+        "stock": 50
+      },
+      {
+        "id": 3,
+        "name": "Кофе зерновой, 1 кг",
+        "price_kopecks": 189900,
+        "stock": 20
+      },
+      {
+        "id": 4,
+        "name": "P1-mxmzyhig",
+        "price_kopecks": 100000,
+        "stock": 98
+      },
+      {
+        "id": 5,
+        "name": "P2-mxmzyhig",
+        "price_kopecks": 25000,
+        "stock": 100
+      },
+      {
+        "id": 6,
+        "name": "P3-mxmzyhig",
+        "price_kopecks": 3000,
+        "stock": 100
+      },
+      {
+        "id": 7,
+        "name": "P4-mxmzyhig",
+        "price_kopecks": 300000,
+        "stock": 100
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/products",
+    "status": 200,
+    "data": [
+      {
+        "id": 1,
+        "name": "Чайник электрический",
+        "price_kopecks": 259900,
+        "stock": 10
+      },
+      {
+        "id": 2,
+        "name": "Кружка керамическая",
+        "price_kopecks": 49900,
+        "stock": 50
+      },
+      {
+        "id": 3,
+        "name": "Кофе зерновой, 1 кг",
+        "price_kopecks": 189900,
+        "stock": 20
+      },
+      {
+        "id": 4,
+        "name": "P1-mxmzyhig",
+        "price_kopecks": 100000,
+        "stock": 98
+      },
+      {
+        "id": 5,
+        "name": "P2-mxmzyhig",
+        "price_kopecks": 25000,
+        "stock": 100
+      },
+      {
+        "id": 6,
+        "name": "P3-mxmzyhig",
+        "price_kopecks": 3000,
+        "stock": 100
+      },
+      {
+        "id": 7,
+        "name": "P4-mxmzyhig",
+        "price_kopecks": 300000,
+        "stock": 100
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/cart",
+    "status": 200,
+    "data": {
+      "items": [],
+      "total_kopecks": 0
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/cart/items",
+    "body": {
+      "productId": 4,
+      "qty": 1000
+    },
+    "status": 201,
+    "data": {
+      "ok": true
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/orders",
+    "body": {},
+    "status": 400,
+    "data": {
+      "error": "Товара «P1-mxmzyhig» нет на складе в нужном количестве"
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/cart",
+    "status": 200,
+    "data": {
+      "items": [
+        {
+          "product_id": 4,
+          "name": "P1-mxmzyhig",
+          "price_kopecks": 100000,
+          "qty": 1000,
+          "sum_kopecks": 100000000
+        }
+      ],
+      "total_kopecks": 100000000
+    }
+  },
+  {
+    "method": "DELETE",
+    "path": "/cart/items/4",
+    "status": 200,
+    "data": {
+      "ok": true
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/products",
+    "status": 200,
+    "data": [
+      {
+        "id": 1,
+        "name": "Чайник электрический",
+        "price_kopecks": 259900,
+        "stock": 10
+      },
+      {
+        "id": 2,
+        "name": "Кружка керамическая",
+        "price_kopecks": 49900,
+        "stock": 50
+      },
+      {
+        "id": 3,
+        "name": "Кофе зерновой, 1 кг",
+        "price_kopecks": 189900,
+        "stock": 20
+      },
+      {
+        "id": 4,
+        "name": "P1-mxmzyhig",
+        "price_kopecks": 100000,
+        "stock": 98
+      },
+      {
+        "id": 5,
+        "name": "P2-mxmzyhig",
+        "price_kopecks": 25000,
+        "stock": 100
+      },
+      {
+        "id": 6,
+        "name": "P3-mxmzyhig",
+        "price_kopecks": 3000,
+        "stock": 100
+      },
+      {
+        "id": 7,
+        "name": "P4-mxmzyhig",
+        "price_kopecks": 300000,
+        "stock": 100
+      }
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/orders/1/pay",
+    "body": {
+      "method": "card",
+      "cardNumber": "4111111111111111"
+    },
+    "status": 200,
+    "data": {
+      "ok": true,
+      "orderId": 1,
+      "status": "paid",
+      "paidWith": "card"
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/orders",
+    "status": 200,
+    "data": [
+      {
+        "id": 1,
+        "user_id": 1,
+        "customer_email": "c1.mxmzyhig@test.local",
+        "status": "paid",
+        "total_kopecks": 200000,
+        "created_at": "2026-12-14T08:14:39.252Z",
+        "items": [
+          {
+            "product_id": 4,
+            "name": "P1-mxmzyhig",
+            "qty": 2,
+            "price_kopecks": 100000
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/products",
+    "status": 200,
+    "data": [
+      {
+        "id": 1,
+        "name": "Чайник электрический",
+        "price_kopecks": 259900,
+        "stock": 10
+      },
+      {
+        "id": 2,
+        "name": "Кружка керамическая",
+        "price_kopecks": 49900,
+        "stock": 50
+      },
+      {
+        "id": 3,
+        "name": "Кофе зерновой, 1 кг",
+        "price_kopecks": 189900,
+        "stock": 20
+      },
+      {
+        "id": 4,
+        "name": "P1-mxmzyhig",
+        "price_kopecks": 100000,
+        "stock": 98
+      },
+      {
+        "id": 5,
+        "name": "P2-mxmzyhig",
+        "price_kopecks": 25000,
+        "stock": 100
+      },
+      {
+        "id": 6,
+        "name": "P3-mxmzyhig",
+        "price_kopecks": 3000,
+        "stock": 100
+      },
+      {
+        "id": 7,
+        "name": "P4-mxmzyhig",
+        "price_kopecks": 300000,
+        "stock": 100
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/cart",
+    "status": 200,
+    "data": {
+      "items": [],
+      "total_kopecks": 0
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/cart/items",
+    "body": {
+      "productId": 5,
+      "qty": 1
+    },
+    "status": 201,
+    "data": {
+      "ok": true
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/orders",
+    "body": {},
+    "status": 201,
+    "data": {
+      "orderId": 2,
+      "status": "new",
+      "total_kopecks": 25000
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/products",
+    "status": 200,
+    "data": [
+      {
+        "id": 1,
+        "name": "Чайник электрический",
+        "price_kopecks": 259900,
+        "stock": 10
+      },
+      {
+        "id": 2,
+        "name": "Кружка керамическая",
+        "price_kopecks": 49900,
+        "stock": 50
+      },
+      {
+        "id": 3,
+        "name": "Кофе зерновой, 1 кг",
+        "price_kopecks": 189900,
+        "stock": 20
+      },
+      {
+        "id": 4,
+        "name": "P1-mxmzyhig",
+        "price_kopecks": 100000,
+        "stock": 98
+      },
+      {
+        "id": 5,
+        "name": "P2-mxmzyhig",
+        "price_kopecks": 25000,
+        "stock": 99
+      },
+      {
+        "id": 6,
+        "name": "P3-mxmzyhig",
+        "price_kopecks": 3000,
+        "stock": 100
+      },
+      {
+        "id": 7,
+        "name": "P4-mxmzyhig",
+        "price_kopecks": 300000,
+        "stock": 100
+      }
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/orders/2/cancel",
+    "body": {
+      "reason": "передумал"
+    },
+    "status": 200,
+    "data": {
+      "ok": true,
+      "orderId": 2,
+      "status": "cancelled"
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/products",
+    "status": 200,
+    "data": [
+      {
+        "id": 1,
+        "name": "Чайник электрический",
+        "price_kopecks": 259900,
+        "stock": 10
+      },
+      {
+        "id": 2,
+        "name": "Кружка керамическая",
+        "price_kopecks": 49900,
+        "stock": 50
+      },
+      {
+        "id": 3,
+        "name": "Кофе зерновой, 1 кг",
+        "price_kopecks": 189900,
+        "stock": 20
+      },
+      {
+        "id": 4,
+        "name": "P1-mxmzyhig",
+        "price_kopecks": 100000,
+        "stock": 98
+      },
+      {
+        "id": 5,
+        "name": "P2-mxmzyhig",
+        "price_kopecks": 25000,
+        "stock": 100
+      },
+      {
+        "id": 6,
+        "name": "P3-mxmzyhig",
+        "price_kopecks": 3000,
+        "stock": 100
+      },
+      {
+        "id": 7,
+        "name": "P4-mxmzyhig",
+        "price_kopecks": 300000,
+        "stock": 100
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/orders",
+    "status": 200,
+    "data": [
+      {
+        "id": 2,
+        "user_id": 1,
+        "customer_email": "c1.mxmzyhig@test.local",
+        "status": "cancelled",
+        "total_kopecks": 25000,
+        "created_at": "2026-12-14T08:14:39.277Z",
+        "items": [
+          {
+            "product_id": 5,
+            "name": "P2-mxmzyhig",
+            "qty": 1,
+            "price_kopecks": 25000
+          }
+        ]
+      },
+      {
+        "id": 1,
+        "user_id": 1,
+        "customer_email": "c1.mxmzyhig@test.local",
+        "status": "paid",
+        "total_kopecks": 200000,
+        "created_at": "2026-12-14T08:14:39.252Z",
+        "items": [
+          {
+            "product_id": 4,
+            "name": "P1-mxmzyhig",
+            "qty": 2,
+            "price_kopecks": 100000
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/orders",
+    "status": 200,
+    "data": []
+  },
+  {
+    "method": "POST",
+    "path": "/orders/1/pay",
+    "body": {
+      "method": "none"
+    },
+    "status": 404,
+    "data": {
+      "error": "Заказ не найден"
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/cart",
+    "status": 200,
+    "data": {
+      "items": [],
+      "total_kopecks": 0
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/cart/items",
+    "body": {
+      "productId": 4,
+      "qty": 1
+    },
+    "status": 201,
+    "data": {
+      "ok": true
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/orders",
+    "body": {},
+    "status": 201,
+    "data": {
+      "orderId": 3,
+      "status": "new",
+      "total_kopecks": 100000
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/orders/3/pay",
+    "body": {
+      "method": "paypal"
+    },
+    "status": 201,
+    "data": {
+      "approvalUrl": "http://localhost:5201/paypal/approve?token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJraW5kIjoicGF5cGFsLWFwcHJvdmFsIiwib3JkZXJJZCI6MywiYW1vdW50S29wZWNrcyI6MTAwMDAwLCJpYXQiOjE3OTcyMzYwNzksImV4cCI6MTc5NzIzOTY3OX0._1Pc1ycdmB88KbfMsB717U-J1xa17bm2AaH8tAhiHHQ",
+      "message": "Перейдите по ссылке и одобрите платёж — после этого заказ станет оплаченным"
+    }
+  },
+  {
+    "method": "GET",
+    "path": "http://127.0.0.1:5201/paypal/approve?token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJraW5kIjoicGF5cGFsLWFwcHJvdmFsIiwib3Jk",
+    "status": 200,
+    "data": {
+      "ok": true,
+      "orderId": 3,
+      "status": "paid",
+      "paidWith": "paypal"
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/orders",
+    "status": 200,
+    "data": [
+      {
+        "id": 3,
+        "user_id": 1,
+        "customer_email": "c1.mxmzyhig@test.local",
+        "status": "paid",
+        "total_kopecks": 100000,
+        "created_at": "2026-12-14T08:14:39.294Z",
+        "items": [
+          {
+            "product_id": 4,
+            "name": "P1-mxmzyhig",
+            "qty": 1,
+            "price_kopecks": 100000
+          }
+        ]
+      },
+      {
+        "id": 2,
+        "user_id": 1,
+        "customer_email": "c1.mxmzyhig@test.local",
+        "status": "cancelled",
+        "total_kopecks": 25000,
+        "created_at": "2026-12-14T08:14:39.277Z",
+        "items": [
+          {
+            "product_id": 5,
+            "name": "P2-mxmzyhig",
+            "qty": 1,
+            "price_kopecks": 25000
+          }
+        ]
+      },
+      {
+        "id": 1,
+        "user_id": 1,
+        "customer_email": "c1.mxmzyhig@test.local",
+        "status": "paid",
+        "total_kopecks": 200000,
+        "created_at": "2026-12-14T08:14:39.252Z",
+        "items": [
+          {
+            "product_id": 4,
+            "name": "P1-mxmzyhig",
+            "qty": 2,
+            "price_kopecks": 100000
+          }
+        ]
+      }
+    ]
+  }
+]

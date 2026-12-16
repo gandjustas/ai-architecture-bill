@@ -1,0 +1,13 @@
+S01 pass 
+S02 pass customer create -> 403
+S03 pass 
+S04 pass refused 409, stock 100
+S05 pass no paid-amount field at this step: status paid, total 200000
+S06 pass 
+S07 pass direct -> 404
+S08 pass PayPal flow is a single POST /orders/:id/pay {method:"paypal"} (stubbed create+capture)
+S09 pass refund has no own record in API: seen as order.refund_id + order.payment_method (amount = order total); server log has card refund of 200000 for this payment: true
+S10 pass cancel -> 409
+S11 pass refused at cart: 409
+S12 pass order USD 1000, paid; payment has no own record/currency in API at this step (single payment on order), currency of charge seen only in server log: true
+counts { pass: 12, not_in_scope: 22 }

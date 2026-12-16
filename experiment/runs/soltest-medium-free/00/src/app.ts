@@ -1,0 +1,105 @@
+import express, { ErrorRequestHandler, Request, Response } from 'express';
+import { Pool } from 'pg';
+import { authenticate, login, register, User } from './auth';
+import { changeCart, changeOrderStatus, checkout, getCart, getOrder, listOrders } from './commerce';
+import { bodyOf, HttpError, integer, uuid } from './http';
+
+type ProtectedHandler = (req: Request, res: Response, user: User) => Promise<void>;
+
+export function createApp(pool: Pool) {
+  const app = express();
+  app.disable('x-powered-by');
+  app.use(express.json({ limit: '16kb' }));
+
+  function authorize(handler: ProtectedHandler, role?: User['role']) {
+    return async (req: Request, res: Response) => {
+      const user = await authenticate(pool, req);
+      if (role && user.role !== role) throw new HttpError(403, 'Insufficient permissions');
+      await handler(req, res, user);
+    };
+  }
+
+  app.post('/auth/register', async (req, res) => {
+    res.status(201).json(await register(pool, req));
+  });
+
+  app.post('/auth/login', async (req, res) => {
+    res.json(await login(pool, req));
+  });
+
+  app.get('/products', async (_req, res) => {
+    const { rows } = await pool.query('SELECT id, name, price_cents AS "priceCents", stock FROM products ORDER BY name, id');
+    res.json(rows);
+  });
+
+  app.post('/products', authorize(async (req, res) => {
+    const body = bodyOf(req);
+    const name = typeof body.name === 'string' ? body.name.trim() : '';
+    if (!name || name.length > 200) throw new HttpError(400, 'Product name must be between 1 and 200 characters');
+    if (name.includes('\0')) throw new HttpError(400, 'Invalid product name');
+    const price = integer(body.priceCents, 0, 'priceCents');
+    const stock = integer(body.stock, 0, 'stock');
+    const { rows: [product] } = await pool.query(`
+      INSERT INTO products (name, price_cents, stock) VALUES ($1, $2, $3)
+      RETURNING id, name, price_cents AS "priceCents", stock
+    `, [name, price, stock]);
+    res.status(201).json(product);
+  }, 'admin'));
+
+  app.get('/cart', authorize(async (_req, res, user) => {
+    res.json(await getCart(pool, user.id));
+  }, 'customer'));
+
+  app.put('/cart/items/:productId', authorize(async (req, res, user) => {
+    const quantity = integer(bodyOf(req).quantity, 1, 'quantity');
+    await changeCart(pool, user.id, uuid(req.params.productId), quantity);
+    res.sendStatus(204);
+  }, 'customer'));
+
+  app.delete('/cart/items/:productId', authorize(async (req, res, user) => {
+    await changeCart(pool, user.id, uuid(req.params.productId), 0);
+    res.sendStatus(204);
+  }, 'customer'));
+
+  app.post('/orders', authorize(async (_req, res, user) => {
+    res.status(201).json(await checkout(pool, user.id));
+  }, 'customer'));
+
+  app.get('/orders', authorize(async (_req, res, user) => {
+    res.json(await listOrders(pool, user));
+  }));
+
+  app.get('/orders/:orderId', authorize(async (req, res, user) => {
+    res.json(await getOrder(pool, uuid(req.params.orderId), user));
+  }));
+
+  app.post('/orders/:orderId/pay', authorize(async (req, res, user) => {
+    const { cardToken } = bodyOf(req);
+    if (typeof cardToken !== 'string' || !cardToken.trim()) throw new HttpError(400, 'cardToken is required');
+    const order = await changeOrderStatus(pool, user.id, uuid(req.params.orderId), { status: 'paid', cardToken });
+    res.json(order);
+  }, 'customer'));
+
+  app.post('/orders/:orderId/cancel', authorize(async (req, res, user) => {
+    res.json(await changeOrderStatus(pool, user.id, uuid(req.params.orderId), { status: 'cancelled' }));
+  }, 'customer'));
+
+  app.use((_req, _res, next) => next(new HttpError(404, 'Route not found')));
+  const errorHandler: ErrorRequestHandler = (error, _req, res, next) => {
+    if (res.headersSent) return next(error);
+    if (error instanceof HttpError) {
+      res.status(error.status).json({ error: error.message });
+    } else if (error.type === 'entity.parse.failed' || error instanceof URIError) {
+      res.status(400).json({ error: 'Invalid request' });
+    } else if (error.type === 'entity.too.large') {
+      res.status(413).json({ error: 'Request body is too large' });
+    } else if (error.status === 415) {
+      res.status(415).json({ error: 'Unsupported request encoding' });
+    } else {
+      console.error(error);
+      res.status(500).json({ error: 'Internal server error' });
+    }
+  };
+  app.use(errorHandler);
+  return app;
+}

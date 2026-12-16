@@ -1,0 +1,50 @@
+BEGIN;
+CREATE TABLE users (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  email text UNIQUE NOT NULL,
+  password_hash text NOT NULL,
+  role text NOT NULL DEFAULT 'buyer' CHECK (role IN ('buyer','admin'))
+);
+CREATE TABLE sessions (
+  digest text PRIMARY KEY,
+  user_id uuid NOT NULL REFERENCES users ON DELETE CASCADE,
+  expires_at timestamptz NOT NULL
+);
+CREATE TABLE products (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  name text NOT NULL CHECK (length(trim(name)) BETWEEN 1 AND 200),
+  price integer NOT NULL CHECK (price > 0),
+  stock integer NOT NULL CHECK (stock >= 0)
+);
+CREATE TABLE carts (
+  buyer_id uuid PRIMARY KEY REFERENCES users
+);
+CREATE TABLE cart_items (
+  buyer_id uuid REFERENCES carts,
+  product_id uuid REFERENCES products,
+  quantity integer NOT NULL CHECK (quantity BETWEEN 1 AND 10000),
+  PRIMARY KEY (buyer_id, product_id)
+);
+CREATE TABLE orders (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  buyer_id uuid NOT NULL REFERENCES users,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  status text NOT NULL CHECK (status IN ('pending','paid','cancelled')),
+  total bigint NOT NULL CHECK (total BETWEEN 1 AND 9007199254740991)
+);
+CREATE INDEX orders_by_buyer ON orders(buyer_id, created_at DESC);
+CREATE TABLE order_items (
+  order_id uuid REFERENCES orders,
+  product_id uuid REFERENCES products,
+  name text NOT NULL,
+  price integer NOT NULL CHECK (price > 0),
+  quantity integer NOT NULL CHECK (quantity BETWEEN 1 AND 10000),
+  PRIMARY KEY (order_id, product_id)
+);
+CREATE TABLE payments (
+  order_id uuid PRIMARY KEY REFERENCES orders,
+  amount bigint NOT NULL CHECK (amount > 0),
+  reference text UNIQUE NOT NULL,
+  paid_at timestamptz NOT NULL DEFAULT now()
+);
+COMMIT;

@@ -1,0 +1,33 @@
+
+> shop-orders@1.0.0 test
+> vitest run
+
+[33m(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - ESM syntax in a file loaded as CommonJS (vitest.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.[39m
+
+ RUN  v5.1.2 D:/Projects/sber-arch-conf-2026/experiment/build-check/ct-sonnet-medium-simple
+
+ ❯ tests/shop.test.ts (40 tests | 40 skipped) 60ms
+
+⎯⎯⎯⎯⎯⎯ Failed Suites 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/shop.test.ts [ tests/shop.test.ts ]
+error: relation "order_items" does not exist
+ ❯ node_modules/pg-pool/index.js:45:11
+ ❯ initDb src/app.ts:11:3
+      9|
+     10| export async function initDb() {
+     11|   await pool.query(`
+       |   ^
+     12|     CREATE TABLE IF NOT EXISTS users (
+     13|       id SERIAL PRIMARY KEY,
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  40 skipped (40)
+   Start at  00:06:24
+   Duration  716ms (import 66%, transform 21%, tests 12%, worker 1%)
+

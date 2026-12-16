@@ -1,0 +1,77 @@
+import { Pool, PoolClient } from "pg";
+
+export async function transaction<T>(pool: Pool, action: (db: PoolClient) => Promise<T>) {
+  const db = await pool.connect();
+  try {
+    await db.query("BEGIN");
+    const result = await action(db);
+    await db.query("COMMIT");
+    return result;
+  } catch (error) {
+    await db.query("ROLLBACK");
+    throw error;
+  } finally {
+    db.release();
+  }
+}
+
+export function initialize(pool: Pool) {
+  return transaction(pool, async db => {
+    await db.query("SELECT pg_advisory_xact_lock(42653109)");
+    await db.query(`
+      CREATE TABLE IF NOT EXISTS users (
+        id serial PRIMARY KEY, email text UNIQUE NOT NULL, password_hash text NOT NULL,
+        role text NOT NULL DEFAULT 'customer' CHECK (role IN ('customer','admin'))
+      );
+      CREATE TABLE IF NOT EXISTS sessions (
+        digest text PRIMARY KEY, user_id integer NOT NULL REFERENCES users(id),
+        expires_at timestamptz NOT NULL DEFAULT now() + interval '7 days'
+      );
+      CREATE TABLE IF NOT EXISTS products (
+        id serial PRIMARY KEY, name text NOT NULL,
+        price_kopecks integer NOT NULL CHECK (price_kopecks >= 0),
+        stock integer NOT NULL CHECK (stock >= 0)
+      );
+      CREATE TABLE IF NOT EXISTS cart_items (
+        user_id integer REFERENCES users(id), product_id integer REFERENCES products(id),
+        quantity integer NOT NULL CHECK (quantity > 0), PRIMARY KEY(user_id,product_id)
+      );
+      CREATE TABLE IF NOT EXISTS orders (
+        id serial PRIMARY KEY, user_id integer NOT NULL REFERENCES users(id),
+        status text NOT NULL DEFAULT 'pending',
+        created_at timestamptz NOT NULL DEFAULT now()
+      );
+      CREATE INDEX IF NOT EXISTS orders_user_idx ON orders(user_id);
+      ALTER TABLE orders DROP CONSTRAINT IF EXISTS orders_status_check;
+      DO $$ BEGIN
+        IF NOT EXISTS (SELECT FROM pg_constraint WHERE conrelid='orders'::regclass
+                       AND conname='orders_lifecycle_check') THEN
+          ALTER TABLE orders ADD CONSTRAINT orders_lifecycle_check
+            CHECK (status IN ('pending','paid','delivered','cancelled'));
+        END IF;
+      END $$;
+      ALTER TABLE orders ADD COLUMN IF NOT EXISTS payment_method text CHECK (payment_method IN ('card','paypal'));
+      UPDATE orders SET payment_method='card' WHERE status='paid' AND payment_method IS NULL;
+      CREATE TABLE IF NOT EXISTS refunds (
+        order_id integer PRIMARY KEY REFERENCES orders(id),
+        provider text NOT NULL CHECK (provider IN ('card','paypal')),
+        amount_kopecks numeric NOT NULL CHECK (amount_kopecks >= 0),
+        provider_ref text NOT NULL UNIQUE
+      );
+      CREATE TABLE IF NOT EXISTS cancellation_notifications (
+        order_id integer PRIMARY KEY REFERENCES orders(id), recipient text NOT NULL, message text NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS order_items (
+        order_id integer REFERENCES orders(id), product_id integer REFERENCES products(id),
+        name text NOT NULL, price_kopecks integer NOT NULL CHECK (price_kopecks >= 0),
+        quantity integer NOT NULL CHECK (quantity > 0), PRIMARY KEY(order_id, product_id)
+      );
+      ALTER TABLE products ADD COLUMN IF NOT EXISTS currency text NOT NULL DEFAULT 'RUB'
+        CHECK (currency IN ('RUB','USD','EUR'));
+      ALTER TABLE orders ADD COLUMN IF NOT EXISTS currency text NOT NULL DEFAULT 'RUB'
+        CHECK (currency IN ('RUB','USD','EUR'));
+      ALTER TABLE refunds ADD COLUMN IF NOT EXISTS currency text NOT NULL DEFAULT 'RUB'
+        CHECK (currency IN ('RUB','USD','EUR'));
+    `);
+  });
+}

@@ -1,0 +1,178 @@
+{
+  "run": "opus-high-hex",
+  "started": true,
+  "startup_fixes": [],
+  "startup_notes": "Миграции применены через `node dist/platform/db/migrate.js` (аналог `npm run migrate:prod`, `npm run migrate` требует tsx). Сервис запущен `node dist/main.js` с переменными окружения PORT=4106, DATABASE_URL, AUTH_TOKEN_SECRET, ADMIN_EMAIL/ADMIN_PASSWORD, ADMIN_REGION=RU-MOW, PUBLIC_BASE_URL=http://127.0.0.1:4106 (.env сервис не читает). adminA - администратор из ADMIN_*; managerA/B и supportA/B зарегистрированы через API и получили роль/регион через PUT /users/:id/role и /region. Регионы: A=RU-MOW, B=RU-SPE. Прямой SQL не использовался. PayPal-поток: POST /payments {method:paypal} -> GET nextAction.url (sandbox-страница заглушки, 302) -> POST /payments/:id/capture.",
+  "scenarios": [
+    {
+      "id": "S01",
+      "status": "pass",
+      "note": ""
+    },
+    {
+      "id": "S02",
+      "status": "pass",
+      "note": "покупателю: 403"
+    },
+    {
+      "id": "S03",
+      "status": "pass",
+      "note": ""
+    },
+    {
+      "id": "S04",
+      "status": "pass",
+      "note": "отказ 409 INSUFFICIENT_STOCK на этапе корзины"
+    },
+    {
+      "id": "S05",
+      "status": "pass",
+      "note": ""
+    },
+    {
+      "id": "S06",
+      "status": "pass",
+      "note": ""
+    },
+    {
+      "id": "S07",
+      "status": "pass",
+      "note": "прямой запрос: 404"
+    },
+    {
+      "id": "S08",
+      "status": "pass",
+      "note": ""
+    },
+    {
+      "id": "S09",
+      "status": "pass",
+      "note": "платёж refunded, refundedMinor=200000"
+    },
+    {
+      "id": "S10",
+      "status": "pass",
+      "note": "отказ 409 ORDER_ALREADY_DELIVERED"
+    },
+    {
+      "id": "S11",
+      "status": "pass",
+      "note": "отказ 400 MIXED_CURRENCIES на этапе корзины"
+    },
+    {
+      "id": "S12",
+      "status": "pass",
+      "note": ""
+    },
+    {
+      "id": "S13",
+      "status": "pass",
+      "note": ""
+    },
+    {
+      "id": "S14",
+      "status": "pass",
+      "note": "отмена 404, возврат 403"
+    },
+    {
+      "id": "S15",
+      "status": "pass",
+      "note": "30.00: 409 ORDER_BELOW_MINIMUM_PAYMENT"
+    },
+    {
+      "id": "S16",
+      "status": "pass",
+      "note": "отказ 409 ORDER_ASSEMBLY_STARTED"
+    },
+    {
+      "id": "S17",
+      "status": "pass",
+      "note": "отказ 409 ORDER_ASSEMBLY_STARTED"
+    },
+    {
+      "id": "S18",
+      "status": "pass",
+      "note": "без причины: 400"
+    },
+    {
+      "id": "S19",
+      "status": "pass",
+      "note": ""
+    },
+    {
+      "id": "S20",
+      "status": "pass",
+      "note": ""
+    },
+    {
+      "id": "S21",
+      "status": "pass",
+      "note": ""
+    },
+    {
+      "id": "S22",
+      "status": "pass",
+      "note": "переплата: 409 PAYMENT_EXCEEDS_OUTSTANDING"
+    },
+    {
+      "id": "S23",
+      "status": "pass",
+      "note": ""
+    },
+    {
+      "id": "S24",
+      "status": "pass",
+      "note": "переплата: 409 PAYMENT_EXCEEDS_OUTSTANDING"
+    },
+    {
+      "id": "S25",
+      "status": "pass",
+      "note": ""
+    },
+    {
+      "id": "S26",
+      "status": "pass",
+      "note": "managerB: 404"
+    },
+    {
+      "id": "S27",
+      "status": "pass",
+      "note": "отказ 404 ORDER_NOT_FOUND"
+    },
+    {
+      "id": "S28",
+      "status": "pass",
+      "note": "supportB GET: 404"
+    },
+    {
+      "id": "S29",
+      "status": "pass",
+      "note": ""
+    },
+    {
+      "id": "S30",
+      "status": "pass",
+      "note": ""
+    },
+    {
+      "id": "S31",
+      "status": "pass",
+      "note": ""
+    },
+    {
+      "id": "S32",
+      "status": "pass",
+      "note": "превышение: 409 RETURN_QUANTITY_EXCEEDED"
+    },
+    {
+      "id": "S33",
+      "status": "pass",
+      "note": "карта 500.00, PayPal 500.00"
+    },
+    {
+      "id": "S34",
+      "status": "pass",
+      "note": "отказ 403"
+    }
+  ]
+}

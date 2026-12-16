@@ -1,0 +1,670 @@
+import { test, before, after, beforeEach } from 'node:test';
+import assert from 'node:assert/strict';
+import type { Server } from 'node:http';
+import { createPool } from '../src/shared/infrastructure/db';
+import { buildApp, migrate } from '../src/main/compose';
+import { StubPaymentGateway } from '../src/payments/infrastructure/StubPaymentGateway';
+import { StubPayPalApi } from '../src/payments/infrastructure/processors';
+
+const cardGateway = new StubPaymentGateway();
+const paypalApi = new StubPayPalApi();
+
+const pool = createPool(process.env.DATABASE_URL);
+let server: Server;
+let base: string;
+let registerUser: ReturnType<typeof buildApp>['registerUser'];
+let notifier: ReturnType<typeof buildApp>['notifier'];
+
+before(async () => {
+  await migrate(pool);
+  const built = buildApp({ pool, tokenSecret: 'test-secret', cardGateway, paypalApi });
+  registerUser = built.registerUser;
+  notifier = built.notifier as any;
+  server = built.app.listen(0);
+  base = `http://127.0.0.1:${(server.address() as any).port}`;
+});
+after(async () => { server.close(); await pool.end(); });
+beforeEach(async () => {
+  await pool.query('TRUNCATE users, products, cart_items, orders, order_items, payments, refunds CASCADE');
+  (notifier as any).sent.length = 0;
+  cardGateway.charges.length = cardGateway.refunds.length = 0;
+  paypalApi.refunds.length = 0;
+});
+
+async function api(method: string, path: string, token?: string, body?: unknown) {
+  const res = await fetch(base + path, {
+    method,
+    headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) },
+    body: body === undefined ? undefined : JSON.stringify(body)
+  });
+  const text = await res.text();
+  return { status: res.status, body: text ? JSON.parse(text) : null };
+}
+async function customer(email = 'buyer@example.com') {
+  await api('POST', '/auth/register', undefined, { email, password: 'password123' });
+  return (await api('POST', '/auth/login', undefined, { email, password: 'password123' })).body.token as string;
+}
+async function admin() {
+  await registerUser.execute({ email: 'admin@example.com', password: 'adminpass1', role: 'admin' });
+  return (await api('POST', '/auth/login', undefined, { email: 'admin@example.com', password: 'adminpass1' })).body.token as string;
+}
+async function product(adminToken: string, stock = 10, priceCents = 15050, name = 'Widget', currency?: string) {
+  const r = await api('POST', '/products', adminToken, { name, priceCents, stock, currency });
+  assert.equal(r.status, 201);
+  return r.body.id as string;
+}
+const CARD = { number: '4242 4242 4242 4242', expMonth: 12, expYear: new Date().getFullYear() + 2, cvc: '123' };
+const stockOf = async (id: string) => (await api('GET', `/products/${id}`)).body.stock as number;
+
+async function orderFor(buyer: string, pid: string, qty: number) {
+  await api('POST', '/cart/items', buyer, { productId: pid, quantity: qty });
+  const r = await api('POST', '/orders', buyer);
+  assert.equal(r.status, 201);
+  return r.body;
+}
+
+test('registration and login', async () => {
+  const r = await api('POST', '/auth/register', undefined, { email: 'A@Example.com', password: 'password123' });
+  assert.equal(r.status, 201);
+  assert.equal(r.body.role, 'customer');
+  assert.equal(r.body.passwordHash, undefined);
+  assert.equal((await api('POST', '/auth/register', undefined, { email: 'a@example.com', password: 'password123' })).status, 409);
+  assert.equal((await api('POST', '/auth/register', undefined, { email: 'bad', password: 'password123' })).status, 400);
+  assert.equal((await api('POST', '/auth/register', undefined, { email: 'b@example.com', password: 'short' })).status, 400);
+  assert.equal((await api('POST', '/auth/login', undefined, { email: 'a@example.com', password: 'wrongpass1' })).status, 401);
+  const ok = await api('POST', '/auth/login', undefined, { email: 'a@example.com', password: 'password123' });
+  assert.equal(ok.status, 200);
+  assert.ok(ok.body.token);
+});
+
+test('registration cannot grant admin role', async () => {
+  const r = await api('POST', '/auth/register', undefined, { email: 'x@example.com', password: 'password123', role: 'admin' });
+  assert.equal(r.body.role, 'customer');
+});
+
+test('protected endpoints require a valid token', async () => {
+  assert.equal((await api('GET', '/cart')).status, 401);
+  assert.equal((await api('GET', '/orders', 'garbage')).status, 401);
+  assert.equal((await api('POST', '/products', undefined, { name: 'x', priceCents: 1, stock: 1 })).status, 401);
+});
+
+test('catalog: only admin manages products; price in kopecks and stock validated', async () => {
+  const a = await admin();
+  const c = await customer();
+  assert.equal((await api('POST', '/products', c, { name: 'x', priceCents: 100, stock: 1 })).status, 403);
+  assert.equal((await api('POST', '/products', a, { name: 'x', priceCents: 10.5, stock: 1 })).status, 400);
+  assert.equal((await api('POST', '/products', a, { name: 'x', priceCents: 100, stock: -1 })).status, 400);
+  const id = await product(a, 5, 9999, 'Mug');
+  const got = await api('GET', `/products/${id}`);
+  assert.equal(got.body.priceCents, 9999);
+  assert.equal(got.body.stock, 5);
+  assert.equal((await api('GET', '/products')).body.length, 1);
+  assert.equal((await api('PATCH', `/products/${id}`, c, { stock: 100 })).status, 403);
+  const upd = await api('PATCH', `/products/${id}`, a, { stock: 7, priceCents: 5000 });
+  assert.equal(upd.body.stock, 7);
+  assert.equal(upd.body.priceCents, 5000);
+  assert.equal((await api('GET', '/products/not-a-uuid')).status, 404);
+});
+
+test('cart: add, accumulate, view totals, remove; carts are per user', async () => {
+  const a = await admin();
+  const c1 = await customer('c1@example.com');
+  const c2 = await customer('c2@example.com');
+  const pid = await product(a, 10, 15050);
+  await api('POST', '/cart/items', c1, { productId: pid, quantity: 2 });
+  const cart = await api('POST', '/cart/items', c1, { productId: pid, quantity: 1 });
+  assert.equal(cart.body.items[0].quantity, 3);
+  assert.equal(cart.body.totalCents, 45150);
+  assert.equal((await api('GET', '/cart', c2)).body.items.length, 0);
+  assert.equal((await api('POST', '/cart/items', c1, { productId: pid, quantity: 0 })).status, 400);
+  assert.equal((await api('POST', '/cart/items', c1, { productId: '00000000-0000-4000-8000-000000000000', quantity: 1 })).status, 404);
+  assert.equal((await api('DELETE', `/cart/items/${pid}`, c1)).body.items.length, 0);
+  assert.equal((await api('DELETE', `/cart/items/${pid}`, c1)).status, 404);
+});
+
+test('checkout: creates order, deducts stock, empties cart, snapshots prices', async () => {
+  const a = await admin();
+  const c = await customer();
+  const pid = await product(a, 10, 15050);
+  const order = await orderFor(c, pid, 3);
+  assert.equal(order.status, 'pending');
+  assert.equal(order.totalCents, 45150);
+  assert.equal(order.items[0].priceCents, 15050);
+  assert.equal(await stockOf(pid), 7);
+  assert.equal((await api('GET', '/cart', c)).body.items.length, 0);
+  await api('PATCH', `/products/${pid}`, a, { priceCents: 1 });
+  assert.equal((await api('GET', `/orders/${order.id}`, c)).body.totalCents, 45150);
+});
+
+test('checkout: empty cart and insufficient stock are rejected without side effects', async () => {
+  const a = await admin();
+  const c = await customer();
+  assert.equal((await api('POST', '/orders', c)).status, 400);
+  const p1 = await product(a, 5, 10000, 'A');
+  const p2 = await product(a, 1, 10000, 'B');
+  await api('POST', '/cart/items', c, { productId: p1, quantity: 3 });
+  await api('POST', '/cart/items', c, { productId: p2, quantity: 2 });
+  const r = await api('POST', '/orders', c);
+  assert.equal(r.status, 409);
+  assert.equal(r.body.error.code, 'insufficient_stock');
+  assert.equal(await stockOf(p1), 5); // all-or-nothing
+  assert.equal(await stockOf(p2), 1);
+  assert.equal((await api('GET', '/orders', c)).body.length, 0);
+  assert.equal((await api('GET', '/cart', c)).body.items.length, 2);
+});
+
+test('concurrent checkouts never oversell', async () => {
+  const a = await admin();
+  const pid = await product(a, 3, 10000);
+  const buyers = await Promise.all([1, 2, 3, 4, 5].map((i) => customer(`k${i}@example.com`)));
+  for (const b of buyers) await api('POST', '/cart/items', b, { productId: pid, quantity: 1 });
+  const results = await Promise.all(buyers.map((b) => api('POST', '/orders', b)));
+  assert.equal(results.filter((r) => r.status === 201).length, 3);
+  assert.equal(results.filter((r) => r.status === 409).length, 2);
+  assert.equal(await stockOf(pid), 0);
+});
+
+test('payment: success marks order paid; declined card keeps it pending; validation', async () => {
+  const a = await admin();
+  const c = await customer();
+  const pid = await product(a, 10, 15050);
+  const order = await orderFor(c, pid, 2);
+
+  assert.equal((await api('POST', `/orders/${order.id}/pay`, c, { card: { ...CARD, number: '1234567890123456' } })).status, 400);
+  assert.equal((await api('POST', `/orders/${order.id}/pay`, c, {})).status, 400);
+
+  const declined = await api('POST', `/orders/${order.id}/pay`, c, { card: { ...CARD, number: '4000000000000002' } });
+  assert.equal(declined.status, 402);
+  assert.equal((await api('GET', `/orders/${order.id}`, c)).body.status, 'pending');
+
+  const paid = await api('POST', `/orders/${order.id}/pay`, c, { method: 'card', card: CARD });
+  assert.equal(paid.status, 201);
+  assert.equal(paid.body.status, 'succeeded');
+  assert.equal(paid.body.amountCents, 30100);
+  assert.equal(paid.body.cardLast4, '4242');
+  assert.equal(JSON.stringify(paid.body).includes('4242424242424242'), false);
+  assert.equal((await api('GET', `/orders/${order.id}`, c)).body.status, 'paid');
+  assert.equal((await api('POST', `/orders/${order.id}/pay`, c, { method: 'card', card: CARD })).status, 409); // no double payment
+});
+
+test('payment: only the owner can pay', async () => {
+  const a = await admin();
+  const c = await customer('o@example.com');
+  const other = await customer('x@example.com');
+  const order = await orderFor(c, await product(a), 1);
+  assert.equal((await api('POST', `/orders/${order.id}/pay`, other, { method: 'card', card: CARD })).status, 404);
+  assert.equal((await api('POST', `/orders/${order.id}/pay`, a, { method: 'card', card: CARD })).status, 404);
+});
+
+test('cancel: unpaid order is cancelled and stock returned; cannot cancel twice', async () => {
+  const a = await admin();
+  const c = await customer();
+  const pid = await product(a, 10, 10000);
+  const o1 = await orderFor(c, pid, 4);
+  assert.equal(await stockOf(pid), 6);
+  const cancelled = await api('POST', `/orders/${o1.id}/cancel`, c, { reason: "changed my mind" });
+  assert.equal(cancelled.status, 200);
+  assert.equal(cancelled.body.status, 'cancelled');
+  assert.equal(await stockOf(pid), 10);
+  assert.equal((await api('POST', `/orders/${o1.id}/cancel`, c, { reason: "changed my mind" })).status, 409);
+  assert.equal(await stockOf(pid), 10); // not returned twice
+  assert.equal((await api('POST', `/orders/${o1.id}/pay`, c, { method: 'card', card: CARD })).status, 409);
+
+  assert.equal(notifier.sent.length, 1);
+});
+
+test('cancel: other customers cannot cancel; concurrent cancels return stock once', async () => {
+  const a = await admin();
+  const c = await customer('o@example.com');
+  const other = await customer('x@example.com');
+  const pid = await product(a, 10, 10000);
+  const o = await orderFor(c, pid, 5);
+  assert.equal((await api('POST', `/orders/${o.id}/cancel`, other, { reason: "changed my mind" })).status, 404);
+  const rs = await Promise.all([1, 2, 3].map(() => api('POST', `/orders/${o.id}/cancel`, c, { reason: "changed my mind" })));
+  assert.equal(rs.filter((r) => r.status === 200).length, 1);
+  assert.equal(await stockOf(pid), 10);
+});
+
+test('concurrent pay and cancel end in one consistent state', async () => {
+  const a = await admin();
+  const c = await customer();
+  const pid = await product(a, 10, 10000);
+  const o = await orderFor(c, pid, 5);
+  const [pay, cancel] = await Promise.all([
+    api('POST', `/orders/${o.id}/pay`, c, { method: 'card', card: CARD }),
+    api('POST', `/orders/${o.id}/cancel`, c, { reason: "changed my mind" })
+  ]);
+  const final = (await api('GET', `/orders/${o.id}`, c)).body.status;
+  if (final === 'paid') { assert.equal(pay.status, 201); assert.equal(cancel.status, 409); assert.equal(await stockOf(pid), 5); }
+  else { assert.equal(final, 'cancelled'); assert.equal(cancel.status, 200); assert.equal(await stockOf(pid), 10);
+    // paid first and cancelled afterwards => must be refunded; cancelled first => payment must not succeed
+    const refunds = (await pool.query('SELECT 1 FROM refunds')).rowCount;
+    assert.equal(refunds, pay.status === 201 ? 1 : 0);
+  }
+});
+
+test('orders visibility: customer sees only own, admin sees all', async () => {
+  const a = await admin();
+  const c1 = await customer('c1@example.com');
+  const c2 = await customer('c2@example.com');
+  const pid = await product(a, 10, 10000);
+  const o1 = await orderFor(c1, pid, 1);
+  await orderFor(c2, pid, 1);
+  const mine = await api('GET', '/orders', c1);
+  assert.equal(mine.body.length, 1);
+  assert.equal(mine.body[0].id, o1.id);
+  assert.equal((await api('GET', '/orders', a)).body.length, 2);
+  assert.equal((await api('GET', `/orders/${o1.id}`, c2)).status, 404);
+  assert.equal((await api('GET', `/orders/${o1.id}`, a)).status, 200);
+  assert.equal((await api('GET', '/orders/not-a-uuid', c1)).status, 404);
+});
+
+test('admin can cancel a customer order', async () => {
+  const a = await admin();
+  const c = await customer();
+  const pid = await product(a, 10, 10000);
+  const o = await orderFor(c, pid, 2);
+  assert.equal((await api('POST', `/orders/${o.id}/cancel`, a, { reason: "changed my mind" })).status, 200);
+  assert.equal(await stockOf(pid), 10);
+});
+
+test('payment via PayPal: success, decline, validation, unknown method', async () => {
+  const a = await admin();
+  const c = await customer();
+  const order = await orderFor(c, await product(a, 10, 15050), 2);
+  const pay = (body: unknown) => api('POST', `/orders/${order.id}/pay`, c, body);
+
+  assert.equal((await pay({ method: 'bitcoin' })).status, 400);
+  assert.equal((await pay({ method: 'paypal' })).status, 400);
+  assert.equal((await pay({ method: 'paypal', paypal: { email: 'nope' } })).status, 400);
+
+  const declined = await pay({ method: 'paypal', paypal: { email: 'declined@example.com' } });
+  assert.equal(declined.status, 402);
+  assert.equal((await api('GET', `/orders/${order.id}`, c)).body.status, 'pending');
+
+  const ok = await pay({ method: 'paypal', paypal: { email: 'Payer@Example.com' } });
+  assert.equal(ok.status, 201);
+  assert.equal(ok.body.method, 'paypal');
+  assert.equal(ok.body.status, 'succeeded');
+  assert.equal(ok.body.amountCents, 30100);
+  assert.equal(ok.body.payerEmail, 'payer@example.com');
+  assert.equal((await api('GET', `/orders/${order.id}`, c)).body.status, 'paid');
+  assert.equal((await pay({ method: 'card', card: CARD })).status, 409); // already paid, any method
+  const rows = await pool.query('SELECT method, status FROM payments WHERE order_id=$1 ORDER BY created_at', [order.id]);
+  assert.deepEqual(rows.rows.map((r) => `${r.method}:${r.status}`), ['paypal:failed', 'paypal:succeeded']);
+});
+
+test('payment: card remains default method and explicit method=card works', async () => {
+  const a = await admin();
+  const c = await customer();
+  const order = await orderFor(c, await product(a), 1);
+  const r = await api('POST', `/orders/${order.id}/pay`, c, { method: 'card', card: CARD });
+  assert.equal(r.status, 201);
+  assert.equal(r.body.method, 'card');
+  assert.equal(r.body.cardLast4, '4242');
+});
+
+
+const sentFor = () => (notifier as any).sent as { userId: string; subject: string; body: string }[];
+
+for (const [label, payBody] of [
+  ['card', { method: 'card', card: CARD }],
+  ['paypal', { method: 'paypal', paypal: { email: 'p@example.com' } }]
+] as const) {
+  test(`cancel paid order (${label}): refund via same provider, stock returned, customer notified`, async () => {
+    const a = await admin();
+    const c = await customer();
+    const pid = await product(a, 10, 15050);
+    const o = await orderFor(c, pid, 2);
+    assert.equal((await api('POST', `/orders/${o.id}/pay`, c, payBody)).status, 201);
+    assert.equal(await stockOf(pid), 8);
+    const r = await api('POST', `/orders/${o.id}/cancel`, c, { reason: "changed my mind" });
+    assert.equal(r.status, 200);
+    assert.equal(r.body.status, 'cancelled');
+    assert.equal(await stockOf(pid), 10);
+    const refunds = await pool.query('SELECT * FROM refunds WHERE order_id=$1', [o.id]);
+    assert.equal(refunds.rows.length, 1);
+    assert.equal(refunds.rows[0].method, label);
+    assert.equal(Number(refunds.rows[0].amount_cents), 30100);
+    assert.equal((await pool.query('SELECT status FROM payments WHERE order_id=$1', [o.id])).rows[0].status, 'refunded');
+    const mail = sentFor().filter((m) => m.subject === 'Order cancelled');
+    assert.equal(mail.length, 1);
+    assert.match(mail[0].body, /301\.00/);
+    // second cancel is rejected: no second refund, stock not returned twice
+    assert.equal((await api('POST', `/orders/${o.id}/cancel`, c, { reason: "changed my mind" })).status, 409);
+    assert.equal((await pool.query('SELECT 1 FROM refunds WHERE order_id=$1', [o.id])).rowCount, 1);
+    assert.equal(await stockOf(pid), 10);
+  });
+}
+
+test('delivery: only admin marks paid order delivered; delivered order cannot be cancelled', async () => {
+  const a = await admin();
+  const c = await customer();
+  const pid = await product(a, 10, 10000);
+  const o = await orderFor(c, pid, 2);
+  assert.equal((await api('POST', `/orders/${o.id}/deliver`, a)).status, 409); // not paid yet
+  await api('POST', `/orders/${o.id}/pay`, c, { method: 'card', card: CARD });
+  assert.equal((await api('POST', `/orders/${o.id}/deliver`, c)).status, 403);
+  const d = await api('POST', `/orders/${o.id}/deliver`, a);
+  assert.equal(d.status, 200);
+  assert.equal(d.body.status, 'delivered');
+  assert.equal((await api('GET', `/orders/${o.id}`, c)).body.status, 'delivered');
+  assert.equal((await api('POST', `/orders/${o.id}/cancel`, c, { reason: "changed my mind" })).status, 409);
+  assert.equal((await api('POST', `/orders/${o.id}/cancel`, a, { reason: "changed my mind" })).status, 409);
+  assert.equal((await api('POST', `/orders/${o.id}/deliver`, a)).status, 409);
+  assert.equal(await stockOf(pid), 8);
+  assert.equal((await pool.query('SELECT 1 FROM refunds')).rowCount, 0);
+});
+
+test('admin can cancel a paid order of a customer with refund', async () => {
+  const a = await admin();
+  const c = await customer();
+  const pid = await product(a, 5, 10000);
+  const o = await orderFor(c, pid, 1);
+  await api('POST', `/orders/${o.id}/pay`, c, { method: 'paypal', paypal: { email: 'p@example.com' } });
+  assert.equal((await api('POST', `/orders/${o.id}/cancel`, a, { reason: "changed my mind" })).status, 200);
+  assert.equal((await pool.query('SELECT 1 FROM refunds')).rowCount, 1);
+  assert.equal(await stockOf(pid), 5);
+});
+
+test('currency: product has a currency (RUB by default), only RUB/USD/EUR allowed', async () => {
+  const a = await admin();
+  const id = await product(a);
+  assert.equal((await api('GET', `/products/${id}`)).body.currency, 'RUB');
+  const usd = await product(a, 5, 1999, 'Gadget', 'USD');
+  assert.equal((await api('GET', `/products/${usd}`)).body.currency, 'USD');
+  assert.equal((await api('POST', '/products', a, { name: 'x', priceCents: 1, stock: 1, currency: 'GBP' })).status, 400);
+  assert.equal((await api('PATCH', `/products/${id}`, a, { currency: 'EUR' })).body.currency, 'EUR');
+  assert.equal((await api('PATCH', `/products/${id}`, a, { currency: 'XXX' })).status, 400);
+});
+
+test('currency: cart and order cannot mix currencies', async () => {
+  const a = await admin();
+  const c = await customer();
+  const rub = await product(a, 5, 10000, 'R', 'RUB');
+  const usd = await product(a, 5, 10000, 'U', 'USD');
+  const eur = await product(a, 5, 10000, 'E', 'EUR');
+  const first = await api('POST', '/cart/items', c, { productId: usd, quantity: 1 });
+  assert.equal(first.body.currency, 'USD');
+  const mixed = await api('POST', '/cart/items', c, { productId: rub, quantity: 1 });
+  assert.equal(mixed.status, 409);
+  assert.equal(mixed.body.error.code, 'currency_mismatch');
+  assert.equal((await api('POST', '/cart/items', c, { productId: eur, quantity: 1 })).status, 409);
+  assert.equal((await api('POST', '/cart/items', c, { productId: usd, quantity: 2 })).status, 201);
+  const o = await api('POST', '/orders', c);
+  assert.equal(o.status, 201);
+  assert.equal(o.body.currency, 'USD');
+  assert.equal(o.body.items[0].currency, 'USD');
+  // after checkout the cart is empty and another currency may be used
+  assert.equal((await api('POST', '/cart/items', c, { productId: rub, quantity: 1 })).status, 201);
+});
+
+test('currency: checkout rejects a cart that became mixed (price currency changed); no stock lost', async () => {
+  const a = await admin();
+  const c = await customer();
+  const p1 = await product(a, 5, 10000, 'A', 'RUB');
+  const p2 = await product(a, 5, 10000, 'B', 'RUB');
+  await api('POST', '/cart/items', c, { productId: p1, quantity: 1 });
+  await api('POST', '/cart/items', c, { productId: p2, quantity: 1 });
+  await api('PATCH', `/products/${p2}`, a, { currency: 'USD' });
+  const r = await api('POST', '/orders', c);
+  assert.equal(r.status, 409);
+  assert.equal(r.body.error.code, 'currency_mismatch');
+  assert.equal(await stockOf(p1), 5);
+  assert.equal(await stockOf(p2), 5);
+});
+
+for (const [label, payBody] of [
+  ['card', { method: 'card', card: CARD }],
+  ['paypal', { method: 'paypal', paypal: { email: 'p@example.com' } }]
+] as const) {
+  test(`currency: ${label} payment and refund happen in the order currency`, async () => {
+    const a = await admin();
+    const c = await customer();
+    const pid = await product(a, 5, 2500, 'Euro thing', 'EUR');
+    const o = await orderFor(c, pid, 2);
+    const paid = await api('POST', `/orders/${o.id}/pay`, c, payBody);
+    assert.equal(paid.status, 201);
+    assert.equal(paid.body.currency, 'EUR');
+    assert.equal(paid.body.amountCents, 5000);
+    assert.equal((await pool.query('SELECT currency FROM payments WHERE order_id=$1', [o.id])).rows[0].currency, 'EUR');
+    if (label === 'card') assert.deepEqual(cardGateway.charges, [{ amountCents: 5000, currency: 'EUR' }]);
+    assert.equal((await api('POST', `/orders/${o.id}/cancel`, c, { reason: "changed my mind" })).status, 200);
+    const refund = (await pool.query('SELECT * FROM refunds WHERE order_id=$1', [o.id])).rows[0];
+    assert.equal(refund.currency, 'EUR');
+    assert.equal(Number(refund.amount_cents), 5000);
+    if (label === 'card') assert.equal(cardGateway.refunds[0].currency, 'EUR');
+    else assert.deepEqual([paypalApi.refunds[0].currency, paypalApi.refunds[0].value], ['EUR', '50.00']);
+    assert.match(sentFor().at(-1)!.body, /50.00 EUR/);
+  });
+}
+
+async function staff(role: 'manager' | 'support') {
+  const email = `${role}@example.com`;
+  await registerUser.execute({ email, password: 'staffpass1', role });
+  return (await api('POST', '/auth/login', undefined, { email, password: 'staffpass1' })).body.token as string;
+}
+const PAYPAL = { method: 'paypal', paypal: { email: 'p@example.com' } };
+
+test('roles: only admin creates staff accounts', async () => {
+  const a = await admin();
+  const c = await customer();
+  assert.equal((await api('POST', '/users', c, { email: 'm@example.com', password: 'password123', role: 'manager' })).status, 403);
+  assert.equal((await api('POST', '/users', undefined, { email: 'm@example.com', password: 'password123', role: 'manager' })).status, 401);
+  assert.equal((await api('POST', '/users', a, { email: 'm@example.com', password: 'password123', role: 'root' })).status, 400);
+  const r = await api('POST', '/users', a, { email: 'm@example.com', password: 'password123', role: 'support' });
+  assert.equal(r.status, 201);
+  assert.equal(r.body.role, 'support');
+  const login = await api('POST', '/auth/login', undefined, { email: 'm@example.com', password: 'password123' });
+  assert.equal(login.body.user.role, 'support');
+});
+
+test('roles: manager sees all orders but cannot cancel or deliver them; customer sees only own', async () => {
+  const a = await admin();
+  const m = await staff('manager');
+  const c1 = await customer('c1@example.com');
+  const c2 = await customer('c2@example.com');
+  const pid = await product(a, 10, 10000);
+  const o1 = await orderFor(c1, pid, 1);
+  const o2 = await orderFor(c2, pid, 1);
+  assert.equal((await api('GET', '/orders', m)).body.length, 2);
+  assert.equal((await api('GET', `/orders/${o1.id}`, m)).status, 200);
+  assert.equal((await api('GET', '/orders', c1)).body.length, 1);
+  assert.equal((await api('GET', `/orders/${o2.id}`, c1)).status, 404);
+  assert.equal((await api('POST', `/orders/${o1.id}/cancel`, m, { reason: "changed my mind" })).status, 403);
+  assert.equal((await api('POST', `/orders/${o1.id}/deliver`, m)).status, 403);
+  assert.equal((await api('GET', `/orders/${o1.id}`, c1)).body.status, 'pending');
+  assert.equal(await stockOf(pid), 8);
+  // admin cancels any order, including a paid one of another customer
+  await api('POST', `/orders/${o2.id}/pay`, c2, PAYPAL);
+  assert.equal((await api('POST', `/orders/${o1.id}/cancel`, a, { reason: "changed my mind" })).status, 200);
+  assert.equal((await api('POST', `/orders/${o2.id}/cancel`, a, { reason: "changed my mind" })).status, 200);
+  assert.equal(await stockOf(pid), 10);
+});
+
+test('roles: support sees all payments but cannot refund; others see only own payments', async () => {
+  const a = await admin();
+  const s = await staff('support');
+  const m = await staff('manager');
+  const c1 = await customer('c1@example.com');
+  const c2 = await customer('c2@example.com');
+  const pid = await product(a, 10, 10000);
+  const o1 = await orderFor(c1, pid, 1);
+  const o2 = await orderFor(c2, pid, 1);
+  await api('POST', `/orders/${o1.id}/pay`, c1, PAYPAL);
+  await api('POST', `/orders/${o2.id}/pay`, c2, { method: 'card', card: CARD });
+
+  assert.equal((await api('GET', '/payments', s)).body.length, 2);
+  assert.equal((await api('GET', `/orders/${o1.id}/payments`, s)).body.length, 1);
+  assert.equal((await api('GET', '/payments', a)).body.length, 2);
+  const own = await api('GET', '/payments', c1);
+  assert.equal(own.body.length, 1);
+  assert.equal(own.body[0].orderId, o1.id);
+  assert.equal((await api('GET', '/payments', m)).body.length, 0);
+  assert.equal((await api('GET', `/orders/${o2.id}/payments`, c1)).body.length, 0);
+  assert.equal((await api('GET', '/payments')).status, 401);
+  assert.equal(JSON.stringify((await api('GET', '/payments', s)).body).includes('4242424242424242'), false);
+
+  // support cannot refund: cancelling a customer's paid order is forbidden, nothing changes
+  assert.equal((await api('POST', `/orders/${o1.id}/cancel`, s, { reason: "changed my mind" })).status, 404); // support cannot even see it
+  assert.equal((await api('GET', `/orders/${o1.id}`, c1)).body.status, 'paid');
+  assert.equal((await pool.query('SELECT 1 FROM refunds')).rowCount, 0);
+  assert.equal(await stockOf(pid), 8);
+  // support has no access to other people's orders either
+  assert.equal((await api('GET', '/orders', s)).body.length, 0);
+  assert.equal((await api('GET', `/orders/${o1.id}`, s)).status, 404);
+});
+
+test('roles: support user cannot trigger a refund even for an order of their own', async () => {
+  const a = await admin();
+  const s = await staff('support');
+  const pid = await product(a, 5, 10000);
+  const o = await orderFor(s, pid, 1);
+  await api('POST', `/orders/${o.id}/pay`, s, PAYPAL);
+  assert.equal((await api('POST', `/orders/${o.id}/cancel`, s, { reason: "changed my mind" })).status, 403);
+  assert.equal((await pool.query('SELECT 1 FROM refunds')).rowCount, 0);
+  assert.equal((await api('POST', `/orders/${o.id}/cancel`, a, { reason: "changed my mind" })).status, 200);
+});
+
+test('minimum payable amount: 100 RUB / 2 USD / 2 EUR (boundary inclusive), checked for every method', async () => {
+  const a = await admin();
+  const c = await customer();
+  const cases: [string, number, boolean][] = [
+    ['RUB', 9999, false], ['RUB', 10000, true],
+    ['USD', 199, false], ['USD', 200, true],
+    ['EUR', 199, false], ['EUR', 200, true]
+  ];
+  for (const [currency, priceCents, payable] of cases) {
+    const pid = await product(a, 10, priceCents, `P-${currency}-${priceCents}`, currency);
+    const o = await orderFor(c, pid, 1);
+    for (const body of [{ method: 'card', card: CARD }, PAYPAL]) {
+      if (payable) continue;
+      const r = await api('POST', `/orders/${o.id}/pay`, c, body);
+      assert.equal(r.status, 409, `${currency} ${priceCents}`);
+      assert.equal(r.body.error.code, 'amount_below_minimum');
+    }
+    const r = await api('POST', `/orders/${o.id}/pay`, c, { method: 'card', card: CARD });
+    assert.equal(r.status, payable ? 201 : 409, `${currency} ${priceCents}`);
+    const status = (await api('GET', `/orders/${o.id}`, c)).body.status;
+    assert.equal(status, payable ? 'paid' : 'pending');
+  }
+  // rejected payments never reach the provider and leave no payment records
+  assert.equal(cardGateway.charges.length, 3);
+  assert.equal((await pool.query('SELECT 1 FROM payments')).rowCount, 3);
+});
+
+test('minimum payable amount applies to the order total, and a small order can still be cancelled', async () => {
+  const a = await admin();
+  const c = await customer();
+  const cheap = await product(a, 10, 3000, 'Cheap');
+  const small = await orderFor(c, cheap, 3); // 90 RUB
+  assert.equal((await api('POST', `/orders/${small.id}/pay`, c, { method: 'card', card: CARD })).status, 409);
+  const big = await orderFor(c, cheap, 4); // 120 RUB
+  assert.equal((await api('POST', `/orders/${big.id}/pay`, c, { method: 'card', card: CARD })).status, 201);
+  assert.equal((await api('POST', `/orders/${small.id}/cancel`, c, { reason: "changed my mind" })).status, 200);
+  assert.equal(await stockOf(cheap), 6);
+});
+
+test('cancel: reason is required and is passed to refund and notification', async () => {
+  const a = await admin();
+  const c = await customer();
+  const pid = await product(a, 10, 15050);
+  const o = await orderFor(c, pid, 1);
+  await api('POST', `/orders/${o.id}/pay`, c, PAYPAL);
+  assert.equal((await api('POST', `/orders/${o.id}/cancel`, c)).status, 400);
+  assert.equal((await api('POST', `/orders/${o.id}/cancel`, c, { reason: '   ' })).status, 400);
+  assert.equal((await api('POST', `/orders/${o.id}/cancel`, c, { reason: 5 })).status, 400);
+  assert.equal((await api('GET', `/orders/${o.id}`, c)).body.status, 'paid'); // nothing happened
+  assert.equal(paypalApi.refunds.length, 0);
+  const r = await api('POST', `/orders/${o.id}/cancel`, a, { reason: 'Out of fashion' });
+  assert.equal(r.status, 200);
+  assert.equal(r.body.cancelReason, 'Out of fashion');
+  assert.equal((await api('GET', `/orders/${o.id}`, c)).body.cancelReason, 'Out of fashion');
+  const refund = (await pool.query('SELECT reason FROM refunds WHERE order_id=$1', [o.id])).rows[0];
+  assert.equal(refund.reason, 'Out of fashion');
+  assert.equal(paypalApi.refunds[0].noteToPayer, 'Out of fashion');
+  assert.match(sentFor().at(-1)!.body, /Reason: Out of fashion/);
+});
+
+test('cancel (unpaid): reason is stored and sent in the notification', async () => {
+  const a = await admin();
+  const c = await customer();
+  const o = await orderFor(c, await product(a), 1);
+  assert.equal((await api('POST', `/orders/${o.id}/cancel`, c, { reason: 'Found cheaper' })).status, 200);
+  assert.match(sentFor().at(-1)!.body, /Reason: Found cheaper/);
+  assert.equal((await pool.query('SELECT 1 FROM refunds')).rowCount, 0);
+});
+
+test('assembly: only staff start it; once, and not for cancelled orders', async () => {
+  const a = await admin();
+  const m = await staff('manager');
+  const s = await staff('support');
+  const c = await customer();
+  const pid = await product(a, 10, 15050);
+  const o = await orderFor(c, pid, 1);
+  assert.equal((await api('POST', `/orders/${o.id}/start-assembly`, c)).status, 403);
+  assert.equal((await api('POST', `/orders/${o.id}/start-assembly`, s)).status, 403);
+  assert.equal((await api('POST', `/orders/${o.id}/start-assembly`)).status, 401);
+  assert.equal((await api('GET', `/orders/${o.id}`, c)).body.assemblyStartedAt, null);
+  const r = await api('POST', `/orders/${o.id}/start-assembly`, m);
+  assert.equal(r.status, 200);
+  assert.ok(r.body.assemblyStartedAt);
+  assert.ok((await api('GET', `/orders/${o.id}`, c)).body.assemblyStartedAt);
+  assert.equal((await api('POST', `/orders/${o.id}/start-assembly`, a)).status, 409); // already started
+  const o2 = await orderFor(c, pid, 1);
+  await api('POST', `/orders/${o2.id}/cancel`, c, { reason: 'x' });
+  assert.equal((await api('POST', `/orders/${o2.id}/start-assembly`, a)).status, 409); // cancelled
+});
+
+test('cancel rules: paid order cancellable only before assembly starts', async () => {
+  const a = await admin();
+  const m = await staff('manager');
+  const c = await customer();
+  const pid = await product(a, 10, 15050);
+  const before = await orderFor(c, pid, 1);
+  await api('POST', `/orders/${before.id}/pay`, c, { method: 'card', card: CARD });
+  assert.equal((await api('POST', `/orders/${before.id}/cancel`, c, { reason: 'early' })).status, 200);
+
+  const o = await orderFor(c, pid, 2);
+  await api('POST', `/orders/${o.id}/pay`, c, { method: 'card', card: CARD });
+  assert.equal((await api('POST', `/orders/${o.id}/start-assembly`, m)).status, 200);
+  for (const tok of [c, a]) {
+    const r = await api('POST', `/orders/${o.id}/cancel`, tok, { reason: 'too late' });
+    assert.equal(r.status, 409);
+    assert.equal(r.body.error.code, 'assembly_started');
+  }
+  assert.equal((await api('GET', `/orders/${o.id}`, c)).body.status, 'paid');
+  assert.equal(await stockOf(pid), 8); // 10 - 1 + 1 (cancelled) - 2
+  assert.equal((await pool.query('SELECT 1 FROM refunds')).rowCount, 1); // only the early cancel
+  // it can still be delivered
+  assert.equal((await api('POST', `/orders/${o.id}/deliver`, a)).status, 200);
+});
+
+test('cancel rules: unpaid order cannot be cancelled after assembly started, but can still be paid', async () => {
+  const a = await admin();
+  const c = await customer();
+  const pid = await product(a, 10, 15050);
+  const o = await orderFor(c, pid, 1);
+  assert.equal((await api('POST', `/orders/${o.id}/start-assembly`, a)).status, 200);
+  const r = await api('POST', `/orders/${o.id}/cancel`, c, { reason: 'changed mind' });
+  assert.equal(r.status, 409);
+  assert.equal(r.body.error.code, 'assembly_started');
+  assert.equal(await stockOf(pid), 9);
+  assert.equal((await api('GET', `/orders/${o.id}`, c)).body.status, 'pending');
+  assert.equal((await api('POST', `/orders/${o.id}/pay`, c, { method: 'card', card: CARD })).status, 201);
+});
+
+test('cancel and start-assembly race: exactly one wins and state is consistent', async () => {
+  const a = await admin();
+  const c = await customer();
+  const pid = await product(a, 10, 15050);
+  const o = await orderFor(c, pid, 1);
+  const [cancel, assembly] = await Promise.all([
+    api('POST', `/orders/${o.id}/cancel`, c, { reason: 'race' }),
+    api('POST', `/orders/${o.id}/start-assembly`, a)
+  ]);
+  assert.equal([cancel.status, assembly.status].filter((s) => s === 200).length, 1);
+  const final = (await api('GET', `/orders/${o.id}`, c)).body;
+  if (cancel.status === 200) { assert.equal(final.status, 'cancelled'); assert.equal(final.assemblyStartedAt, null); assert.equal(await stockOf(pid), 10); }
+  else { assert.equal(final.status, 'pending'); assert.ok(final.assemblyStartedAt); assert.equal(await stockOf(pid), 9); }
+});

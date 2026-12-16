@@ -1,0 +1,140 @@
+import { before, after, test } from "node:test";
+import assert from "node:assert/strict";
+import { once } from "node:events";
+import type { Server } from "node:http";
+import { randomUUID } from "node:crypto";
+import { Pool } from "pg";
+import { createApp } from "../src/app";
+import { initialize } from "../src/db";
+
+const schema = "test_" + randomUUID().replaceAll("-", "");
+const config = {connectionString: process.env.DATABASE_URL};
+const control = new Pool(config);
+const pool = new Pool({...config, options: "-c search_path=" + schema});
+const port = Number(process.env.PORT);
+let server: Server;
+let admin: string, alice: string, bob: string;
+
+async function api(method: string, path: string, status: number, token?: string, body?: object) {
+  const res = await fetch("http://127.0.0.1:" + port + path, {
+    method, headers: {"content-type": "application/json", ...(token && {authorization:"Bearer " + token})},
+    body: body && JSON.stringify(body)
+  });
+  const data = await res.text();
+  assert.equal(res.status, status, method + " " + path + " " + data);
+  return data && JSON.parse(data);
+}
+async function account(email: string) {
+  const body = {email,password:"password123",role:"admin"};
+  assert.equal((await api("POST","/auth/register",201,undefined,body)).role,"customer");
+  return (await api("POST","/auth/login",200,undefined,body)).token;
+}
+const product = (stock: number) => api("POST","/products",201,admin,{name:"Книга",price_kopecks:14999,stock});
+const cart = (token: string, id: number, quantity: number) => api("PUT","/cart/items/"+id,204,token,{quantity});
+const stock = async (id: number) => (await api("GET","/products",200)).find((p: any) => p.id===id).stock;
+
+before(async () => {
+  await control.query("CREATE SCHEMA " + schema);
+  await initialize(pool);
+  server = createApp(pool).listen(port,"127.0.0.1");
+  await once(server,"listening");
+  admin = await account("admin@example.org");
+  await pool.query("UPDATE users SET role='admin' WHERE email='admin@example.org'");
+  alice = await account("alice@example.org");
+  bob = await account("bob@example.org");
+});
+after(async () => {
+  if (server?.listening) await new Promise<void>((resolve,reject) => server.close(err => err ? reject(err) : resolve()));
+  await pool.end();
+  try { await control.query("DROP SCHEMA IF EXISTS "+schema+" CASCADE"); }
+  finally { await control.end(); }
+});
+
+test("authentication, permissions and cart editing", async () => {
+  await api("POST","/auth/register",409,undefined,{email:"ALICE@example.org",password:"password123"});
+  await api("POST","/auth/login",401,undefined,{email:"alice@example.org",password:"wrong-password"});
+  await api("GET","/orders",401);
+  await api("POST","/products",403,alice,{});
+  const p = await product(5);
+  await cart(alice,p.id,2);
+  await cart(alice,p.id,1);
+  assert.equal((await api("GET","/cart",200,alice))[0].quantity,1);
+  assert.deepEqual(await api("GET","/cart",200,bob),[]);
+  await api("PUT","/cart/items/"+p.id,400,alice,{quantity:-1});
+  await api("DELETE","/cart/items/"+p.id,204,alice);
+  await api("POST","/orders",409,alice);
+});
+
+test("checkout is atomic and payment finalizes only the owner's order", async () => {
+  const a = await product(4), b = await product(1);
+  await cart(alice,a.id,2);
+  await cart(alice,b.id,2);
+  await api("POST","/orders",409,alice);
+  assert.equal(await stock(a.id),4);
+  assert.equal((await api("GET","/cart",200,alice)).length,2);
+  await cart(alice,b.id,1);
+  const order = await api("POST","/orders",201,alice);
+  const url = "/orders/"+order.id;
+  assert.equal(order.status,"pending");
+  assert.deepEqual(await api("GET","/cart",200,alice),[]);
+  assert.equal(await stock(a.id),2);
+  assert.equal(await stock(b.id),0);
+  const [detail] = await api("GET","/orders",200,alice);
+  assert.equal(detail.total_kopecks,"44997");
+  assert.equal(detail.items.length,2);
+  assert.deepEqual(await api("GET","/orders",200,bob),[]);
+  assert.equal((await api("GET","/orders",200,admin))[0].id,order.id);
+  const card = {card_token:"test_success"};
+  await api("POST",url+"/pay",404,bob,card);
+  await api("POST",url+"/cancel",404,bob);
+  await api("POST",url+"/pay",402,alice,{card_token:"test_decline"});
+  await api("POST",url+"/pay",200,alice,card);
+  assert.equal((await api("GET","/orders",200,alice))[0].payment_method,"card");
+  await api("POST",url+"/pay",409,alice,card);
+  await api("POST",url+"/cancel",409,alice);
+  assert.equal((await api("GET","/orders",200,alice))[0].status,"paid");
+  assert.equal(await stock(a.id),2);
+});
+
+test("owner chooses PayPal or card and can switch after a declined capture", async () => {
+  const payer = await account("payer@example.org");
+  const p = await product(2);
+  const paypal = {payment_method:"paypal", approval_id:"paypal_approved"};
+  const card = {payment_method:"card", card_token:"test_success"};
+  for (const payment of [paypal, card]) {
+    await cart(payer, p.id, 1);
+    const order = await api("POST","/orders",201,payer);
+    const path = "/orders/"+order.id+"/pay";
+    await api("POST",path,404,bob,paypal);
+    await api("POST",path,400,payer,{payment_method:"other",card_token:"test_success"});
+    await api("POST",path,400,payer,{payment_method:"paypal",card_token:"test_success"});
+    await api("POST",path,402,payer,{...paypal,approval_id:"paypal_denied"});
+    const [pending] = await api("GET","/orders",200,payer);
+    assert.equal(pending.status,"pending");
+    assert.equal(pending.payment_method,null);
+    const paid = await api("POST",path,200,payer,payment);
+    assert.equal(paid.status,"paid");
+    assert.equal(paid.payment_method,payment.payment_method);
+    assert.equal((await api("GET","/orders",200,payer))[0].payment_method,payment.payment_method);
+    await api("POST",path,409,payer,payment === paypal ? card : paypal);
+    await api("POST","/orders/"+order.id+"/cancel",409,payer);
+  }
+});
+
+test("concurrent checkout cannot oversell and cancellation restores stock once", async () => {
+  const p = await product(1);
+  await Promise.all([cart(alice,p.id,1),cart(bob,p.id,1)]);
+  const responses = await Promise.all([alice,bob].map(token => fetch("http://127.0.0.1:"+port+"/orders",{
+    method:"POST",headers:{authorization:"Bearer "+token}
+  })));
+  assert.deepEqual(responses.map(r => r.status).sort(),[201,409]);
+  const index = responses.findIndex(r => r.status===201);
+  const owner = [alice,bob][index];
+  const id = (await responses[index].json()).id;
+  assert.equal(await stock(p.id),0);
+  await api("POST","/orders/"+id+"/cancel",200,owner);
+  await api("POST","/orders/"+id+"/cancel",409,owner);
+  await api("POST","/orders/"+id+"/pay",409,owner,{card_token:"test_success"});
+  assert.equal(await stock(p.id),1);
+  assert.equal((await api("GET","/orders",200,owner))[0].status,"cancelled");
+});

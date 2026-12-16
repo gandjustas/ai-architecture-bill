@@ -1,0 +1,23 @@
+{
+  "name": "shop-order-service",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Online store order management service built with hexagonal architecture",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/src/server.js",
+    "migrate": "tsx src/scripts/migrate.ts",
+    "test": "tsx --test tests/auth.test.ts tests/catalog.test.ts tests/cart.test.ts tests/checkout.test.ts tests/orders.test.ts tests/payments.test.ts tests/refunds.test.ts tests/multi-currency.test.ts tests/roles.test.ts tests/assembly.test.ts tests/discount.test.ts tests/installments.test.ts tests/domain.test.ts"
+  },
+  "dependencies": {
+    "express": "^5.1.0",
+    "pg": "^8.16.0"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.1",
+    "@types/node": "^24.0.0",
+    "@types/pg": "^8.15.0",
+    "tsx": "^4.20.0",
+    "typescript": "^5.8.0"
+  }
+}

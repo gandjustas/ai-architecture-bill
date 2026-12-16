@@ -1,0 +1,97 @@
+import { Currency } from '../../shared/kernel/money';
+import { Cart } from '../domain/cart';
+import { Order } from '../domain/order';
+
+/** Outbound port: persistence of carts. */
+export interface CartRepository {
+  /** Read-only snapshot (empty cart if the user has none). */
+  findByUserId(userId: string): Promise<Cart>;
+  /**
+   * Loads the cart and serializes concurrent modifications by the same user
+   * until the surrounding transaction ends.
+   */
+  loadForUpdate(userId: string): Promise<Cart>;
+  save(cart: Cart): Promise<void>;
+}
+
+/** Outbound port: persistence of orders. */
+export interface OrderRepository {
+  add(order: Order): Promise<void>;
+  /** Persists status changes of an existing order. */
+  save(order: Order): Promise<void>;
+  findById(id: string): Promise<Order | null>;
+  /** Loads the order and locks it until the surrounding transaction ends. */
+  findByIdForUpdate(id: string): Promise<Order | null>;
+  findByUserId(userId: string): Promise<Order[]>;
+  findAll(): Promise<Order[]>;
+}
+
+export interface CatalogProduct {
+  readonly id: string;
+  readonly name: string;
+  /** Price in minor units of `currency`. */
+  readonly priceKopecks: number;
+  readonly currency: Currency;
+  readonly stock: number;
+}
+
+export interface StockLine {
+  readonly productId: string;
+  readonly quantity: number;
+}
+
+/** Outbound port to the catalog context (implemented by an anti-corruption adapter). */
+export interface CatalogGateway {
+  findProducts(ids: string[]): Promise<CatalogProduct[]>;
+  /** All-or-nothing; throws `insufficient_stock` / `product_not_found`. */
+  reserveStock(lines: StockLine[]): Promise<void>;
+  releaseStock(lines: StockLine[]): Promise<void>;
+}
+
+export interface CardData {
+  readonly number: unknown;
+  readonly expMonth: unknown;
+  readonly expYear: unknown;
+  readonly cvc: unknown;
+}
+
+/** The payment method chosen by the customer. */
+export type PaymentMethod =
+  | { readonly type: 'card'; readonly card: CardData }
+  | { readonly type: 'paypal'; readonly email: unknown };
+
+export interface PaymentOutcome {
+  readonly approved: boolean;
+  readonly paymentId: string;
+  readonly method: 'card' | 'paypal';
+  readonly declineReason?: string;
+}
+
+/** One payment of the order that was returned. */
+export interface RefundedPayment {
+  readonly refundId: string;
+  /** The provider this payment was made with (and the money goes back to). */
+  readonly method: 'card' | 'paypal';
+  readonly amountKopecks: number;
+  /** The currency the payment was made in; the refund is made in it too. */
+  readonly currency: Currency;
+}
+
+export interface RefundOutcome {
+  /** True when all the successful payments of the order have been returned. */
+  readonly succeeded: boolean;
+  readonly refunds: RefundedPayment[];
+  readonly failureReason?: string;
+}
+
+/** Outbound port to the payments context (implemented by an anti-corruption adapter). */
+export interface PaymentGateway {
+  charge(request: {
+    orderId: string;
+    amountKopecks: number;
+    currency: Currency;
+    method: PaymentMethod;
+  }): Promise<PaymentOutcome>;
+  /** Returns the money of all the order's approved payments, each through the provider that took it. */
+  refund(request: { orderId: string; reason: string }): Promise<RefundOutcome>;
+}

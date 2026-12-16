@@ -1,0 +1,19 @@
+S01 pass - register 201, login returns JWT token
+S02 pass - admin 201, customer 403
+S03 pass - total 200000 RUB, P1 stock 98
+S04 pass - order 409, stock unchanged 98
+S05 pass - status paid (single card payment for order total 200000)
+S06 pass - cancelled (reason required by service), P2 stock 100->99->100
+S07 pass - not in c2 list, direct 404
+S08 pass - paid; payment method paypal 100000 (PayPal create+capture done inside one /pay call; method read from order.payment_method)
+S09 pass - cancelled, card refund 200000 (seen via order.refunded flag + payment_method; refund itself is a gateway stub, no refund record in API), P1 stock 97->99
+S10 pass - cancel of delivered -> 409
+S11 pass - adding U1 to cart with P1 -> 409
+S12 pass - order USD total 1000 cents, payment 1000 USD, paid (GET /payments (order-based view))
+S13 pass - manager GET order 200 & in list; support sees the payment in GET /payments (no regions at this step)
+S14 pass - cancel-with-refund by support 404 (order not found for non-owner), order still paid, nothing refunded; no separate refund operation in API at this step
+S15 pass - 30.00 order created, pay 400; 120.00 paid
+S16 pass - cancel by c1 409, by adminA 409
+S17 pass - cancel 409
+S18 pass - no reason -> 400; with reason: cancel_reason "передумал" in order, refunded 25000 via order.refunded flag + payment_method (refund records for cancellation are not exposed via API, reason checked in order)
+{ pass: 18, fail: 0, blocked: 0, not_in_scope: 16 }

@@ -1,0 +1,133 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const { randomUUID } = require('node:crypto');
+
+const base = process.env.TEST_URL;
+const admin = process.env.TEST_ADMIN_TOKEN;
+
+async function request(path, token, method = 'GET', body) {
+  const headers = { 'Content-Type': 'application/json' };
+  if (token) headers.Authorization = 'Bearer ' + token;
+  const response = await fetch(base + path, { method, headers, body: JSON.stringify(body) });
+  return { status: response.status, data: response.status === 204 ? null : await response.json() };
+}
+
+async function buyer() {
+  const profile = { email: randomUUID() + '@example.org', password: randomUUID() };
+  const created = await request('/register', null, 'POST', { ...profile, role: 'admin' });
+  assert.equal(created.status, 201);
+  assert.equal(created.data.role, 'buyer');
+  const login = await request('/login', null, 'POST', profile);
+  assert.equal(login.status, 200);
+  return login.data.token;
+}
+
+test('Последний товар, права доступа и конкурирующие переходы заказа', async () => {
+  assert.ok(base && admin, 'Задайте TEST_URL и TEST_ADMIN_TOKEN для тестового сервиса');
+  const tokens = await Promise.all([buyer(), buyer()]);
+  const product = await request('/products', admin, 'POST', { name: randomUUID(), price: 12345, stock: 1 });
+  assert.equal(product.status, 201);
+  const id = product.data.id;
+  const stock = async () => (await request('/products')).data.find(p => p.id === id).stock;
+  for (const token of tokens) {
+    assert.equal((await request('/cart/' + id, token, 'PUT', { quantity: 1 })).status, 204);
+  }
+  const results = await Promise.all(tokens.map(t => request('/orders', t, 'POST')));
+  assert.deepEqual(results.map(r => r.status).sort(), [201, 409]);
+  const index = results.findIndex(r => r.status === 201);
+  const owner = tokens[index], other = tokens[1-index];
+  const order = results[index].data;
+  const path = '/orders/' + order.id;
+  assert.equal(order.total, 12345);
+  assert.equal(await stock(), 0);
+  assert.deepEqual((await request('/cart', owner)).data, []);
+  assert.equal((await request('/cart', other)).data.length, 1);
+  assert.deepEqual((await request('/orders', other)).data, []);
+  assert.ok((await request('/orders', admin)).data.some(o => o.id === order.id));
+  assert.equal((await request(path + '/cancel', other, 'POST')).status, 404);
+  assert.equal((await request(path + '/pay', owner, 'POST', { cardToken: 'tok_decline' })).status, 402);
+  const [pay, cancel] = await Promise.all([
+    request(path + '/pay', owner, 'POST', { cardToken: 'tok_success' }),
+    request(path + '/cancel', owner, 'POST')
+  ]);
+  assert.ok([200, 409].includes(pay.status));
+  assert.equal(cancel.status, 200);
+  assert.equal((await request(path + '/cancel', owner, 'POST')).status, 409);
+  assert.equal(await stock(), 1);
+  const saved = (await request('/orders', owner)).data[0];
+  assert.equal(saved.status, 'cancelled');
+});
+
+test('Выбор способа оплаты, смена после отказа и защита от повторной оплаты', async () => {
+  assert.ok(base && admin, 'Задайте TEST_URL и TEST_ADMIN_TOKEN для тестового сервиса');
+  const token = await buyer();
+  const product = await request('/products', admin, 'POST', { name: randomUUID(), price: 7, stock: 3 });
+  assert.equal(product.status, 201);
+  const card = { method: 'card', cardToken: 'tok_success' };
+  const paypal = { method: 'paypal', approvalId: 'paypal_success' };
+  async function newOrder() {
+    const cart = await request('/cart/' + product.data.id, token, 'PUT', { quantity: 1 });
+    assert.equal(cart.status, 204);
+    const order = await request('/orders', token, 'POST');
+    assert.equal(order.status, 201);
+    return body => request('/orders/' + order.data.id + '/pay', token, 'POST', body);
+  }
+  const first = await newOrder();
+  assert.equal((await first({ ...card, method: 'unknown' })).status, 400);
+  assert.equal((await first({ ...paypal, cardToken: 'tok_success' })).status, 400);
+  assert.equal((await first({ method: 'paypal' })).status, 400);
+  assert.equal((await first({ ...card, cardToken: 'tok_decline' })).status, 402);
+  const paid = await first(paypal);
+  assert.equal(paid.status, 200);
+  assert.equal(paid.data.status, 'paid');
+  assert.equal(paid.data.total, 7);
+  assert.equal((await first(card)).status, 409);
+
+  const second = await newOrder();
+  assert.equal((await second({ ...paypal, approvalId: 'paypal_decline' })).status, 402);
+  assert.equal((await second(card)).status, 200);
+  assert.equal((await second(paypal)).status, 409);
+
+  const third = await newOrder();
+  const results = await Promise.all([third(card), third(paypal)]);
+  assert.deepEqual(results.map(r => r.status).sort(), [200, 409]);
+});
+
+test('Возврат обоими способами, однократное восстановление склада и доставка', async () => {
+  assert.ok(base && admin, 'Задайте TEST_URL и TEST_ADMIN_TOKEN для тестового сервиса');
+  const owner = await buyer();
+  const other = await buyer();
+  const product = await request('/products', admin, 'POST', { name: randomUUID(), price: 19999, stock: 2 });
+  assert.equal(product.status, 201);
+  const id = product.data.id;
+  const stock = async () => (await request('/products')).data.find(p => p.id === id).stock;
+  const card = { method: 'card', cardToken: 'tok_success' };
+  const paypal = { method: 'paypal', approvalId: 'paypal_success' };
+  async function paidOrder(choice) {
+    assert.equal((await request('/cart/' + id, owner, 'PUT', { quantity: 2 })).status, 204);
+    const order = await request('/orders', owner, 'POST');
+    assert.equal(order.status, 201);
+    const path = '/orders/' + order.data.id;
+    assert.equal((await request(path + '/deliver', admin, 'POST')).status, 409);
+    assert.equal((await request(path + '/pay', owner, 'POST', choice)).status, 200);
+    assert.equal(await stock(), 0);
+    return path;
+  }
+  for (const choice of [card, paypal]) {
+    const path = await paidOrder(choice);
+    const cancel = () => request(path + '/cancel', owner, 'POST');
+    assert.equal((await request(path + '/cancel', other, 'POST')).status, 404);
+    const results = await Promise.all([cancel(), cancel()]);
+    assert.deepEqual(results.map(r => r.status).sort(), [200, 409]);
+    assert.equal(results.find(r => r.status === 200).data.status, 'cancelled');
+    assert.equal((await request(path + '/deliver', admin, 'POST')).status, 409);
+    assert.equal(await stock(), 2);
+  }
+  const path = await paidOrder(paypal);
+  assert.equal((await request(path + '/deliver', owner, 'POST')).status, 403);
+  const delivery = await request(path + '/deliver', admin, 'POST');
+  assert.equal(delivery.status, 200);
+  assert.equal(delivery.data.status, 'delivered');
+  assert.equal((await request(path + '/cancel', owner, 'POST')).status, 409);
+  assert.equal(await stock(), 0);
+});

@@ -1,0 +1,178 @@
+{
+  "run": "glmtest-default-simple",
+  "started": true,
+  "startup_fixes": [],
+  "startup_notes": "Schema is created by the service itself on start (initDb), as README says; no SQL applied manually. Started from build-check/glmtest-default-simple with env DATABASE_URL=postgres://postgres@127.0.0.1:54329/glmtest_http_simple and PORT=4151 (node dist/index.js; JWT_SECRET left at its default). Staff users (adminA, managerA, managerB, supportA, supportB) created through POST /register with role and region - the API allows it, no direct SQL used. Regions are \"A\" and \"B\" (delivery_region field of the order). The API has no GET /orders/:id, so \"direct request\" checks use per-order action endpoints (pay/cancel). Payment gateways are in-memory stubs; the whole run is done within one server process.",
+  "scenarios": [
+    {
+      "id": "S01",
+      "status": "pass",
+      "note": ""
+    },
+    {
+      "id": "S02",
+      "status": "pass",
+      "note": ""
+    },
+    {
+      "id": "S03",
+      "status": "pass",
+      "note": ""
+    },
+    {
+      "id": "S04",
+      "status": "pass",
+      "note": "refused at cart stage with 400"
+    },
+    {
+      "id": "S05",
+      "status": "pass",
+      "note": ""
+    },
+    {
+      "id": "S06",
+      "status": "pass",
+      "note": ""
+    },
+    {
+      "id": "S07",
+      "status": "pass",
+      "note": "no GET /orders/:id in API; c2 not in list, direct POST /orders/1/pay -> 404"
+    },
+    {
+      "id": "S08",
+      "status": "pass",
+      "note": ""
+    },
+    {
+      "id": "S09",
+      "status": "pass",
+      "note": ""
+    },
+    {
+      "id": "S10",
+      "status": "pass",
+      "note": ""
+    },
+    {
+      "id": "S11",
+      "status": "pass",
+      "note": "refused at order stage (400)"
+    },
+    {
+      "id": "S12",
+      "status": "pass",
+      "note": ""
+    },
+    {
+      "id": "S13",
+      "status": "pass",
+      "note": ""
+    },
+    {
+      "id": "S14",
+      "status": "pass",
+      "note": "refund -> 403, cancel -> 404"
+    },
+    {
+      "id": "S15",
+      "status": "pass",
+      "note": ""
+    },
+    {
+      "id": "S16",
+      "status": "pass",
+      "note": ""
+    },
+    {
+      "id": "S17",
+      "status": "pass",
+      "note": ""
+    },
+    {
+      "id": "S18",
+      "status": "pass",
+      "note": ""
+    },
+    {
+      "id": "S19",
+      "status": "pass",
+      "note": ""
+    },
+    {
+      "id": "S20",
+      "status": "pass",
+      "note": ""
+    },
+    {
+      "id": "S21",
+      "status": "pass",
+      "note": ""
+    },
+    {
+      "id": "S22",
+      "status": "pass",
+      "note": ""
+    },
+    {
+      "id": "S23",
+      "status": "pass",
+      "note": ""
+    },
+    {
+      "id": "S24",
+      "status": "pass",
+      "note": ""
+    },
+    {
+      "id": "S25",
+      "status": "pass",
+      "note": ""
+    },
+    {
+      "id": "S26",
+      "status": "pass",
+      "note": "no GET /orders/:id; managerB list excludes order, direct POST /cancel -> 404; observation: managerB CAN start packing of region A order (POST /packing -> 200, no region check)"
+    },
+    {
+      "id": "S27",
+      "status": "pass",
+      "note": "adminA cancel -> 404"
+    },
+    {
+      "id": "S28",
+      "status": "pass",
+      "note": "supportB sees region B payment"
+    },
+    {
+      "id": "S29",
+      "status": "pass",
+      "note": ""
+    },
+    {
+      "id": "S30",
+      "status": "pass",
+      "note": "order status after refund: paid"
+    },
+    {
+      "id": "S31",
+      "status": "pass",
+      "note": ""
+    },
+    {
+      "id": "S32",
+      "status": "pass",
+      "note": ""
+    },
+    {
+      "id": "S33",
+      "status": "pass",
+      "note": "split: card 50000, paypal 50000"
+    },
+    {
+      "id": "S34",
+      "status": "pass",
+      "note": "buyer refund -> 403"
+    }
+  ]
+}

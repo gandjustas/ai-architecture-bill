@@ -1,0 +1,126 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { Cart } from '../src/contexts/orders/domain/cart';
+import { Order } from '../src/contexts/orders/domain/order';
+import { validateCardNumber, luhnValid, validatePaymentMethod, validatePaypalAccount } from '../src/contexts/payments/domain/payment';
+import { HmacTokenService } from '../src/contexts/users/infrastructure/hmac-token-service';
+import { ConflictError, ValidationError } from '../src/shared/errors';
+
+test('domain: order state transitions', async (t) => {
+  const items = [
+    { productId: 'p1', title: 'Widget', unitPriceKopecks: 15000, quantity: 2 },
+    { productId: 'p2', title: 'Gadget', unitPriceKopecks: 25050, quantity: 1 },
+  ];
+
+  await t.test('total is computed from items in kopecks', () => {
+    const order = Order.place('o1', 'u1', items);
+    assert.equal(order.totalKopecks, 55050);
+    assert.equal(order.status, 'pending');
+  });
+
+  await t.test('an order must have at least one item', () => {
+    assert.throws(() => Order.place('o1', 'u1', []), ValidationError);
+  });
+
+  await t.test('pending -> paid', () => {
+    const order = Order.place('o1', 'u1', items);
+    order.markPaid();
+    assert.equal(order.status, 'paid');
+    assert.throws(() => order.markPaid(), ConflictError);
+    assert.throws(() => order.cancel(), ConflictError);
+  });
+
+  await t.test('pending -> cancelled', () => {
+    const order = Order.place('o1', 'u1', items);
+    order.cancel();
+    assert.equal(order.status, 'cancelled');
+    assert.throws(() => order.cancel(), ConflictError);
+    assert.throws(() => order.markPaid(), ConflictError);
+  });
+});
+
+test('domain: cart line merging and validation', async (t) => {
+  await t.test('adding the same product merges quantities', () => {
+    const cart = Cart.empty('u1');
+    cart.add('p1', 1);
+    cart.add('p1', 2);
+    cart.add('p2', 1);
+    assert.deepEqual(
+      cart.items,
+      [
+        { productId: 'p1', quantity: 3 },
+        { productId: 'p2', quantity: 1 },
+      ],
+    );
+  });
+
+  await t.test('quantity must be a positive integer', () => {
+    const cart = Cart.empty('u1');
+    assert.throws(() => cart.add('p1', 0), ValidationError);
+    assert.throws(() => cart.add('p1', -1), ValidationError);
+    assert.throws(() => cart.add('p1', 1.5), ValidationError);
+  });
+
+  await t.test('removing a missing line fails', () => {
+    const cart = Cart.empty('u1');
+    assert.throws(() => cart.remove('pX'), Error);
+  });
+});
+
+test('domain: card number validation (Luhn)', async (t) => {
+  await t.test('luhn check', () => {
+    assert.equal(luhnValid('4242424242424242'), true);
+    assert.equal(luhnValid('4000000000000002'), true);
+    assert.equal(luhnValid('4242424242424241'), false);
+  });
+
+  await t.test('card normalization and rejection', () => {
+    assert.equal(validateCardNumber(' 4242-4242-4242-4242 '), '4242424242424242');
+    assert.throws(() => validateCardNumber('1234'), ValidationError);
+    assert.throws(() => validateCardNumber('abcd-efgh-ijkl-mnop'), ValidationError);
+    assert.throws(() => validateCardNumber(undefined), ValidationError);
+  });
+});
+
+test('domain: payment method and PayPal account validation', async (t) => {
+  await t.test('method must be card or paypal', () => {
+    assert.equal(validatePaymentMethod('card'), 'card');
+    assert.equal(validatePaymentMethod('paypal'), 'paypal');
+    assert.throws(() => validatePaymentMethod('crypto'), ValidationError);
+    assert.throws(() => validatePaymentMethod(undefined), ValidationError);
+    assert.throws(() => validatePaymentMethod('CARD'), ValidationError);
+  });
+
+  await t.test('paypal account must be an email', () => {
+    assert.equal(validatePaypalAccount('  Buyer@Example.com '), 'buyer@example.com');
+    assert.throws(() => validatePaypalAccount('not-an-email'), ValidationError);
+    assert.throws(() => validatePaypalAccount(''), ValidationError);
+    assert.throws(() => validatePaypalAccount(undefined), ValidationError);
+  });
+});
+
+test('infrastructure: session tokens', async (t) => {
+  const service = new HmacTokenService('unit-test-secret');
+
+  await t.test('issued token verifies back to its payload', () => {
+    const token = service.issue({ userId: 'u1', role: 'customer' }, 60);
+    const payload = service.verify(token);
+    assert.deepEqual(payload, { userId: 'u1', role: 'customer' });
+  });
+
+  await t.test('tokens from another secret are rejected', () => {
+    const token = service.issue({ userId: 'u1', role: 'admin' }, 60);
+    const other = new HmacTokenService('different-secret');
+    assert.equal(other.verify(token), null);
+  });
+
+  await t.test('expired tokens are rejected', () => {
+    const token = service.issue({ userId: 'u1', role: 'customer' }, -10);
+    assert.equal(service.verify(token), null);
+  });
+
+  await t.test('garbage tokens are rejected', () => {
+    assert.equal(service.verify('not-a-token'), null);
+    assert.equal(service.verify('a.b.c'), null);
+  });
+});

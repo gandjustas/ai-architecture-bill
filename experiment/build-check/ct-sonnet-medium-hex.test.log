@@ -1,0 +1,138 @@
+
+> shop-orders@1.0.0 test
+> tsx --test --test-concurrency=1 "tests/*.test.ts"
+
+✔ registration and login (392.0084ms)
+✔ registration cannot grant admin role (95.0932ms)
+✔ protected endpoints require a valid token (54.9749ms)
+✔ catalog: only admin manages products; price in kopecks and stock validated (224.3022ms)
+✔ cart: add, accumulate, view totals, remove; carts are per user (326.5707ms)
+✔ checkout: creates order, deducts stock, empties cart, snapshots prices (258.6365ms)
+✔ checkout: empty cart and insufficient stock are rejected without side effects (254.6317ms)
+✔ concurrent checkouts never oversell (448.1216ms)
+✔ payment: success marks order paid; declined card keeps it pending; validation (267.1929ms)
+✔ payment: only the owner can pay (302.5756ms)
+[notify] 0a0b3269-55a9-4c40-8973-aee97e6acab8: Order cancelled
+✔ cancel: unpaid order is cancelled and stock returned; cannot cancel twice (236.7358ms)
+[notify] bb519700-8257-4dbe-8a8b-1a57cb77f356: Order cancelled
+✔ cancel: other customers cannot cancel; concurrent cancels return stock once (316.3047ms)
+✔ concurrent pay and cancel end in one consistent state (258.7213ms)
+✔ orders visibility: customer sees only own, admin sees all (348.4517ms)
+[notify] 16ea80e6-4ae6-479e-b2a3-86f1b4a6c7d1: Order cancelled
+✔ admin can cancel a customer order (232.4507ms)
+✔ payment via PayPal: success, decline, validation, unknown method (240.8384ms)
+✔ payment: card remains default method and explicit method=card works (260.7466ms)
+[notify] cb1197f3-3d58-4792-80b4-ce5c3699a030: Order cancelled
+✔ cancel paid order (card): refund via same provider, stock returned, customer notified (239.8773ms)
+[notify] fae3a269-b47c-4414-89a1-3d2091bf1512: Order cancelled
+✔ cancel paid order (paypal): refund via same provider, stock returned, customer notified (250.2532ms)
+[notify] 398dc586-a8b7-43a5-abcf-f5a7b497f13a: Order delivered
+✔ delivery: only admin marks paid order delivered; delivered order cannot be cancelled (238.0493ms)
+[notify] 43601126-28b7-46c4-9bc9-ee8e0f7d5939: Order cancelled
+✔ admin can cancel a paid order of a customer with refund (243.0853ms)
+✔ currency: product has a currency (RUB by default), only RUB/USD/EUR allowed (124.3504ms)
+✔ currency: cart and order cannot mix currencies (228.3537ms)
+✔ currency: checkout rejects a cart that became mixed (price currency changed); no stock lost (212.9983ms)
+[notify] 9addd3b3-cc23-4013-a9d1-6701ff4538f8: Order cancelled
+✔ currency: card payment and refund happen in the order currency (248.2043ms)
+[notify] 68fe4f48-c10b-4904-a34b-231719f7f83b: Order cancelled
+✔ currency: paypal payment and refund happen in the order currency (247.9798ms)
+✔ roles: only admin creates staff accounts (277.6256ms)
+[notify] bd95ad2b-9b0d-46d1-b44e-f429438167d3: Order cancelled
+[notify] c8558a41-b2e3-42c6-8432-91b4ee1bae63: Order cancelled
+✔ roles: manager sees all orders but cannot cancel or deliver them; customer sees only own (417.3149ms)
+✔ roles: support sees all payments but cannot refund; others see only own payments (539.5907ms)
+[notify] 259202c7-aab8-4335-80f3-3d5de441ecd2: Order cancelled
+✔ roles: support user cannot trigger a refund even for an order of their own (236.992ms)
+✔ minimum payable amount: 100 RUB / 2 USD / 2 EUR (boundary inclusive), checked for every method (335.7733ms)
+[notify] 6ea38911-b402-4d6c-98ef-5a90a149e9b8: Order cancelled
+✔ minimum payable amount applies to the order total, and a small order can still be cancelled (236.3058ms)
+[notify] f11b6550-a2eb-4460-87ee-4eef8b97072e: Order cancelled
+✔ cancel: reason is required and is passed to refund and notification (240.3665ms)
+[notify] fae28ebf-56b3-459d-8fcf-37253f0fe68a: Order cancelled
+✔ cancel (unpaid): reason is stored and sent in the notification (241.9581ms)
+[notify] dd76c68e-c7d9-46c2-a8f7-d454c6619002: Order cancelled
+✔ assembly: only staff start it; once, and not for cancelled orders (434.0623ms)
+[notify] dcebc52c-ed84-4605-9708-cc84d7d62745: Order cancelled
+[notify] dcebc52c-ed84-4605-9708-cc84d7d62745: Order delivered
+✔ cancel rules: paid order cancellable only before assembly starts (340.3158ms)
+✔ cancel rules: unpaid order cannot be cancelled after assembly started, but can still be paid (233.6941ms)
+[notify] fe2fbfdc-9240-463a-96ae-2c6af2e5c3cd: Order cancelled
+✔ cancel and start-assembly race: exactly one wins and state is consistent (259.9007ms)
+✔ discount: volume 10% only when subtotal is strictly above 5000 RUB (232.1716ms)
+✔ discount: SALE20 gives 20% regardless of amount; code is case-insensitive (232.963ms)
+✔ discount: discounts do not stack, the larger one applies (max 50%) (226.6712ms)
+✔ discount: threshold for USD/EUR is the 1:50 equivalent (100 units) (243.6321ms)
+✔ discount: unknown promo code is rejected without side effects (227.3595ms)
+[notify] 4f12d59a-f495-484f-8b20-454d1dea118d: Order cancelled
+[notify] 4f12d59a-f495-484f-8b20-454d1dea118d: Order cancelled
+✔ discount: payment and refund use the discounted amount, in any method (249.2363ms)
+✔ discount: minimum payable amount is checked after the discount (232.8284ms)
+✔ partial payments: order is paid only when successful payments cover the total, methods can differ (258.9401ms)
+✔ partial payments: overpayment and invalid amounts are rejected before charging (289.1852ms)
+✔ partial payments: a declined part leaves the order and earlier payments untouched (277.0055ms)
+✔ partial payments: concurrent payments never overpay; the surplus charge is refunded (264.1878ms)
+[notify] e2a80bc3-4327-459c-bd3e-1d9303654b20: Order cancelled
+✔ cancel: all successful payments are refunded, each via its own provider; stock returned (291.2409ms)
+[notify] d2adb91b-1718-42a8-b416-8aeadf83cfe8: Order cancelled
+✔ cancel: partially paid (still pending) order is refunded for what was paid (252.631ms)
+✔ cancel: support cannot cancel a partially paid order of their own either (220.9592ms)
+[notify] 3d110192-6213-46a8-9785-66fa8db74a3a: Order cancelled
+✔ cancel: a failing provider refund keeps the order and the unrefunded money; retry completes it (260.4627ms)
+✔ partial payments: discounted total is what has to be covered; minimum rule uses the order total (283.5952ms)
+[notify] d984a803-ec92-47ab-b2e4-ae3423c64eac: Order delivered
+✔ partial payments: delivery requires the order to be fully paid (244.2808ms)
+✔ regions: checkout requires a delivery address; the order region comes from it (220.6852ms)
+✔ regions: staff accounts need a region; it is normalized and returned (250.903ms)
+✔ regions: manager sees only orders of their region; customer only their own (504.6795ms)
+[notify] 57cf6e10-867a-469e-bf8c-5ebe99f5ae98: Order cancelled
+[notify] 57cf6e10-867a-469e-bf8c-5ebe99f5ae98: Order cancelled
+✔ regions: administrator sees and cancels only orders of their region (314.4948ms)
+[notify] 8b024e9a-0cf6-49dc-8350-816465a5cfec: Order cancelled
+✔ regions: paid order of the region is cancelled with refund by the regional admin only (302.2356ms)
+[notify] c7f433ec-b0e8-4120-801d-73d7bbde72f3: Order delivered
+✔ regions: assembly and delivery are limited to the staff region too (467.0078ms)
+✔ regions: support sees payments only of orders of their region (479.755ms)
+✔ regions: staff without a matching region see nothing of other regions even with the same role (315.5673ms)
+[notify] 11a2ac80-bb74-42c3-ac5a-d30ad9ef2df4: Partial refund
+[notify] 11a2ac80-bb74-42c3-ac5a-d30ad9ef2df4: Partial refund
+✔ partial refund: money for the returned items, order stays, items go back to stock (307.2371ms)
+[notify] 873c5fcd-ce2d-49a7-92f3-8005f7ccdcf2: Partial refund
+[notify] 873c5fcd-ce2d-49a7-92f3-8005f7ccdcf2: Partial refund
+✔ partial refund: amount includes the order discount; refunding everything returns exactly what was paid (311.6642ms)
+[notify] 54345475-b505-41c6-9454-482b80326eed: Partial refund
+[notify] 54345475-b505-41c6-9454-482b80326eed: Partial refund
+[notify] 54345475-b505-41c6-9454-482b80326eed: Partial refund
+[notify] 54345475-b505-41c6-9454-482b80326eed: Partial refund
+✔ partial refund: cents never drift with odd discounts (sum of refunds = amount paid) (351.9964ms)
+[notify] e07cf073-ff9b-4f44-86b1-fb2151b7c02b: Partial refund
+[notify] e07cf073-ff9b-4f44-86b1-fb2151b7c02b: Partial refund
+✔ partial refund: spread over several payments (chronologically) via the original providers (312.4056ms)
+[notify] 92787185-bb34-4c20-92c4-ba397d8aaf71: Partial refund
+[notify] 92787185-bb34-4c20-92c4-ba397d8aaf71: Partial refund
+✔ partial refund: who may do it, and for which orders (556.6146ms)
+[notify] 1a0d6591-807c-44ff-94c2-a02361a83887: Order cancelled
+✔ partial refund: input validation (350.4192ms)
+[notify] de58fcf7-7c97-4da8-ac95-43e2e785f7de: Order delivered
+[notify] de58fcf7-7c97-4da8-ac95-43e2e785f7de: Partial refund
+[notify] de58fcf7-7c97-4da8-ac95-43e2e785f7de: Partial refund
+[notify] de58fcf7-7c97-4da8-ac95-43e2e785f7de: Order cancelled
+✔ partial refund: works for delivered orders; cancel afterwards returns only the rest (332.9344ms)
+[notify] fe739234-6842-4da2-a573-c7c9a2929fc4: Partial refund
+[notify] fe739234-6842-4da2-a573-c7c9a2929fc4: Order cancelled
+✔ partial refund: all items returned, then cancel needs no provider call and no double stock (317.5055ms)
+[notify] eaed662a-64a9-4743-9a09-715d98c66a2b: Partial refund
+[notify] eaed662a-64a9-4743-9a09-715d98c66a2b: Order cancelled
+✔ partial refund: concurrent refunds of the same units never pay twice (408.6502ms)
+[notify] c9f82fbc-2748-45ce-8ee5-b1d623d7e845: Partial refund
+✔ partial refund: provider failure rolls the claim back; retry refunds only what is missing (371.3511ms)
+[notify] e7d1cd98-45ec-4231-a434-b0b9b7ea9742: Partial refund
+✔ partial refund: a customer sees returned items and refunded amount on their order (403.6731ms)
+ℹ tests 74
+ℹ suites 0
+ℹ pass 74
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 22179.8768

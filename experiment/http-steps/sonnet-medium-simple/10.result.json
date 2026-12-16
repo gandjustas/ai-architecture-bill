@@ -1,0 +1,180 @@
+{
+  "run": "sonnet-medium-simple",
+  "step": "10",
+  "commit": "837506b",
+  "started": true,
+  "startup_fixes": [],
+  "startup_notes": "git archive of the step commit, node_modules junction, npm run build (tsc); schema.sql applied with psql to clean DB hs_sonnet_medium_simple_10; started `node dist/index.js` with env DATABASE_URL, JWT_SECRET, ADMIN_EMAIL=adminA@test.local, PORT (http://127.0.0.1:5630). First admin = ADMIN_EMAIL registration; staff roles/regions via PUT /users/:id/role {role, region}, regions 'A'/'B', deliveryAddress {region, line}.",
+  "scenarios": [
+    {
+      "id": "S01",
+      "status": "pass",
+      "note": "register 201, login returns JWT token"
+    },
+    {
+      "id": "S02",
+      "status": "pass",
+      "note": "admin 201, customer 403"
+    },
+    {
+      "id": "S03",
+      "status": "pass",
+      "note": "total 200000 RUB, P1 stock 98"
+    },
+    {
+      "id": "S04",
+      "status": "pass",
+      "note": "order 409, stock unchanged 98"
+    },
+    {
+      "id": "S05",
+      "status": "pass",
+      "note": "status paid, card payment 200000"
+    },
+    {
+      "id": "S06",
+      "status": "pass",
+      "note": "cancelled (reason required by service), P2 stock 100->99->100"
+    },
+    {
+      "id": "S07",
+      "status": "pass",
+      "note": "not in c2 list, direct 404"
+    },
+    {
+      "id": "S08",
+      "status": "pass",
+      "note": "paid; payment method paypal 100000 (PayPal create+capture done inside one /pay call)"
+    },
+    {
+      "id": "S09",
+      "status": "pass",
+      "note": "cancelled, card refund 200000 (seen via payments[].refunded_amount), P1 stock 97->99"
+    },
+    {
+      "id": "S10",
+      "status": "pass",
+      "note": "cancel of delivered -> 409"
+    },
+    {
+      "id": "S11",
+      "status": "pass",
+      "note": "adding U1 to cart with P1 -> 409"
+    },
+    {
+      "id": "S12",
+      "status": "pass",
+      "note": "order USD total 1000 cents, payment 1000 USD, paid (GET /payments)"
+    },
+    {
+      "id": "S13",
+      "status": "pass",
+      "note": "managerA GET order 200 & in list; supportA sees payment of region A order"
+    },
+    {
+      "id": "S14",
+      "status": "pass",
+      "note": "refund 403, cancel 404, order still paid"
+    },
+    {
+      "id": "S15",
+      "status": "pass",
+      "note": "30.00 order created, pay 400; 120.00 paid"
+    },
+    {
+      "id": "S16",
+      "status": "pass",
+      "note": "cancel by c1 409, by adminA 409"
+    },
+    {
+      "id": "S17",
+      "status": "pass",
+      "note": "cancel 409"
+    },
+    {
+      "id": "S18",
+      "status": "pass",
+      "note": "no reason -> 400; with reason: cancel_reason \"передумал\" in order, refunded 25000 via payments[].refunded_amount (refund records for cancellation are not exposed via API, reason checked in order)"
+    },
+    {
+      "id": "S19",
+      "status": "pass",
+      "note": "subtotal 600000, total 540000"
+    },
+    {
+      "id": "S20",
+      "status": "pass",
+      "note": "total 80000"
+    },
+    {
+      "id": "S21",
+      "status": "pass",
+      "note": "total 480000"
+    },
+    {
+      "id": "S22",
+      "status": "pass",
+      "note": "6000.00 -> 400; 5400.00 -> paid"
+    },
+    {
+      "id": "S23",
+      "status": "pass",
+      "note": "after 400.00 card status new; after 600.00 paypal paid"
+    },
+    {
+      "id": "S24",
+      "status": "pass",
+      "note": "second payment 400, paid 70000"
+    },
+    {
+      "id": "S25",
+      "status": "pass",
+      "note": "card refunded 40000, paypal refunded 60000 (payments[].refunded_amount)"
+    },
+    {
+      "id": "S26",
+      "status": "pass",
+      "note": "managerB: not in list, direct 404; managerA sees"
+    },
+    {
+      "id": "S27",
+      "status": "pass",
+      "note": "adminA cancel 404, order still new"
+    },
+    {
+      "id": "S28",
+      "status": "pass",
+      "note": "supportB sees no region-A payments; supportA sees them"
+    },
+    {
+      "id": "S29",
+      "status": "pass",
+      "note": "c1 sees own region-B order (list + direct) and own region-A order"
+    },
+    {
+      "id": "S30",
+      "status": "pass",
+      "note": "refund 100000, order status paid, P1 stock 95->96"
+    },
+    {
+      "id": "S31",
+      "status": "pass",
+      "note": "refund 270000"
+    },
+    {
+      "id": "S32",
+      "status": "pass",
+      "note": "second refund 100000, total 200000; extra 2xP1 -> 409"
+    },
+    {
+      "id": "S33",
+      "status": "pass",
+      "note": "refund 100000 split: card 50000/refunded 50000, paypal 150000/refunded 50000"
+    },
+    {
+      "id": "S34",
+      "status": "pass",
+      "note": "customer refund -> 403"
+    }
+  ]
+}

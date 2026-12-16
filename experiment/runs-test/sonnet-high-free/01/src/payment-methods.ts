@@ -1,0 +1,81 @@
+import { badRequest } from './errors.js';
+import { kopecksToDecimal, luhnValid } from './gateway.js';
+import type { CardDetails, ChargeResult, PayPalClient, PaymentGateway } from './gateway.js';
+import { asObject, requireInt, requireString } from './validation.js';
+
+export type PaymentMethod = 'card' | 'paypal';
+
+export interface PaymentProviders {
+  card: PaymentGateway;
+  paypal: PayPalClient;
+}
+
+/** A parsed, validated payment request, independent of the provider behind it. */
+export interface PaymentAttempt {
+  method: PaymentMethod;
+  cardLast4: string | null;
+  payerEmail: string | null;
+  charge(order: { id: number; totalKopecks: number }): Promise<ChargeResult>;
+}
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function parseCard(raw: unknown): CardDetails {
+  const body = asObject(raw);
+  const number = requireString(body, 'number', { max: 32 }).replace(/[\s-]/g, '');
+  if (!/^\d{12,19}$/.test(number) || !luhnValid(number)) throw badRequest('Invalid card number');
+  const expMonth = requireInt(body, 'expMonth', 1, 12);
+  const expYear = requireInt(body, 'expYear', 2000, 2200);
+  const now = new Date();
+  if (
+    expYear < now.getUTCFullYear() ||
+    (expYear === now.getUTCFullYear() && expMonth < now.getUTCMonth() + 1)
+  ) {
+    throw badRequest('Card has expired');
+  }
+  const cvc = requireString(body, 'cvc', { max: 4 });
+  if (!/^\d{3,4}$/.test(cvc)) throw badRequest('Invalid cvc');
+  return { number, expMonth, expYear, cvc };
+}
+
+/**
+ * Request body: { method: "card", card: {...} } or { method: "paypal", paypal: { email } }.
+ * A missing method means "card" (the original request shape).
+ */
+export function parsePaymentRequest(raw: unknown, providers: PaymentProviders): PaymentAttempt {
+  const body = asObject(raw);
+  const method = body.method === undefined ? 'card' : body.method;
+
+  if (method === 'card') {
+    const card = parseCard(body.card);
+    return {
+      method: 'card',
+      cardLast4: card.number.slice(-4),
+      payerEmail: null,
+      charge: (order) => providers.card.charge(card, order.totalKopecks, order.id),
+    };
+  }
+
+  if (method === 'paypal') {
+    const pp = asObject(body.paypal);
+    const email = requireString(pp, 'email', { max: 254 }).toLowerCase();
+    if (!EMAIL_RE.test(email)) throw badRequest('Invalid PayPal account email');
+    return {
+      method: 'paypal',
+      cardLast4: null,
+      payerEmail: email,
+      async charge(order): Promise<ChargeResult> {
+        const created = await providers.paypal.createOrder({
+          referenceId: `order-${order.id}`,
+          amount: { currencyCode: 'RUB', value: kopecksToDecimal(order.totalKopecks) },
+        });
+        const capture = await providers.paypal.captureOrder(created.id, { email });
+        return capture.status === 'COMPLETED'
+          ? { approved: true, reference: `${created.id}/${capture.id}` }
+          : { approved: false, reason: (capture.statusDetails ?? 'declined').toLowerCase() };
+      },
+    };
+  }
+
+  throw badRequest('Unsupported payment method (use "card" or "paypal")');
+}

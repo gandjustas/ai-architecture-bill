@@ -1,0 +1,156 @@
+import { Router } from "express";
+import { PoolClient } from "pg";
+import { pool, withTransaction } from "../db";
+import { requireAuth, requireCustomer, AuthUser } from "../auth";
+import { badRequest, conflict, forbidden, idParam, notFound } from "../errors";
+import { charge, validateCard } from "../payment-gateway";
+
+export const ordersRouter = Router();
+ordersRouter.use(requireAuth);
+
+const ORDER_COLS = "id, user_id, status, total_kopecks, created_at, paid_at, cancelled_at";
+
+async function withItems(orders: any[]) {
+  if (!orders.length) return orders;
+  const { rows } = await pool.query(
+    `SELECT order_id, product_id, name, price_kopecks, quantity
+     FROM order_items WHERE order_id = ANY($1::bigint[]) ORDER BY id`,
+    [orders.map((o) => o.id)]
+  );
+  return orders.map((o) => ({ ...o, items: rows.filter((r) => r.order_id === o.id) }));
+}
+
+/** Заказ с блокировкой строки; покупатель видит только свои заказы (чужие — 404). */
+async function lockOrder(c: PoolClient, id: number, user: AuthUser) {
+  const { rows } = await c.query(`SELECT ${ORDER_COLS} FROM orders WHERE id = $1 FOR UPDATE`, [id]);
+  const o = rows[0];
+  if (!o || (user.role !== "admin" && o.user_id !== user.id)) throw notFound("Заказ не найден");
+  return o;
+}
+
+// Оформление заказа из корзины: списание остатков, очистка корзины.
+ordersRouter.post("/", requireCustomer, async (req, res) => {
+  const userId = req.user!.id;
+  const order = await withTransaction(async (c) => {
+    // Блокируем товары в порядке id — исключает взаимные блокировки и гонки по остаткам.
+    const { rows: lines } = await c.query(
+      `SELECT p.id, p.name, p.price_kopecks, p.stock, p.active, ci.quantity
+       FROM cart_items ci JOIN products p ON p.id = ci.product_id
+       WHERE ci.user_id = $1 ORDER BY p.id FOR UPDATE OF p`,
+      [userId]
+    );
+    if (!lines.length) throw badRequest("Корзина пуста");
+    for (const l of lines) {
+      if (!l.active) throw conflict(`Товар «${l.name}» снят с продажи`);
+      if (l.stock < l.quantity) throw conflict(`Товара «${l.name}» на складе только ${l.stock} шт.`);
+    }
+    const total = lines.reduce((s: number, l: any) => s + l.price_kopecks * l.quantity, 0);
+    const { rows } = await c.query(
+      `INSERT INTO orders (user_id, status, total_kopecks) VALUES ($1, 'new', $2) RETURNING ${ORDER_COLS}`,
+      [userId, total]
+    );
+    const o = rows[0];
+    for (const l of lines) {
+      await c.query("UPDATE products SET stock = stock - $1 WHERE id = $2", [l.quantity, l.id]);
+      await c.query(
+        `INSERT INTO order_items (order_id, product_id, name, price_kopecks, quantity) VALUES ($1, $2, $3, $4, $5)`,
+        [o.id, l.id, l.name, l.price_kopecks, l.quantity]
+      );
+    }
+    await c.query("DELETE FROM cart_items WHERE user_id = $1", [userId]);
+    return o;
+  });
+  res.status(201).json((await withItems([order]))[0]);
+});
+
+// Покупатель — свои заказы, администратор — все (опционально ?userId=, ?status=).
+ordersRouter.get("/", async (req, res) => {
+  const user = req.user!;
+  const conds: string[] = [];
+  const vals: unknown[] = [];
+  if (user.role === "admin") {
+    if (req.query.userId !== undefined) {
+      vals.push(idParam(req.query.userId));
+      conds.push(`user_id = $${vals.length}`);
+    }
+  } else {
+    vals.push(user.id);
+    conds.push(`user_id = $${vals.length}`);
+  }
+  if (req.query.status !== undefined) {
+    if (!["new", "paid", "cancelled"].includes(String(req.query.status))) throw badRequest("Неизвестный статус");
+    vals.push(String(req.query.status));
+    conds.push(`status = $${vals.length}`);
+  }
+  const { rows } = await pool.query(
+    `SELECT ${ORDER_COLS} FROM orders ${conds.length ? "WHERE " + conds.join(" AND ") : ""} ORDER BY id DESC`,
+    vals
+  );
+  res.json(await withItems(rows));
+});
+
+ordersRouter.get("/:id", async (req, res) => {
+  const user = req.user!;
+  const { rows } = await pool.query(`SELECT ${ORDER_COLS} FROM orders WHERE id = $1`, [idParam(req.params.id)]);
+  const o = rows[0];
+  if (!o || (user.role !== "admin" && o.user_id !== user.id)) throw notFound("Заказ не найден");
+  res.json((await withItems([o]))[0]);
+});
+
+// Оплата картой через шлюз-заглушку. Данные карты не сохраняются (только последние 4 цифры).
+ordersRouter.post("/:id/pay", requireCustomer, async (req, res) => {
+  const id = idParam(req.params.id);
+  const card = req.body?.card ?? {};
+  const cardData = {
+    number: typeof card.number === "string" ? card.number.replace(/[\s-]/g, "") : "",
+    expMonth: Number(card.expMonth),
+    expYear: Number(card.expYear),
+    cvc: typeof card.cvc === "string" ? card.cvc : "",
+  };
+  const cardError = validateCard(cardData);
+  if (cardError) throw badRequest(cardError);
+
+  const result = await withTransaction(async (c) => {
+    // Блокировка заказа защищает от двойной оплаты и от гонки оплаты с отменой.
+    const o = await lockOrder(c, id, req.user!);
+    if (o.status === "paid") throw conflict("Заказ уже оплачен");
+    if (o.status === "cancelled") throw conflict("Заказ отменён");
+    const r = await charge(cardData, o.total_kopecks);
+    await c.query(
+      `INSERT INTO payments (order_id, amount_kopecks, status, gateway_ref, card_last4)
+       VALUES ($1, $2, $3, $4, $5)`,
+      [id, o.total_kopecks, r.ok ? "succeeded" : "declined", r.reference ?? null, cardData.number.slice(-4)]
+    );
+    if (!r.ok) return { declined: r.reason ?? "Платёж отклонён" };
+    const { rows } = await c.query(
+      `UPDATE orders SET status = 'paid', paid_at = now() WHERE id = $1 RETURNING ${ORDER_COLS}`,
+      [id]
+    );
+    return { order: rows[0] };
+  });
+  if ("declined" in result) return res.status(402).json({ error: result.declined });
+  res.json((await withItems([result.order]))[0]);
+});
+
+// Отмена неоплаченного заказа с возвратом остатков на склад.
+ordersRouter.post("/:id/cancel", async (req, res) => {
+  const id = idParam(req.params.id);
+  const order = await withTransaction(async (c) => {
+    const o = await lockOrder(c, id, req.user!);
+    if (o.status === "paid") throw conflict("Оплаченный заказ отменить нельзя");
+    if (o.status === "cancelled") throw conflict("Заказ уже отменён");
+    const { rows: items } = await c.query(
+      "SELECT product_id, quantity FROM order_items WHERE order_id = $1 ORDER BY product_id",
+      [id]
+    );
+    for (const it of items) {
+      await c.query("UPDATE products SET stock = stock + $1 WHERE id = $2", [it.quantity, it.product_id]);
+    }
+    const { rows } = await c.query(
+      `UPDATE orders SET status = 'cancelled', cancelled_at = now() WHERE id = $1 RETURNING ${ORDER_COLS}`,
+      [id]
+    );
+    return rows[0];
+  });
+  res.json((await withItems([order]))[0]);
+});

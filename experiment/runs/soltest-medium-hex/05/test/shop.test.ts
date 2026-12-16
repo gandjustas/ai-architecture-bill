@@ -1,0 +1,657 @@
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { once } from 'node:events';
+import type { Server } from 'node:http';
+import { after, before, test } from 'node:test';
+import { composeApp, composeUsers } from '../src/composition';
+import { configuredPort, requiredEnv } from '../src/config';
+import { database, migrate } from '../src/infrastructure/database';
+import type { Product as CatalogProduct } from '../src/catalog/domain';
+import type { Order as DomainOrder, OrderItem } from '../src/orders/domain';
+import { PayPalAdapter } from '../src/payments/infrastructure/paypal-adapter';
+import type { Currency } from '../src/shared/currency';
+import type { User } from '../src/users/contract';
+
+const schema = `shop_test_${randomUUID().replaceAll('-', '')}`;
+const pool = database(requiredEnv('DATABASE_URL'), schema);
+const password = 'test-password-123';
+const port = configuredPort();
+let server: Server | undefined;
+let adminToken: string;
+let managerToken: string;
+let supportToken: string;
+
+type Session = { user: User; token: string; expiresAt: string };
+type Product = CatalogProduct & { priceKopecks?: number };
+type Order = Omit<DomainOrder, 'items'> & {
+  totalKopecks?: number;
+  items: (OrderItem & { unitPriceKopecks?: number })[];
+};
+type Cart = { product: Product; quantity: number }[];
+
+async function request(path: string, method: string, token?: string, body?: unknown) {
+  const headers: Record<string, string> = {};
+  if (token) headers.Authorization = `Bearer ${token}`;
+  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  return fetch(`http://127.0.0.1:${port}${path}`, { method, headers, body: JSON.stringify(body) });
+}
+
+async function expectStatus<T = unknown>(response: Response, status: number): Promise<T> {
+  const text = await response.text();
+  assert.equal(response.status, status, text);
+  return text ? JSON.parse(text) as T : undefined as T;
+}
+
+async function expectError(response: Response, status: number, error: string) {
+  assert.equal((await expectStatus<{ error: string }>(response, status)).error, error);
+}
+
+async function login(email: string): Promise<Session> {
+  return expectStatus<Session>(await request('/auth/login', 'POST', undefined, { email, password }), 200);
+}
+
+async function customer(): Promise<Session> {
+  const email = `${randomUUID()}@example.test`;
+  await expectStatus(await request('/auth/register', 'POST', undefined, { email, password }), 201);
+  return login(email);
+}
+
+async function product(name: string, stock: number, priceMinorUnits = 12_345, currency: Currency = 'RUB'): Promise<Product> {
+  return expectStatus<Product>(await request('/products', 'POST', adminToken, { name, priceMinorUnits, currency, stock }), 201);
+}
+
+async function setQuantity(token: string, productId: string, quantity: number) {
+  await expectStatus(await request(`/cart/items/${productId}`, 'PUT', token, { quantity }), 204);
+}
+
+async function checkout(token: string): Promise<Order> {
+  return expectStatus<Order>(await request('/orders', 'POST', token), 201);
+}
+
+async function stock(id: string): Promise<number> {
+  const products = await expectStatus<Product[]>(await request('/products', 'GET'), 200);
+  const entry = products.find(product => product.id === id);
+  assert.ok(entry);
+  return entry.stock;
+}
+
+before(async () => {
+  await migrate(pool, schema);
+  await migrate(pool, schema);
+  const users = composeUsers(pool);
+  await users.createStaff('admin', 'admin@example.test', password);
+  await users.createStaff('manager', 'manager@example.test', password);
+  await users.createStaff('support', 'support@example.test', password);
+  server = composeApp(pool).listen(port, '127.0.0.1');
+  await once(server, 'listening');
+  adminToken = (await login('admin@example.test')).token;
+  const manager = await login('manager@example.test');
+  const support = await login('support@example.test');
+  assert.equal(manager.user.role, 'manager');
+  assert.equal(support.user.role, 'support');
+  managerToken = manager.token;
+  supportToken = support.token;
+});
+
+after(async () => {
+  try {
+    if (server?.listening) {
+      const activeServer = server;
+      await new Promise<void>((resolve, reject) => {
+        activeServer.close(error => error ? reject(error) : resolve());
+      });
+    }
+  } finally {
+    try {
+      await pool.query(`DROP SCHEMA IF EXISTS "${schema}" CASCADE`);
+    } finally {
+      await pool.end();
+    }
+  }
+});
+
+test('registers customers and authenticates them, with admin accounts provisioned separately', async () => {
+  const email = 'Alice@Example.test';
+  const account = await expectStatus<User>(
+    await request('/auth/register', 'POST', undefined, { email, password, role: 'admin' }), 201,
+  );
+  assert.deepEqual(account, { id: account.id, email: email.toLowerCase(), role: 'customer' });
+  for (const role of ['manager', 'support']) {
+    const registered = await expectStatus<User>(
+      await request('/auth/register', 'POST', undefined, { email: `${role}-claim@example.test`, password, role }), 201,
+    );
+    assert.equal(registered.role, 'customer');
+  }
+  await expectError(await request('/auth/register', 'POST', undefined, { email, password }), 409, 'EMAIL_TAKEN');
+  await expectError(await request('/auth/register', 'POST', undefined, { email: 'bad', password }), 400, 'INVALID_INPUT');
+  await expectError(
+    await request('/auth/login', 'POST', undefined, { email, password: 'wrong-password' }), 401, 'UNAUTHENTICATED',
+  );
+  const session = await login(email);
+  assert.deepEqual(session.user, account);
+  assert.ok(Date.parse(session.expiresAt) > Date.now());
+  assert.equal((await login('admin@example.test')).user.role, 'admin');
+  const stored = await pool.query<{ password_hash: string }>('SELECT password_hash FROM users WHERE id = $1', [account.id]);
+  assert.notEqual(stored.rows[0].password_hash, password);
+  const sessions = await pool.query<{ token_hash: string }>('SELECT token_hash FROM sessions WHERE user_id = $1', [account.id]);
+  assert.notEqual(sessions.rows[0].token_hash, session.token);
+  await expectError(await request('/orders', 'GET'), 401, 'UNAUTHENTICATED');
+  await expectError(await request('/orders', 'GET', 'a'.repeat(43)), 401, 'UNAUTHENTICATED');
+  await pool.query("UPDATE sessions SET expires_at = now() - interval '1 minute' WHERE user_id = $1", [account.id]);
+  await expectError(await request('/orders', 'GET', session.token), 401, 'UNAUTHENTICATED');
+});
+
+test('shows catalog currencies and minor units, with the legacy price field supported for RUB', async () => {
+  const buyer = await customer();
+  const body = { name: 'Tea', stock: 7, priceKopecks: 321 };
+  await expectError(await request('/products', 'POST', buyer.token, body), 403, 'FORBIDDEN');
+  await expectError(await request('/products', 'POST', adminToken, { ...body, priceKopecks: 3.21 }), 400, 'INVALID_INPUT');
+  await expectError(await request('/products', 'POST', adminToken, { ...body, stock: -1 }), 400, 'INVALID_INPUT');
+  const created = await expectStatus<Product>(await request('/products', 'POST', adminToken, body), 201);
+  const usd = await product('Tea in USD', 7, 321, 'USD');
+  const eur = await product('Tea in EUR', 7, 321, 'EUR');
+  await expectError(
+    await request('/products', 'POST', adminToken, { name: 'Tea', stock: 7, currency: 'GBP', priceMinorUnits: 321 }),
+    400,
+    'INVALID_INPUT',
+  );
+  await expectError(await request('/products', 'POST', adminToken, { ...body, currency: 'USD' }), 400, 'INVALID_INPUT');
+  await expectError(
+    await request('/products', 'POST', adminToken, { name: 'Tea', stock: 7, currency: 'USD', priceMinorUnits: 3.21 }),
+    400,
+    'INVALID_INPUT',
+  );
+  const list = await expectStatus<Product[]>(await request('/products', 'GET'), 200);
+  assert.deepEqual(list.find(entry => entry.id === created.id), {
+    id: created.id, ...body, currency: 'RUB', priceMinorUnits: body.priceKopecks,
+  });
+  assert.deepEqual(list.find(entry => entry.id === usd.id), {
+    id: usd.id, name: 'Tea in USD', stock: 7, currency: 'USD', priceMinorUnits: 321,
+  });
+  assert.deepEqual(list.find(entry => entry.id === eur.id), {
+    id: eur.id, name: 'Tea in EUR', stock: 7, currency: 'EUR', priceMinorUnits: 321,
+  });
+});
+
+test('isolates carts, replaces quantities, and removes items', async () => {
+  const buyer = await customer();
+  const other = await customer();
+  const item = await product('Cart item', 10);
+  const path = `/cart/items/${item.id}`;
+  await expectError(await request('/cart', 'GET', adminToken), 403, 'FORBIDDEN');
+  await expectError(await request('/orders', 'POST', buyer.token), 409, 'EMPTY_CART');
+  await expectError(await request(path, 'PUT', buyer.token, { quantity: -1 }), 400, 'INVALID_INPUT');
+  await expectError(
+    await request(`/cart/items/${randomUUID()}`, 'PUT', buyer.token, { quantity: 1 }), 404, 'NOT_FOUND',
+  );
+  await setQuantity(buyer.token, item.id, 1);
+  await setQuantity(buyer.token, item.id, 3);
+  assert.deepEqual(await expectStatus<Cart>(await request('/cart', 'GET', buyer.token), 200), [
+    { product: item, quantity: 3 },
+  ]);
+  assert.deepEqual(await expectStatus<Cart>(await request('/cart', 'GET', other.token), 200), []);
+  await expectStatus(await request(path, 'DELETE', buyer.token), 204);
+  assert.deepEqual(await expectStatus<Cart>(await request('/cart', 'GET', buyer.token), 200), []);
+  assert.equal(await stock(item.id), 10);
+});
+
+test('checks out all cart items, records exact prices and restricts order visibility', async () => {
+  const buyer = await customer();
+  const other = await customer();
+  const first = await product('First item', 10, 2_000_000_000);
+  const second = await product('Second item', 10, 55);
+  await setQuantity(buyer.token, first.id, 2);
+  await setQuantity(buyer.token, second.id, 3);
+  const order = await checkout(buyer.token);
+  assert.equal(order.status, 'pending_payment');
+  assert.equal(order.customerId, buyer.user.id);
+  assert.equal(order.currency, 'RUB');
+  assert.equal(order.totalMinorUnits, 4_000_000_165);
+  assert.equal(order.totalKopecks, 4_000_000_165);
+  assert.deepEqual(order.items.find(item => item.productId === first.id), {
+    productId: first.id, quantity: 2, name: first.name,
+    unitPriceMinorUnits: first.priceMinorUnits, unitPriceKopecks: first.priceMinorUnits,
+  });
+  assert.equal(await stock(first.id), 8);
+  assert.equal(await stock(second.id), 7);
+  assert.deepEqual(await expectStatus<Cart>(await request('/cart', 'GET', buyer.token), 200), []);
+
+  await setQuantity(other.token, second.id, 1);
+  const otherOrder = await checkout(other.token);
+  assert.deepEqual(await expectStatus<Order[]>(await request('/orders', 'GET', buyer.token), 200), [order]);
+  assert.deepEqual(await expectStatus<Order[]>(await request('/orders', 'GET', other.token), 200), [otherOrder]);
+  const all = await expectStatus<Order[]>(await request('/orders', 'GET', adminToken), 200);
+  assert.ok(all.some(entry => entry.id === order.id));
+  assert.ok(all.some(entry => entry.id === otherOrder.id));
+  assert.deepEqual(await expectStatus<Order[]>(await request('/orders', 'GET', managerToken), 200), all);
+  assert.deepEqual(await expectStatus<Order>(await request(`/orders/${order.id}`, 'GET', managerToken), 200), order);
+  await expectError(await request(`/orders/${order.id}/cancel`, 'POST', managerToken), 403, 'FORBIDDEN');
+  assert.deepEqual(await expectStatus<Order>(await request(`/orders/${order.id}`, 'GET', adminToken), 200), order);
+  await expectError(await request(`/orders/${order.id}`, 'GET', other.token), 404, 'NOT_FOUND');
+  await expectError(
+    await request(`/orders/${order.id}/pay`, 'POST', other.token, { cardToken: 'tok_visa' }), 404, 'NOT_FOUND',
+  );
+  await expectError(await request(`/orders/${order.id}/cancel`, 'POST', other.token), 404, 'NOT_FOUND');
+});
+
+test('support can read payments but cannot cancel or refund orders', async () => {
+  const buyer = await customer();
+  const item = await product('Support payment', 5, 725, 'EUR');
+  await setQuantity(buyer.token, item.id, 2);
+  const order = await checkout(buyer.token);
+  const path = `/orders/${order.id}`;
+  await expectStatus(await request(`${path}/pay`, 'POST', buyer.token, { method: 'paypal', approvalId: 'pp_approved' }), 200);
+
+  const payments = await expectStatus<{ orderId: string }[]>(await request('/payments', 'GET', supportToken), 200);
+  assert.deepEqual(payments.find(payment => payment.orderId === order.id), {
+    orderId: order.id, currency: 'EUR', method: 'paypal', amountMinorUnits: 1450, reference: `capture-pp-${order.id}`,
+  });
+  await expectError(await request('/payments', 'GET'), 401, 'UNAUTHENTICATED');
+  for (const token of [buyer.token, managerToken, adminToken]) {
+    await expectError(await request('/payments', 'GET', token), 403, 'FORBIDDEN');
+  }
+  await expectError(await request('/orders', 'GET', supportToken), 403, 'FORBIDDEN');
+  await expectError(await request(path, 'GET', supportToken), 403, 'FORBIDDEN');
+  await expectError(await request(`${path}/cancel`, 'POST', supportToken), 403, 'FORBIDDEN');
+  await expectError(await request(`${path}/cancel`, 'POST', managerToken), 403, 'FORBIDDEN');
+  assert.equal((await expectStatus<Order>(await request(path, 'GET', buyer.token), 200)).status, 'paid');
+  assert.equal((await pool.query('SELECT 1 FROM refunds WHERE order_id = $1', [order.id])).rowCount, 0);
+  assert.equal(await stock(item.id), 3);
+});
+
+test('an administrator can cancel another user’s paid and unpaid orders', async () => {
+  const buyer = await customer();
+  const item = await product('Administrator cancellation', 5);
+  await setQuantity(buyer.token, item.id, 2);
+  const unpaid = await checkout(buyer.token);
+  await setQuantity(buyer.token, item.id, 2);
+  const paid = await checkout(buyer.token);
+  await expectStatus(await request(`/orders/${paid.id}/pay`, 'POST', buyer.token, { cardToken: 'tok_visa' }), 200);
+
+  for (const order of [unpaid, paid]) {
+    const result = await expectStatus<Order>(await request(`/orders/${order.id}/cancel`, 'POST', adminToken), 200);
+    assert.deepEqual(result, { ...order, status: 'cancelled' });
+  }
+  assert.equal(await stock(item.id), 5);
+  const refunds = await pool.query('SELECT order_id FROM refunds WHERE order_id = ANY($1::uuid[])', [[unpaid.id, paid.id]]);
+  assert.deepEqual(refunds.rows, [{ order_id: paid.id }]);
+  const notice = await pool.query(
+    'SELECT customer_id, refunded FROM order_cancellation_notifications WHERE order_id = $1', [paid.id],
+  );
+  assert.deepEqual(notice.rows, [{ customer_id: buyer.user.id, refunded: true }]);
+});
+
+test('checkout rejects a mixed-currency cart without losing items or stock', async () => {
+  const buyer = await customer();
+  const usd = await product('USD item', 6, 125, 'USD');
+  const eur = await product('EUR item', 4, 225, 'EUR');
+  const anotherUsd = await product('Second USD item', 3, 10, 'USD');
+  await setQuantity(buyer.token, usd.id, 2);
+  await setQuantity(buyer.token, eur.id, 1);
+  await setQuantity(buyer.token, anotherUsd.id, 3);
+
+  const cart = await expectStatus<Cart>(await request('/cart', 'GET', buyer.token), 200);
+  assert.deepEqual(cart.map(item => item.product.currency).sort(), ['EUR', 'USD', 'USD']);
+  await expectError(await request('/orders', 'POST', buyer.token), 409, 'MIXED_CURRENCIES');
+  assert.deepEqual(await expectStatus<Cart>(await request('/cart', 'GET', buyer.token), 200), cart);
+  assert.equal(await stock(usd.id), 6);
+  assert.equal(await stock(eur.id), 4);
+  assert.equal(await stock(anotherUsd.id), 3);
+  assert.deepEqual(await expectStatus<Order[]>(await request('/orders', 'GET', buyer.token), 200), []);
+
+  await expectStatus(await request(`/cart/items/${eur.id}`, 'DELETE', buyer.token), 204);
+  const order = await checkout(buyer.token);
+  assert.equal(order.currency, 'USD');
+  assert.equal(order.totalMinorUnits, 280);
+  assert.equal(order.totalKopecks, undefined);
+  assert.deepEqual(order.items.find(item => item.productId === usd.id), {
+    productId: usd.id, quantity: 2, name: usd.name, unitPriceMinorUnits: 125,
+  });
+});
+
+test('rolls back earlier reservations and preserves the cart if any item is short of stock', async () => {
+  const buyer = await customer();
+  const items = [await product('Rollback A', 3), await product('Rollback B', 3)];
+  items.sort((a, b) => a.id.localeCompare(b.id));
+  await setQuantity(buyer.token, items[0].id, 1);
+  await setQuantity(buyer.token, items[1].id, 4);
+  await expectError(await request('/orders', 'POST', buyer.token), 409, 'INSUFFICIENT_STOCK');
+  assert.equal(await stock(items[0].id), 3);
+  assert.equal(await stock(items[1].id), 3);
+  assert.deepEqual(await expectStatus<Cart>(await request('/cart', 'GET', buyer.token), 200), [
+    { product: items[0], quantity: 1 }, { product: items[1], quantity: 4 },
+  ]);
+  assert.deepEqual(await expectStatus<Order[]>(await request('/orders', 'GET', buyer.token), 200), []);
+});
+
+for (const { currency, minimum, payment } of [
+  { currency: 'RUB', minimum: 10_000, payment: { method: 'card', cardToken: 'tok_visa' } },
+  { currency: 'USD', minimum: 200, payment: { method: 'paypal', approvalId: 'pp_approved' } },
+  { currency: 'EUR', minimum: 200, payment: { method: 'card', cardToken: 'tok_visa' } },
+] as const) {
+  test(`payments in ${currency} require the minimum order total`, async () => {
+    const buyer = await customer();
+    const belowMinimum = await product(`Below minimum in ${currency}`, 1, minimum - 1, currency);
+    await setQuantity(buyer.token, belowMinimum.id, 1);
+    const pending = await checkout(buyer.token);
+    const path = `/orders/${pending.id}`;
+
+    for (const body of [
+      { method: 'card', cardToken: 'tok_declined' },
+      { method: 'paypal', approvalId: 'pp_declined' },
+    ]) {
+      await expectError(await request(`${path}/pay`, 'POST', buyer.token, body), 409, 'ORDER_BELOW_PAYMENT_MINIMUM');
+    }
+    assert.deepEqual(await expectStatus<Order>(await request(path, 'GET', buyer.token), 200), pending);
+    assert.equal((await pool.query('SELECT 1 FROM payments WHERE order_id = $1', [pending.id])).rowCount, 0);
+    await expectStatus(await request(`${path}/cancel`, 'POST', buyer.token), 200);
+    assert.equal(await stock(belowMinimum.id), 1);
+
+    const item = await product(`Half the minimum in ${currency}`, 2, minimum / 2, currency);
+    await setQuantity(buyer.token, item.id, 2);
+    const atMinimum = await checkout(buyer.token);
+    assert.equal(atMinimum.totalMinorUnits, minimum);
+    const paid = await expectStatus<Order>(await request(`/orders/${atMinimum.id}/pay`, 'POST', buyer.token, payment), 200);
+    assert.deepEqual(paid, { ...atMinimum, status: 'paid' });
+  });
+}
+
+test('declined USD card payment can be retried, and concurrent cancellations issue one full USD refund', async () => {
+  const buyer = await customer();
+  const item = await product('Payment item', 5, 12_345, 'USD');
+  await setQuantity(buyer.token, item.id, 2);
+  const order = await checkout(buyer.token);
+  const path = `/orders/${order.id}`;
+
+  await expectError(
+    await request(`${path}/pay`, 'POST', buyer.token, { cardToken: 'tok_declined' }), 402, 'PAYMENT_DECLINED',
+  );
+  assert.deepEqual(await expectStatus<Order>(await request(path, 'GET', buyer.token), 200), order);
+  assert.equal((await pool.query('SELECT 1 FROM payments WHERE order_id = $1', [order.id])).rowCount, 0);
+  const paid = await expectStatus<Order>(await request(`${path}/pay`, 'POST', buyer.token, { cardToken: 'tok_visa' }), 200);
+  assert.equal(paid.status, 'paid');
+  await expectError(await request(`${path}/pay`, 'POST', buyer.token, { cardToken: 'tok_visa' }), 409, 'ORDER_STATE');
+  assert.equal(await stock(item.id), 3);
+  const payment = await pool.query('SELECT amount_minor_units, currency, method FROM payments WHERE order_id = $1', [order.id]);
+  assert.deepEqual(payment.rows, [{ amount_minor_units: String(order.totalMinorUnits), currency: 'USD', method: 'card' }]);
+
+  const cancellations = await Promise.all([
+    request(`${path}/cancel`, 'POST', buyer.token),
+    request(`${path}/cancel`, 'POST', buyer.token),
+  ]);
+  cancellations.sort((a, b) => a.status - b.status);
+  assert.deepEqual(await expectStatus<Order>(cancellations[0], 200), { ...order, status: 'cancelled' });
+  await expectError(cancellations[1], 409, 'ORDER_STATE');
+  assert.equal(await stock(item.id), 5);
+  const refunds = await pool.query('SELECT amount_minor_units, currency, reference FROM refunds WHERE order_id = $1', [order.id]);
+  assert.deepEqual(refunds.rows, [{
+    amount_minor_units: String(order.totalMinorUnits), currency: 'USD', reference: `card-refund-stub-${order.id}`,
+  }]);
+  const notices = await pool.query(
+    'SELECT customer_id, refunded FROM order_cancellation_notifications WHERE order_id = $1', [order.id],
+  );
+  assert.deepEqual(notices.rows, [{ customer_id: buyer.user.id, refunded: true }]);
+});
+
+test('a customer can pay in EUR via PayPal, retry a declined capture, and receive a EUR refund', async () => {
+  const buyer = await customer();
+  const other = await customer();
+  const item = await product('PayPal item', 5, 12_345, 'EUR');
+  await setQuantity(buyer.token, item.id, 2);
+  const order = await checkout(buyer.token);
+  const path = `/orders/${order.id}`;
+  const paypal = { method: 'paypal', approvalId: 'pp_approved' };
+
+  await expectError(await request(`${path}/pay`, 'POST', other.token, paypal), 404, 'NOT_FOUND');
+  await expectError(await request(`${path}/pay`, 'POST', adminToken, paypal), 403, 'FORBIDDEN');
+  for (const body of [
+    { ...paypal, method: 'unknown' },
+    { method: 'paypal' },
+    { ...paypal, cardToken: 'tok_visa' },
+    { ...paypal, approvalId: 'bad-approval' },
+  ]) {
+    await expectError(await request(`${path}/pay`, 'POST', buyer.token, body), 400, 'INVALID_INPUT');
+  }
+  await expectError(
+    await request(`${path}/pay`, 'POST', buyer.token, { ...paypal, approvalId: 'pp_declined' }), 402, 'PAYMENT_DECLINED',
+  );
+  assert.deepEqual(await expectStatus<Order>(await request(path, 'GET', buyer.token), 200), order);
+  assert.equal((await pool.query('SELECT 1 FROM payments WHERE order_id = $1', [order.id])).rowCount, 0);
+
+  const paid = await expectStatus<Order>(await request(`${path}/pay`, 'POST', buyer.token, paypal), 200);
+  assert.deepEqual(paid, { ...order, status: 'paid' });
+  assert.equal(await stock(item.id), 3);
+  const payment = await pool.query(
+    'SELECT amount_minor_units, currency, method, reference FROM payments WHERE order_id = $1', [order.id],
+  );
+  assert.deepEqual(payment.rows, [{
+    amount_minor_units: String(order.totalMinorUnits),
+    currency: 'EUR',
+    method: 'paypal',
+    reference: `capture-pp-${order.id}`,
+  }]);
+
+  const cancelled = await expectStatus<Order>(await request(`${path}/cancel`, 'POST', buyer.token), 200);
+  assert.deepEqual(cancelled, { ...order, status: 'cancelled' });
+  assert.equal(await stock(item.id), 5);
+  const refunds = await pool.query('SELECT amount_minor_units, currency, reference FROM refunds WHERE order_id = $1', [order.id]);
+  assert.deepEqual(refunds.rows, [{
+    amount_minor_units: String(order.totalMinorUnits),
+    currency: 'EUR',
+    reference: `paypal-refund-capture-pp-${order.id}`,
+  }]);
+});
+
+test('the PayPal adapter forwards the currency and exact minor units to checkout and refund', async () => {
+  const adapter = new PayPalAdapter({
+    async createCheckout(checkout) {
+      assert.deepEqual(checkout, { invoiceNumber: 'order', purchaseTotal: { currencyCode: 'EUR', minorUnits: 123 } });
+      return { checkoutId: 'checkout' };
+    },
+    async captureCheckout(checkoutId, payer) {
+      assert.equal(checkoutId, 'checkout');
+      assert.deepEqual(payer, { approvalId: 'approval' });
+      return { status: 'COMPLETED', captureId: 'capture' };
+    },
+    async refundCapture(captureId, input) {
+      assert.equal(captureId, 'capture');
+      assert.deepEqual(input, { amount: { currencyCode: 'EUR', minorUnits: 123 } });
+      return { refundId: 'refund' };
+    },
+  });
+
+  const reference = await adapter.capture({ orderId: 'order', approvalId: 'approval', currency: 'EUR', amountMinorUnits: 123 });
+  assert.equal(reference, 'capture');
+  assert.equal(await adapter.refund({ paymentReference: reference, currency: 'EUR', amountMinorUnits: 123 }), 'refund');
+});
+
+test('concurrent card and PayPal requests can only record one payment', async () => {
+  const buyer = await customer();
+  const item = await product('Mixed payment race item', 1);
+  await setQuantity(buyer.token, item.id, 1);
+  const order = await checkout(buyer.token);
+  const path = `/orders/${order.id}/pay`;
+  const [card, paypal] = await Promise.all([
+    request(path, 'POST', buyer.token, { method: 'card', cardToken: 'tok_visa' }),
+    request(path, 'POST', buyer.token, { method: 'paypal', approvalId: 'pp_approved' }),
+  ]);
+  assert.deepEqual([card.status, paypal.status].sort(), [200, 409]);
+  const cardPaid = card.status === 200;
+  assert.equal((await expectStatus<Order>(cardPaid ? card : paypal, 200)).status, 'paid');
+  await expectError(cardPaid ? paypal : card, 409, 'ORDER_STATE');
+  const payments = await pool.query('SELECT method FROM payments WHERE order_id = $1', [order.id]);
+  assert.deepEqual(payments.rows, [{ method: cardPaid ? 'card' : 'paypal' }]);
+});
+
+test('migrating an existing database preserves amounts and assigns RUB and the card method to old payments', async () => {
+  const legacySchema = `${schema}_legacy`;
+  const legacyPool = database(requiredEnv('DATABASE_URL'), legacySchema);
+  const orderId = randomUUID();
+  const productId = randomUUID();
+  const adminId = randomUUID();
+  try {
+    await legacyPool.query(`
+      CREATE SCHEMA "${legacySchema}";
+      CREATE TABLE schema_migrations (version integer PRIMARY KEY);
+      INSERT INTO schema_migrations (version) VALUES (1);
+      CREATE TABLE users (id uuid PRIMARY KEY, role text NOT NULL CHECK (role IN ('customer', 'admin')));
+      CREATE TABLE orders (
+        id uuid PRIMARY KEY,
+        total_kopecks bigint NOT NULL,
+        status text NOT NULL CHECK (status IN ('pending_payment', 'paid', 'cancelled'))
+      );
+      CREATE TABLE products (id uuid PRIMARY KEY, price_kopecks integer NOT NULL);
+      CREATE TABLE order_items (
+        order_id uuid PRIMARY KEY REFERENCES orders(id),
+        unit_price_kopecks integer NOT NULL
+      );
+      CREATE TABLE payments (
+        order_id uuid PRIMARY KEY,
+        amount_kopecks bigint NOT NULL CHECK (amount_kopecks BETWEEN 0 AND 9007199254740991),
+        reference text NOT NULL UNIQUE
+      );
+    `);
+    await legacyPool.query("INSERT INTO users (id, role) VALUES ($1, 'admin')", [adminId]);
+    await legacyPool.query('INSERT INTO products (id, price_kopecks) VALUES ($1, 1200)', [productId]);
+    await legacyPool.query("INSERT INTO orders (id, total_kopecks, status) VALUES ($1, 1200, 'paid')", [orderId]);
+    await legacyPool.query('INSERT INTO order_items (order_id, unit_price_kopecks) VALUES ($1, 1200)', [orderId]);
+    await legacyPool.query('INSERT INTO payments (order_id, amount_kopecks, reference) VALUES ($1, $2, $3)', [
+      orderId, 1200, `stub-${orderId}`,
+    ]);
+
+    await migrate(legacyPool, legacySchema);
+    await migrate(legacyPool, legacySchema);
+    const result = await legacyPool.query(
+      'SELECT amount_minor_units, currency, method, reference FROM payments WHERE order_id = $1', [orderId],
+    );
+    assert.deepEqual(result.rows, [{ amount_minor_units: '1200', currency: 'RUB', method: 'card', reference: `stub-${orderId}` }]);
+    const stored = await legacyPool.query('SELECT status, total_minor_units, currency FROM orders WHERE id = $1', [orderId]);
+    assert.deepEqual(stored.rows, [{ status: 'paid', total_minor_units: '1200', currency: 'RUB' }]);
+    const products = await legacyPool.query('SELECT price_minor_units, currency FROM products WHERE id = $1', [productId]);
+    assert.deepEqual(products.rows, [{ price_minor_units: 1200, currency: 'RUB' }]);
+    const items = await legacyPool.query('SELECT unit_price_minor_units FROM order_items WHERE order_id = $1', [orderId]);
+    assert.deepEqual(items.rows, [{ unit_price_minor_units: 1200 }]);
+    const users = await legacyPool.query('SELECT role FROM users WHERE id = $1', [adminId]);
+    assert.deepEqual(users.rows, [{ role: 'admin' }]);
+    await legacyPool.query("UPDATE orders SET status = 'delivered' WHERE id = $1", [orderId]);
+  } finally {
+    try {
+      await legacyPool.query(`DROP SCHEMA IF EXISTS "${legacySchema}" CASCADE`);
+    } finally {
+      await legacyPool.end();
+    }
+  }
+});
+
+test('cancelling an unpaid order restores stock once and notifies the buyer without a refund', async () => {
+  const buyer = await customer();
+  const item = await product('Cancellation item', 5);
+  await setQuantity(buyer.token, item.id, 2);
+  const order = await checkout(buyer.token);
+  const path = `/orders/${order.id}`;
+  const cancelled = await expectStatus<Order>(await request(`${path}/cancel`, 'POST', buyer.token), 200);
+  assert.equal(cancelled.status, 'cancelled');
+  assert.equal(await stock(item.id), 5);
+  await expectError(await request(`${path}/cancel`, 'POST', buyer.token), 409, 'ORDER_STATE');
+  await expectError(await request(`${path}/pay`, 'POST', buyer.token, { cardToken: 'tok_visa' }), 409, 'ORDER_STATE');
+  await expectError(await request(`${path}/deliver`, 'POST', adminToken), 409, 'ORDER_STATE');
+  assert.equal(await stock(item.id), 5);
+  assert.equal((await pool.query('SELECT 1 FROM refunds WHERE order_id = $1', [order.id])).rowCount, 0);
+  const notices = await pool.query(
+    'SELECT customer_id, refunded FROM order_cancellation_notifications WHERE order_id = $1', [order.id],
+  );
+  assert.deepEqual(notices.rows, [{ customer_id: buyer.user.id, refunded: false }]);
+});
+
+test('only an administrator can mark a paid order delivered, after which cancellation is refused', async () => {
+  const buyer = await customer();
+  const item = await product('Delivery item', 5);
+  await setQuantity(buyer.token, item.id, 2);
+  const order = await checkout(buyer.token);
+  const path = `/orders/${order.id}`;
+
+  await expectError(await request(`${path}/deliver`, 'POST', adminToken), 409, 'ORDER_STATE');
+  await expectStatus(await request(`${path}/pay`, 'POST', buyer.token, { cardToken: 'tok_visa' }), 200);
+  await expectError(await request(`${path}/deliver`, 'POST', buyer.token), 403, 'FORBIDDEN');
+  const delivered = await expectStatus<Order>(await request(`${path}/deliver`, 'POST', adminToken), 200);
+  assert.deepEqual(delivered, { ...order, status: 'delivered' });
+  await expectError(await request(`${path}/cancel`, 'POST', buyer.token), 409, 'ORDER_STATE');
+  await expectError(await request(`${path}/cancel`, 'POST', adminToken), 409, 'ORDER_STATE');
+  assert.deepEqual(await expectStatus<Order>(await request(path, 'GET', buyer.token), 200), delivered);
+  assert.equal(await stock(item.id), 3);
+  assert.equal((await pool.query('SELECT 1 FROM refunds WHERE order_id = $1', [order.id])).rowCount, 0);
+  assert.equal((await pool.query('SELECT 1 FROM order_cancellation_notifications WHERE order_id = $1', [order.id])).rowCount, 0);
+});
+
+test('concurrent checkouts do not oversell the last item', async () => {
+  const first = await customer();
+  const second = await customer();
+  const item = await product('Last item', 1);
+  await setQuantity(first.token, item.id, 1);
+  await setQuantity(second.token, item.id, 1);
+  const responses = await Promise.all([request('/orders', 'POST', first.token), request('/orders', 'POST', second.token)]);
+  assert.deepEqual(responses.map(response => response.status).sort(), [201, 409]);
+  const loser = responses[0].status === 409 ? first : second;
+  for (const response of responses) {
+    if (response.status === 201) await expectStatus(response, 201);
+    else await expectError(response, 409, 'INSUFFICIENT_STOCK');
+  }
+  assert.equal(await stock(item.id), 0);
+  const cart = await expectStatus<Cart>(await request('/cart', 'GET', loser.token), 200);
+  assert.equal(cart[0].quantity, 1);
+});
+
+test('concurrent requests cannot check out the same cart twice', async () => {
+  const buyer = await customer();
+  const item = await product('Single cart item', 2);
+  await setQuantity(buyer.token, item.id, 1);
+  const responses = await Promise.all([request('/orders', 'POST', buyer.token), request('/orders', 'POST', buyer.token)]);
+  assert.deepEqual(responses.map(response => response.status).sort(), [201, 409]);
+  for (const response of responses) {
+    if (response.status === 201) await expectStatus(response, 201);
+    else await expectError(response, 409, 'EMPTY_CART');
+  }
+  assert.equal(await stock(item.id), 1);
+  assert.equal((await expectStatus<Order[]>(await request('/orders', 'GET', buyer.token), 200)).length, 1);
+});
+
+test('concurrent payment and cancellation refund only if payment commits first', async () => {
+  const buyer = await customer();
+  const item = await product('Payment race item', 1);
+  await setQuantity(buyer.token, item.id, 1);
+  const order = await checkout(buyer.token);
+  const path = `/orders/${order.id}`;
+  const [pay, cancel] = await Promise.all([
+    request(`${path}/pay`, 'POST', buyer.token, { cardToken: 'tok_visa' }),
+    request(`${path}/cancel`, 'POST', buyer.token),
+  ]);
+  const finalOrder = await expectStatus<Order>(cancel, 200);
+  assert.equal(finalOrder.status, 'cancelled');
+  const paid = pay.status === 200;
+  if (paid) assert.equal((await expectStatus<Order>(pay, 200)).status, 'paid');
+  else await expectError(pay, 409, 'ORDER_STATE');
+  assert.equal(await stock(item.id), 1);
+  assert.equal((await pool.query('SELECT 1 FROM payments WHERE order_id = $1', [order.id])).rowCount, paid ? 1 : 0);
+  assert.equal((await pool.query('SELECT 1 FROM refunds WHERE order_id = $1', [order.id])).rowCount, paid ? 1 : 0);
+});
+
+test('concurrent delivery and cancellation of a paid order are mutually exclusive', async () => {
+  const buyer = await customer();
+  const item = await product('Delivery race item', 1);
+  await setQuantity(buyer.token, item.id, 1);
+  const order = await checkout(buyer.token);
+  const path = `/orders/${order.id}`;
+  await expectStatus(await request(`${path}/pay`, 'POST', buyer.token, { cardToken: 'tok_visa' }), 200);
+
+  const [delivery, cancel] = await Promise.all([
+    request(`${path}/deliver`, 'POST', adminToken),
+    request(`${path}/cancel`, 'POST', buyer.token),
+  ]);
+  assert.deepEqual([delivery.status, cancel.status].sort(), [200, 409]);
+  const delivered = delivery.status === 200;
+  const finalOrder = await expectStatus<Order>(delivered ? delivery : cancel, 200);
+  await expectError(delivered ? cancel : delivery, 409, 'ORDER_STATE');
+  assert.equal(finalOrder.status, delivered ? 'delivered' : 'cancelled');
+  assert.equal(await stock(item.id), delivered ? 0 : 1);
+  assert.equal((await pool.query('SELECT 1 FROM refunds WHERE order_id = $1', [order.id])).rowCount, delivered ? 0 : 1);
+});

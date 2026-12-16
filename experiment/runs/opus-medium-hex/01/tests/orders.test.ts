@@ -1,0 +1,255 @@
+/**
+ * Тесты домена и use cases на in-memory адаптерах — без Express и PostgreSQL.
+ * Запуск: npm test
+ */
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { Money } from '../src/shared/domain/money';
+import { Actor } from '../src/shared/domain/actor';
+import { ConflictError, NotFoundError } from '../src/shared/domain/errors';
+import { InProcessEventBus } from '../src/shared/infrastructure/inProcessEventBus';
+import { Clock, IdGenerator, TransactionRunner } from '../src/shared/application/ports';
+import { Product } from '../src/catalog/domain/product';
+import { ProductRepository } from '../src/catalog/application/ports';
+import { CatalogService } from '../src/catalog/application/catalogApi';
+import { Cart } from '../src/orders/domain/cart';
+import { Order } from '../src/orders/domain/order';
+import { CartRepository, OrderRepository } from '../src/orders/application/ports';
+import { CancelOrder, ListOrders, MarkOrderPaid, PlaceOrder } from '../src/orders/application/orderUseCases';
+import { OrdersPaymentService } from '../src/orders/application/ordersPaymentApi';
+import { CatalogGatewayAdapter } from '../src/orders/infrastructure/catalogGatewayAdapter';
+import { subscribeOrdersToPaymentEvents } from '../src/orders/infrastructure/paymentEventsSubscriber';
+import { Payment } from '../src/payments/domain/payment';
+import { PaymentRepository } from '../src/payments/application/ports';
+import { CapturePayPalPayment, PayByCard, StartPayPalPayment } from '../src/payments/application/useCases';
+import { OrdersGatewayAdapter } from '../src/payments/infrastructure/ordersGatewayAdapter';
+import { StubCardPaymentGateway } from '../src/payments/infrastructure/stubPaymentGateway';
+import { FakePayPalApi } from '../src/payments/infrastructure/paypal/payPalApi';
+import { PayPalGatewayAdapter, toPayPalValue } from '../src/payments/infrastructure/paypal/payPalGatewayAdapter';
+
+// --- in-memory адаптеры ---------------------------------------------------
+class MemoryProducts implements ProductRepository {
+  readonly items = new Map<string, Product>();
+  async findById(id: string) {
+    return this.items.get(id) ?? null;
+  }
+  async findByIds(ids: readonly string[]) {
+    return [...ids].sort().flatMap((id) => (this.items.has(id) ? [this.items.get(id)!] : []));
+  }
+  async list() {
+    return [...this.items.values()];
+  }
+  async save(p: Product) {
+    this.items.set(p.id, p);
+  }
+}
+
+class MemoryCarts implements CartRepository {
+  private readonly items = new Map<string, Cart>();
+  async get(customerId: string) {
+    return Cart.restore(customerId, this.items.get(customerId)?.lines ?? []);
+  }
+  async save(cart: Cart) {
+    this.items.set(cart.customerId, Cart.restore(cart.customerId, cart.lines));
+  }
+}
+
+class MemoryOrders implements OrderRepository {
+  private readonly items = new Map<string, Order>();
+  async findById(id: string) {
+    return this.items.get(id) ?? null;
+  }
+  async listByCustomer(customerId: string) {
+    return [...this.items.values()].filter((o) => o.customerId === customerId);
+  }
+  async listAll() {
+    return [...this.items.values()];
+  }
+  async save(o: Order) {
+    this.items.set(o.id, o);
+  }
+}
+
+class MemoryPayments implements PaymentRepository {
+  readonly items: Payment[] = [];
+  async findById(id: string) {
+    return this.items.find((p) => p.id === id) ?? null;
+  }
+  async save(p: Payment) {
+    if (!this.items.includes(p)) this.items.push(p);
+  }
+  async listByOrder(orderId: string) {
+    return this.items.filter((p) => p.orderId === orderId);
+  }
+}
+
+const tx: TransactionRunner = { run: (work) => work() };
+const clock: Clock = { now: () => new Date('2026-06-01T00:00:00Z') };
+let seq = 0;
+const ids: IdGenerator = { next: () => `id-${++seq}` };
+
+function setup() {
+  const products = new MemoryProducts();
+  const carts = new MemoryCarts();
+  const orders = new MemoryOrders();
+  const payments = new MemoryPayments();
+  const bus = new InProcessEventBus();
+  const catalog = new CatalogGatewayAdapter(new CatalogService(products, tx, clock));
+  subscribeOrdersToPaymentEvents(bus, new MarkOrderPaid(orders, bus, tx, clock));
+  const ordersGateway = new OrdersGatewayAdapter(new OrdersPaymentService(orders, tx));
+  const paypal = new PayPalGatewayAdapter(new FakePayPalApi());
+  return {
+    products,
+    carts,
+    payments,
+    placeOrder: new PlaceOrder(carts, orders, catalog, bus, tx, ids, clock),
+    cancelOrder: new CancelOrder(orders, catalog, bus, tx, clock),
+    listOrders: new ListOrders(orders),
+    payByCard: new PayByCard(ordersGateway, new StubCardPaymentGateway(), payments, bus, tx, ids, clock),
+    startPayPal: new StartPayPalPayment(ordersGateway, paypal, payments, bus, tx, ids, clock),
+    capturePayPal: new CapturePayPalPayment(ordersGateway, paypal, payments, bus, tx, clock),
+  };
+}
+
+const alice: Actor = { userId: 'alice', role: 'customer' };
+const bob: Actor = { userId: 'bob', role: 'customer' };
+const admin: Actor = { userId: 'root', role: 'admin' };
+const goodCard = { number: '4242 4242 4242 4242', expMonth: 12, expYear: 2030, cvc: '123', holder: 'ALICE' };
+
+async function seed(ctx: ReturnType<typeof setup>, stock = 5) {
+  await ctx.products.save(Product.create({ id: 'p1', name: 'Чайник', price: Money.ofKopecks(199_900), stock, now: clock.now() }));
+  const cart = Cart.empty(alice.userId);
+  cart.add('p1', 2);
+  await ctx.carts.save(cart);
+}
+
+// --- тесты ----------------------------------------------------------------
+test('оформление заказа списывает остатки и очищает корзину', async () => {
+  const ctx = setup();
+  await seed(ctx);
+  const order = await ctx.placeOrder.execute(alice);
+  assert.equal(order.totalKopecks, 399_800);
+  assert.equal(order.status, 'PENDING_PAYMENT');
+  assert.equal(ctx.products.items.get('p1')!.stock, 3);
+  assert.ok((await ctx.carts.get(alice.userId)).isEmpty);
+});
+
+test('нельзя заказать больше, чем есть на складе', async () => {
+  const ctx = setup();
+  await seed(ctx, 1);
+  await assert.rejects(ctx.placeOrder.execute(alice), ConflictError);
+  assert.equal(ctx.products.items.get('p1')!.stock, 1);
+});
+
+test('отмена неоплаченного заказа возвращает остатки', async () => {
+  const ctx = setup();
+  await seed(ctx);
+  const order = await ctx.placeOrder.execute(alice);
+  const cancelled = await ctx.cancelOrder.execute(alice, order.id);
+  assert.equal(cancelled.status, 'CANCELLED');
+  assert.equal(ctx.products.items.get('p1')!.stock, 5);
+});
+
+test('оплата переводит заказ в PAID, после чего отмена запрещена', async () => {
+  const ctx = setup();
+  await seed(ctx);
+  const order = await ctx.placeOrder.execute(alice);
+  const payment = await ctx.payByCard.execute(alice, order.id, goodCard);
+  assert.equal(payment.status, 'SUCCEEDED');
+  assert.equal(payment.method, 'CARD');
+  assert.equal(payment.amountKopecks, 399_800);
+  const [paid] = await ctx.listOrders.execute(alice);
+  assert.equal(paid.status, 'PAID');
+  await assert.rejects(ctx.cancelOrder.execute(alice, order.id), ConflictError);
+  await assert.rejects(ctx.payByCard.execute(alice, order.id, goodCard), ConflictError);
+});
+
+test('отклонённый платёж сохраняется, заказ остаётся неоплаченным', async () => {
+  const ctx = setup();
+  await seed(ctx);
+  const order = await ctx.placeOrder.execute(alice);
+  await assert.rejects(
+    ctx.payByCard.execute(alice, order.id, { ...goodCard, number: '4000000000000002' }),
+    (error: Error & { code?: string }) => error.code === 'PAYMENT_DECLINED',
+  );
+  assert.equal(ctx.payments.items[0].status, 'DECLINED');
+  const [pending] = await ctx.listOrders.execute(alice);
+  assert.equal(pending.status, 'PENDING_PAYMENT');
+});
+
+test('покупатель видит только свои заказы, администратор — все', async () => {
+  const ctx = setup();
+  await seed(ctx);
+  await ctx.placeOrder.execute(alice);
+  assert.equal((await ctx.listOrders.execute(bob)).length, 0);
+  assert.equal((await ctx.listOrders.execute(alice)).length, 1);
+  assert.equal((await ctx.listOrders.execute(admin)).length, 1);
+});
+
+// --- PayPal ------------------------------------------------------------------
+const redirects = { returnUrl: 'https://shop.example/return', cancelUrl: 'https://shop.example/cancel' };
+
+test('копейки переводятся в формат сумм PayPal', () => {
+  assert.equal(toPayPalValue(Money.ofKopecks(399_800)), '3998.00');
+  assert.equal(toPayPalValue(Money.ofKopecks(5)), '0.05');
+});
+
+test('PayPal: создание платежа, подтверждение и списание переводят заказ в PAID', async () => {
+  const ctx = setup();
+  await seed(ctx);
+  const order = await ctx.placeOrder.execute(alice);
+
+  const started = await ctx.startPayPal.execute(alice, order.id, redirects);
+  assert.equal(started.method, 'PAYPAL');
+  assert.equal(started.status, 'PENDING');
+  assert.match(started.approvalUrl ?? '', /^https:\/\//);
+  assert.equal((await ctx.listOrders.execute(alice))[0].status, 'PENDING_PAYMENT');
+
+  const captured = await ctx.capturePayPal.execute(alice, started.id);
+  assert.equal(captured.status, 'SUCCEEDED');
+  assert.equal(captured.approvalUrl, null);
+  assert.equal((await ctx.listOrders.execute(alice))[0].status, 'PAID');
+
+  // Повторный capture идемпотентен.
+  assert.equal((await ctx.capturePayPal.execute(alice, started.id)).status, 'SUCCEEDED');
+});
+
+test('PayPal: если заказ отменили до списания, платёж прерывается без списания', async () => {
+  const ctx = setup();
+  await seed(ctx);
+  const order = await ctx.placeOrder.execute(alice);
+  const started = await ctx.startPayPal.execute(alice, order.id, redirects);
+  await ctx.cancelOrder.execute(alice, order.id);
+
+  await assert.rejects(ctx.capturePayPal.execute(alice, started.id), ConflictError);
+  assert.equal(ctx.payments.items[0].status, 'CANCELLED');
+  assert.equal(ctx.payments.items[0].providerTransactionId, null);
+});
+
+test('PayPal: отказ провайдера сохраняется, заказ можно оплатить картой', async () => {
+  const ctx = setup();
+  // 1 500 000 ₽ — выше порога, на котором заглушка PayPal отклоняет списание.
+  await ctx.products.save(Product.create({ id: 'p1', name: 'Рояль', price: Money.ofKopecks(150_000_000), stock: 1, now: clock.now() }));
+  const cart = Cart.empty(alice.userId);
+  cart.add('p1', 1);
+  await ctx.carts.save(cart);
+  const order = await ctx.placeOrder.execute(alice);
+
+  const started = await ctx.startPayPal.execute(alice, order.id, redirects);
+  await assert.rejects(
+    ctx.capturePayPal.execute(alice, started.id),
+    (error: Error & { code?: string }) => error.code === 'PAYMENT_DECLINED',
+  );
+  assert.equal(ctx.payments.items[0].status, 'DECLINED');
+
+  const byCard = await ctx.payByCard.execute(alice, order.id, goodCard);
+  assert.equal(byCard.status, 'SUCCEEDED');
+});
+
+test('PayPal: чужой платёж подтвердить нельзя', async () => {
+  const ctx = setup();
+  await seed(ctx);
+  const order = await ctx.placeOrder.execute(alice);
+  const started = await ctx.startPayPal.execute(alice, order.id, redirects);
+  await assert.rejects(ctx.capturePayPal.execute(bob, started.id), NotFoundError);
+});

@@ -1,0 +1,67 @@
+-- Схема БД. Контексты не связаны внешними ключами между собой:
+-- ссылки на чужие агрегаты (user_id, product_id, order_id) хранятся как обычные значения.
+-- Все суммы хранятся в копейках (BIGINT).
+
+-- ===== users =====
+CREATE TABLE IF NOT EXISTS users (
+  id            UUID PRIMARY KEY,
+  email         TEXT        NOT NULL UNIQUE,
+  name          TEXT        NOT NULL,
+  password_hash TEXT        NOT NULL,
+  role          TEXT        NOT NULL CHECK (role IN ('customer', 'admin')),
+  created_at    TIMESTAMPTZ NOT NULL
+);
+
+-- ===== catalog =====
+CREATE TABLE IF NOT EXISTS products (
+  id             UUID PRIMARY KEY,
+  name           TEXT        NOT NULL,
+  description    TEXT        NOT NULL DEFAULT '',
+  price_kopecks  BIGINT      NOT NULL CHECK (price_kopecks >= 0),
+  stock          INTEGER     NOT NULL CHECK (stock >= 0),
+  created_at     TIMESTAMPTZ NOT NULL,
+  updated_at     TIMESTAMPTZ NOT NULL
+);
+
+-- ===== orders (корзина и заказы) =====
+CREATE TABLE IF NOT EXISTS cart_items (
+  customer_id UUID    NOT NULL,
+  product_id  UUID    NOT NULL,
+  quantity    INTEGER NOT NULL CHECK (quantity > 0),
+  PRIMARY KEY (customer_id, product_id)
+);
+
+CREATE TABLE IF NOT EXISTS orders (
+  id             UUID PRIMARY KEY,
+  customer_id    UUID        NOT NULL,
+  status         TEXT        NOT NULL CHECK (status IN ('PENDING_PAYMENT', 'PAYMENT_IN_PROGRESS', 'PAID', 'CANCELLED')),
+  total_kopecks  BIGINT      NOT NULL CHECK (total_kopecks >= 0),
+  created_at     TIMESTAMPTZ NOT NULL,
+  paid_at        TIMESTAMPTZ,
+  cancelled_at   TIMESTAMPTZ
+);
+CREATE INDEX IF NOT EXISTS orders_customer_idx ON orders (customer_id, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS order_items (
+  order_id           UUID    NOT NULL REFERENCES orders (id),
+  product_id         UUID    NOT NULL,
+  product_name       TEXT    NOT NULL,
+  unit_price_kopecks BIGINT  NOT NULL CHECK (unit_price_kopecks >= 0),
+  quantity           INTEGER NOT NULL CHECK (quantity > 0),
+  PRIMARY KEY (order_id, product_id)
+);
+
+-- ===== payments =====
+CREATE TABLE IF NOT EXISTS payments (
+  id              UUID PRIMARY KEY,
+  order_id        UUID        NOT NULL,
+  customer_id     UUID        NOT NULL,
+  amount_kopecks  BIGINT      NOT NULL CHECK (amount_kopecks >= 0),
+  card_last4      TEXT        NOT NULL,
+  status          TEXT        NOT NULL CHECK (status IN ('PENDING', 'SUCCEEDED', 'FAILED')),
+  transaction_id  TEXT,
+  failure_reason  TEXT,
+  created_at      TIMESTAMPTZ NOT NULL,
+  completed_at    TIMESTAMPTZ
+);
+CREATE INDEX IF NOT EXISTS payments_order_idx ON payments (order_id);

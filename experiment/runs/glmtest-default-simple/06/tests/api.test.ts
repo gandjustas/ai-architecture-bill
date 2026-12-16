@@ -1,0 +1,953 @@
+import request from 'supertest';
+import { app } from '../src/app';
+import { pool, initDb } from '../src/db';
+import { getSentNotifications, clearNotifications } from '../src/notifications';
+
+const CARD = '4111111111111111';
+const PAYER_ID = '8XER45909U7134044';
+
+async function createUser(
+  email: string,
+  role: 'buyer' | 'admin' | 'manager' | 'support' = 'buyer',
+): Promise<string> {
+  const res = await request(app).post('/register').send({ email, password: 'secret123', role });
+  if (res.status !== 201) {
+    throw new Error(`register failed: ${res.status} ${JSON.stringify(res.body)}`);
+  }
+  return res.body.token as string;
+}
+
+async function createProduct(
+  token: string,
+  name: string,
+  priceCents: number,
+  stock: number,
+  currency = 'RUB',
+): Promise<number> {
+  const res = await request(app)
+    .post('/products')
+    .set('Authorization', `Bearer ${token}`)
+    .send({ name, price_cents: priceCents, stock, currency });
+  if (res.status !== 201) {
+    throw new Error(`product creation failed: ${res.status} ${JSON.stringify(res.body)}`);
+  }
+  return res.body.id as number;
+}
+
+function addToCart(token: string, productId: number, qty: number) {
+  return request(app)
+    .post('/cart/items')
+    .set('Authorization', `Bearer ${token}`)
+    .send({ product_id: productId, qty });
+}
+
+function checkout(token: string) {
+  return request(app).post('/orders').set('Authorization', `Bearer ${token}`);
+}
+
+function payOrder(token: string, orderId: number, card: string) {
+  return request(app)
+    .post(`/orders/${orderId}/pay`)
+    .set('Authorization', `Bearer ${token}`)
+    .send({ card_number: card });
+}
+
+function cancelOrder(token: string, orderId: number, reason = 'buyer changed mind') {
+  return request(app)
+    .post(`/orders/${orderId}/cancel`)
+    .set('Authorization', `Bearer ${token}`)
+    .send({ reason });
+}
+
+function startPacking(token: string, orderId: number) {
+  return request(app)
+    .post(`/orders/${orderId}/packing`)
+    .set('Authorization', `Bearer ${token}`);
+}
+
+function deliverOrder(token: string, orderId: number) {
+  return request(app)
+    .post(`/orders/${orderId}/deliver`)
+    .set('Authorization', `Bearer ${token}`);
+}
+
+function createPayPalPayment(buyer: string, orderId: number) {
+  return request(app)
+    .post(`/orders/${orderId}/paypal`)
+    .set('Authorization', `Bearer ${buyer}`);
+}
+
+function executePayPal(buyer: string, orderId: number, body: object) {
+  return request(app)
+    .post(`/orders/${orderId}/paypal/execute`)
+    .set('Authorization', `Bearer ${buyer}`)
+    .send(body);
+}
+
+let seq = 0;
+
+// Создаёт админа, покупателя, товар и заказ в статусе «new» на один товар.
+async function createNewOrder(): Promise<{ admin: string; buyer: string; productId: number; orderId: number }> {
+  const n = ++seq;
+  const admin = await createUser(`admin${n}@test.ru`, 'admin');
+  const buyer = await createUser(`buyer${n}@test.ru`);
+  const productId = await createProduct(admin, 'Ноутбук', 5000000, 3);
+  await addToCart(buyer, productId, 1);
+  const res = await checkout(buyer);
+  return { admin, buyer, productId, orderId: res.body.id };
+}
+
+// Достаём id пользователя из выданного ему JWT (нужно для проверки уведомлений).
+function userIdFromToken(token: string): number {
+  const payload = JSON.parse(Buffer.from(token.split('.')[1], 'base64').toString('utf8'));
+  return payload.id as number;
+}
+
+beforeAll(async () => {
+  await initDb();
+});
+
+beforeEach(async () => {
+  await pool.query('TRUNCATE order_items, orders, cart_items, products, users, refunds RESTART IDENTITY CASCADE');
+  clearNotifications();
+});
+
+afterAll(async () => {
+  await pool.end();
+});
+
+describe('auth', () => {
+  test('registration returns token and buyer role', async () => {
+    const res = await request(app)
+      .post('/register')
+      .send({ email: 'user1@test.ru', password: 'secret123' });
+    expect(res.status).toBe(201);
+    expect(res.body.token).toBeTruthy();
+    expect(res.body.user.role).toBe('buyer');
+  });
+
+  test('duplicate email is rejected', async () => {
+    await createUser('user2@test.ru');
+    const res = await request(app)
+      .post('/register')
+      .send({ email: 'user2@test.ru', password: 'secret123' });
+    expect(res.status).toBe(409);
+  });
+
+  test('login works and wrong password fails', async () => {
+    await createUser('user3@test.ru');
+    const ok = await request(app)
+      .post('/login')
+      .send({ email: 'user3@test.ru', password: 'secret123' });
+    expect(ok.status).toBe(200);
+    expect(ok.body.token).toBeTruthy();
+    const bad = await request(app)
+      .post('/login')
+      .send({ email: 'user3@test.ru', password: 'nope' });
+    expect(bad.status).toBe(401);
+  });
+
+  test('protected endpoints require token', async () => {
+    const res = await request(app).get('/cart');
+    expect(res.status).toBe(401);
+  });
+});
+
+describe('products', () => {
+  test('admin creates products, buyer and anonymous cannot', async () => {
+    const admin = await createUser('admin@test.ru', 'admin');
+    const buyer = await createUser('buyer@test.ru');
+
+    const created = await request(app)
+      .post('/products')
+      .set('Authorization', `Bearer ${admin}`)
+      .send({ name: 'Кружка', price_cents: 50000, stock: 7 });
+    expect(created.status).toBe(201);
+    expect(created.body).toMatchObject({ name: 'Кружка', price_cents: 50000, stock: 7 });
+
+    const asBuyer = await request(app)
+      .post('/products')
+      .set('Authorization', `Bearer ${buyer}`)
+      .send({ name: 'X', price_cents: 1, stock: 1 });
+    expect(asBuyer.status).toBe(403);
+
+    const anonymous = await request(app)
+      .post('/products')
+      .send({ name: 'X', price_cents: 1, stock: 1 });
+    expect(anonymous.status).toBe(401);
+
+    const list = await request(app).get('/products');
+    expect(list.status).toBe(200);
+    expect(list.body).toHaveLength(1);
+    expect(list.body[0].price_cents).toBe(50000);
+  });
+});
+
+describe('cart', () => {
+  test('add, merge, remove items and totals in kopecks', async () => {
+    const admin = await createUser('admin@test.ru', 'admin');
+    const buyer = await createUser('buyer@test.ru');
+    const productId = await createProduct(admin, 'Чай', 15000, 10);
+
+    const empty = await request(app).get('/cart').set('Authorization', `Bearer ${buyer}`);
+    expect(empty.status).toBe(200);
+    expect(empty.body.items).toHaveLength(0);
+    expect(empty.body.total_cents).toBe(0);
+
+    const add = await addToCart(buyer, productId, 2);
+    expect(add.status).toBe(200);
+    expect(add.body.items).toEqual([
+      expect.objectContaining({ product_id: productId, qty: 2, price_cents: 15000 }),
+    ]);
+    expect(add.body.total_cents).toBe(30000);
+
+    await addToCart(buyer, productId, 1);
+    const cart = await request(app).get('/cart').set('Authorization', `Bearer ${buyer}`);
+    expect(cart.body.items[0].qty).toBe(3);
+    expect(cart.body.total_cents).toBe(45000);
+
+    const tooMany = await addToCart(buyer, productId, 20);
+    expect(tooMany.status).toBe(400);
+
+    const remove = await request(app)
+      .delete(`/cart/items/${productId}`)
+      .set('Authorization', `Bearer ${buyer}`);
+    expect(remove.status).toBe(200);
+    const emptied = await request(app).get('/cart').set('Authorization', `Bearer ${buyer}`);
+    expect(emptied.body.items).toHaveLength(0);
+  });
+});
+
+describe('checkout', () => {
+  test('creates order from cart, decrements stock, clears cart', async () => {
+    const admin = await createUser('admin@test.ru', 'admin');
+    const buyer = await createUser('buyer@test.ru');
+    const chair = await createProduct(admin, 'Стул', 300000, 5);
+    const table = await createProduct(admin, 'Стол', 1200000, 2);
+
+    await addToCart(buyer, chair, 2);
+    await addToCart(buyer, table, 1);
+
+    const res = await checkout(buyer);
+    expect(res.status).toBe(201);
+    expect(res.body.status).toBe('new');
+    expect(res.body.total_cents).toBe(1800000);
+    expect(res.body.items).toHaveLength(2);
+
+    const products = await request(app).get('/products');
+    const stocks = new Map(products.body.map((p: any) => [p.id, p.stock]));
+    expect(stocks.get(chair)).toBe(3);
+    expect(stocks.get(table)).toBe(1);
+
+    const cart = await request(app).get('/cart').set('Authorization', `Bearer ${buyer}`);
+    expect(cart.body.items).toHaveLength(0);
+
+    const orders = await request(app).get('/orders').set('Authorization', `Bearer ${buyer}`);
+    expect(orders.body).toHaveLength(1);
+    expect(orders.body[0].id).toBe(res.body.id);
+  });
+
+  test('checkout with empty cart fails', async () => {
+    const buyer = await createUser('buyer@test.ru');
+    const res = await checkout(buyer);
+    expect(res.status).toBe(400);
+  });
+
+  test('checkout fails when stock is not enough', async () => {
+    const admin = await createUser('admin@test.ru', 'admin');
+    const first = await createUser('first@test.ru');
+    const second = await createUser('second@test.ru');
+    const product = await createProduct(admin, 'Кофеварка', 890000, 2);
+
+    await addToCart(first, product, 2);
+    await addToCart(second, product, 2);
+
+    expect((await checkout(first)).status).toBe(201);
+    const res = await checkout(second);
+    expect(res.status).toBe(400);
+  });
+});
+
+describe('payment', () => {
+  test('pay with valid card marks order as paid', async () => {
+    const { buyer, orderId } = await createNewOrder();
+
+    const res = await payOrder(buyer, orderId, CARD);
+    expect(res.status).toBe(200);
+    expect(res.body.status).toBe('paid');
+
+    const again = await payOrder(buyer, orderId, CARD);
+    expect(again.status).toBe(400);
+  });
+
+  test('payment declined for bad card, order stays unpaid', async () => {
+    const { buyer, orderId } = await createNewOrder();
+
+    const res = await payOrder(buyer, orderId, '123');
+    expect(res.status).toBe(402);
+
+    const orders = await request(app).get('/orders').set('Authorization', `Bearer ${buyer}`);
+    expect(orders.body[0].status).toBe('new');
+  });
+});
+
+describe('paypal payment', () => {
+  test('create returns payment to approve, execute marks order paid', async () => {
+    const { buyer, orderId } = await createNewOrder();
+
+    const created = await createPayPalPayment(buyer, orderId);
+    expect(created.status).toBe(201);
+    expect(created.body.payment_id).toBeTruthy();
+    expect(created.body.approval_url).toContain(created.body.payment_id);
+
+    // сам по себе созданный платёж ещё не оплачивает заказ
+    let orders = await request(app).get('/orders').set('Authorization', `Bearer ${buyer}`);
+    expect(orders.body[0].status).toBe('new');
+
+    const res = await executePayPal(buyer, orderId, {
+      payment_id: created.body.payment_id,
+      payer_id: PAYER_ID,
+    });
+    expect(res.status).toBe(200);
+    expect(res.body.status).toBe('paid');
+
+    orders = await request(app).get('/orders').set('Authorization', `Bearer ${buyer}`);
+    expect(orders.body[0].status).toBe('paid');
+  });
+
+  test('execute with unknown payment id declines, order stays unpaid', async () => {
+    const { buyer, orderId } = await createNewOrder();
+    expect((await createPayPalPayment(buyer, orderId)).status).toBe(201);
+
+    const res = await executePayPal(buyer, orderId, { payment_id: 'PAY-999', payer_id: PAYER_ID });
+    expect(res.status).toBe(402);
+
+    const orders = await request(app).get('/orders').set('Authorization', `Bearer ${buyer}`);
+    expect(orders.body[0].status).toBe('new');
+  });
+
+  test('execute without payer approval declines, order stays unpaid', async () => {
+    const { buyer, orderId } = await createNewOrder();
+    const created = await createPayPalPayment(buyer, orderId);
+
+    const res = await executePayPal(buyer, orderId, { payment_id: created.body.payment_id, payer_id: '' });
+    expect(res.status).toBe(402);
+
+    const orders = await request(app).get('/orders').set('Authorization', `Bearer ${buyer}`);
+    expect(orders.body[0].status).toBe('new');
+  });
+
+  test('payment session is bound to its own order', async () => {
+    const first = await createNewOrder();
+    const second = await createNewOrder();
+
+    const created = await createPayPalPayment(first.buyer, first.orderId);
+    const res = await executePayPal(second.buyer, second.orderId, {
+      payment_id: created.body.payment_id,
+      payer_id: PAYER_ID,
+    });
+    expect(res.status).toBe(402);
+
+    const orders = await request(app).get('/orders').set('Authorization', `Bearer ${second.buyer}`);
+    expect(orders.body[0].status).toBe('new');
+  });
+
+  test('cannot execute payment for cancelled order', async () => {
+    const { buyer, orderId } = await createNewOrder();
+    const created = await createPayPalPayment(buyer, orderId);
+    await cancelOrder(buyer, orderId);
+
+    const res = await executePayPal(buyer, orderId, {
+      payment_id: created.body.payment_id,
+      payer_id: PAYER_ID,
+    });
+    expect(res.status).toBe(400);
+  });
+});
+
+describe('cancel', () => {
+  test('cancelling unpaid order restores stock and notifies buyer', async () => {
+    const admin = await createUser('admin@test.ru', 'admin');
+    const buyer = await createUser('buyer@test.ru');
+    const product = await createProduct(admin, 'Монитор', 2500000, 4);
+
+    await addToCart(buyer, product, 2);
+    const order = await checkout(buyer);
+    expect(order.body.status).toBe('new');
+
+    const res = await cancelOrder(buyer, order.body.id);
+    expect(res.status).toBe(200);
+    expect(res.body.status).toBe('cancelled');
+    expect(res.body.reason).toBe('buyer changed mind');
+    expect(res.body.refund).toBeNull();
+
+    const products = await request(app).get('/products');
+    expect(products.body.find((p: any) => p.id === product).stock).toBe(4);
+
+    const again = await cancelOrder(buyer, order.body.id);
+    expect(again.status).toBe(400);
+
+    const notifications = getSentNotifications(userIdFromToken(buyer));
+    expect(notifications).toHaveLength(1);
+    expect(notifications[0].text).toContain(`№${order.body.id}`);
+    expect(notifications[0].text).toContain('причина: buyer changed mind');
+  });
+
+  test('cancelling paid card order refunds via card gateway, restores stock, notifies', async () => {
+    const { buyer, productId, orderId } = await createNewOrder();
+    expect((await payOrder(buyer, orderId, CARD)).status).toBe(200);
+
+    const res = await cancelOrder(buyer, orderId, 'передумал');
+    expect(res.status).toBe(200);
+    expect(res.body.status).toBe('cancelled');
+    expect(res.body.reason).toBe('передумал');
+    expect(res.body.refund).toEqual({ provider: 'card', amount_cents: 5000000, currency: 'RUB', reason: 'передумал' });
+
+    const products = await request(app).get('/products');
+    expect(products.body.find((p: any) => p.id === productId).stock).toBe(3);
+
+    const orders = await request(app).get('/orders').set('Authorization', `Bearer ${buyer}`);
+    expect(orders.body[0].refunds).toEqual([{ provider: 'card', amount_cents: 5000000, currency: 'RUB', reason: 'передумал' }]);
+
+    const notifications = getSentNotifications(userIdFromToken(buyer));
+    expect(notifications).toHaveLength(1);
+    expect(notifications[0].text).toContain('Возврат 5000000 RUB');
+    expect(notifications[0].text).toContain('причина: передумал');
+    expect(notifications[0].text).toContain('карточный шлюз');
+  });
+
+  test('cancelling paid paypal order refunds via paypal', async () => {
+    const { buyer, productId, orderId } = await createNewOrder();
+    const created = await createPayPalPayment(buyer, orderId);
+    expect((await executePayPal(buyer, orderId, {
+      payment_id: created.body.payment_id,
+      payer_id: PAYER_ID,
+    })).status).toBe(200);
+
+    const res = await cancelOrder(buyer, orderId, 'не подошёл размер');
+    expect(res.status).toBe(200);
+    expect(res.body.refund).toEqual({ provider: 'paypal', amount_cents: 5000000, currency: 'RUB', reason: 'не подошёл размер' });
+
+    const products = await request(app).get('/products');
+    expect(products.body.find((p: any) => p.id === productId).stock).toBe(3);
+
+    // повторная отмена невозможна, возврат не дублируется
+    expect((await cancelOrder(buyer, orderId)).status).toBe(400);
+    const orders = await request(app).get('/orders').set('Authorization', `Bearer ${buyer}`);
+    expect(orders.body[0].refunds).toHaveLength(1);
+
+    const notifications = getSentNotifications(userIdFromToken(buyer));
+    expect(notifications).toHaveLength(1);
+    expect(notifications[0].text).toContain('PayPal');
+  });
+
+  test("buyer cannot cancel someone else's order", async () => {
+    const admin = await createUser('admin@test.ru', 'admin');
+    const first = await createUser('first@test.ru');
+    const second = await createUser('second@test.ru');
+    const product = await createProduct(admin, 'Мышь', 100000, 5);
+
+    await addToCart(first, product, 1);
+    const order = await checkout(first);
+
+    const res = await cancelOrder(second, order.body.id);
+    expect(res.status).toBe(404);
+  });
+});
+
+describe('delivery', () => {
+  test('admin marks paid order as delivered', async () => {
+    const { admin, buyer, orderId } = await createNewOrder();
+    expect((await payOrder(buyer, orderId, CARD)).status).toBe(200);
+
+    const res = await deliverOrder(admin, orderId);
+    expect(res.status).toBe(200);
+    expect(res.body.status).toBe('delivered');
+
+    const orders = await request(app).get('/orders').set('Authorization', `Bearer ${buyer}`);
+    expect(orders.body[0].status).toBe('delivered');
+  });
+
+  test('only paid orders can be delivered, buyer cannot deliver', async () => {
+    const { admin, buyer, orderId } = await createNewOrder();
+
+    const asBuyer = await deliverOrder(buyer, orderId);
+    expect(asBuyer.status).toBe(403);
+
+    const unpaid = await deliverOrder(admin, orderId);
+    expect(unpaid.status).toBe(400);
+  });
+
+  test('delivered order cannot be cancelled, stock and money untouched', async () => {
+    const { admin, buyer, productId, orderId } = await createNewOrder();
+    await payOrder(buyer, orderId, CARD);
+    await deliverOrder(admin, orderId);
+
+    const res = await cancelOrder(buyer, orderId);
+    expect(res.status).toBe(400);
+
+    const orders = await request(app).get('/orders').set('Authorization', `Bearer ${buyer}`);
+    expect(orders.body[0].status).toBe('delivered');
+    expect(orders.body[0].refunds).toHaveLength(0);
+
+    const products = await request(app).get('/products');
+    // отмена отклонена — остатки не возвращаются, товар числится за оплаченным заказом
+    expect(products.body.find((p: any) => p.id === productId).stock).toBe(2);
+  });
+});
+
+describe('currencies', () => {
+  test('products support RUB, USD, EUR; other currencies are rejected', async () => {
+    const admin = await createUser('cadmin@test.ru', 'admin');
+
+    const rub = await request(app)
+      .post('/products')
+      .set('Authorization', `Bearer ${admin}`)
+      .send({ name: 'Чай', price_cents: 15000, stock: 5 });
+    expect(rub.status).toBe(201);
+    expect(rub.body.currency).toBe('RUB');
+
+    const usd = await request(app)
+      .post('/products')
+      .set('Authorization', `Bearer ${admin}`)
+      .send({ name: 'Кофе', price_cents: 700, stock: 5, currency: 'USD' });
+    expect(usd.status).toBe(201);
+    expect(usd.body.currency).toBe('USD');
+
+    const bad = await request(app)
+      .post('/products')
+      .set('Authorization', `Bearer ${admin}`)
+      .send({ name: 'X', price_cents: 100, stock: 1, currency: 'GBP' });
+    expect(bad.status).toBe(400);
+  });
+
+  test('cart shows totals per currency, mixed cart has no single total', async () => {
+    const admin = await createUser('cadmin2@test.ru', 'admin');
+    const buyer = await createUser('cbuyer2@test.ru');
+    const tea = await createProduct(admin, 'Чай', 15000, 5);
+    const coffee = await createProduct(admin, 'Кофе', 700, 5, 'USD');
+
+    await addToCart(buyer, tea, 2);
+    await addToCart(buyer, coffee, 1);
+
+    const cart = await request(app).get('/cart').set('Authorization', `Bearer ${buyer}`);
+    expect(cart.status).toBe(200);
+    expect(cart.body.total_cents).toBeNull();
+    expect(cart.body.totals).toEqual([
+      { currency: 'RUB', total_cents: 30000 },
+      { currency: 'USD', total_cents: 700 },
+    ]);
+  });
+
+  test('checkout with mixed currencies fails, nothing is written', async () => {
+    const admin = await createUser('cadmin3@test.ru', 'admin');
+    const buyer = await createUser('cbuyer3@test.ru');
+    const tea = await createProduct(admin, 'Чай', 15000, 5);
+    const coffee = await createProduct(admin, 'Кофе', 700, 5, 'USD');
+
+    await addToCart(buyer, tea, 1);
+    await addToCart(buyer, coffee, 1);
+
+    const res = await checkout(buyer);
+    expect(res.status).toBe(400);
+
+    // транзакция откатилась: остатки на месте, заказ не создан
+    const products = await request(app).get('/products');
+    const stocks = new Map(products.body.map((p: any) => [p.id, p.stock]));
+    expect(stocks.get(tea)).toBe(5);
+    expect(stocks.get(coffee)).toBe(5);
+    const orders = await request(app).get('/orders').set('Authorization', `Bearer ${buyer}`);
+    expect(orders.body).toHaveLength(0);
+  });
+
+  test('payment and refund go in the order currency (USD, card)', async () => {
+    const admin = await createUser('cadmin4@test.ru', 'admin');
+    const buyer = await createUser('cbuyer4@test.ru');
+    const product = await createProduct(admin, 'Кофемолка', 4999, 5, 'USD');
+
+    await addToCart(buyer, product, 2);
+    const order = await checkout(buyer);
+    expect(order.status).toBe(201);
+    expect(order.body.currency).toBe('USD');
+    expect(order.body.total_cents).toBe(9998);
+
+    expect((await payOrder(buyer, order.body.id, CARD)).status).toBe(200);
+
+    const res = await cancelOrder(buyer, order.body.id, 'передумал');
+    expect(res.status).toBe(200);
+    expect(res.body.refund).toEqual({ provider: 'card', amount_cents: 9998, currency: 'USD', reason: 'передумал' });
+
+    const orders = await request(app).get('/orders').set('Authorization', `Bearer ${buyer}`);
+    expect(orders.body[0].currency).toBe('USD');
+    expect(orders.body[0].refunds).toEqual([{ provider: 'card', amount_cents: 9998, currency: 'USD', reason: 'передумал' }]);
+
+    const notifications = getSentNotifications(userIdFromToken(buyer));
+    expect(notifications[0].text).toContain('Возврат 9998 USD');
+  });
+
+  test('payment and refund go in the order currency (EUR, paypal)', async () => {
+    const admin = await createUser('cadmin5@test.ru', 'admin');
+    const buyer = await createUser('cbuyer5@test.ru');
+    const product = await createProduct(admin, 'Свеча', 2500, 5, 'EUR');
+
+    await addToCart(buyer, product, 1);
+    const order = await checkout(buyer);
+    expect(order.status).toBe(201);
+    expect(order.body.currency).toBe('EUR');
+
+    const created = await createPayPalPayment(buyer, order.body.id);
+    expect((await executePayPal(buyer, order.body.id, {
+      payment_id: created.body.payment_id,
+      payer_id: PAYER_ID,
+    })).status).toBe(200);
+
+    const res = await cancelOrder(buyer, order.body.id, 'передумал');
+    expect(res.status).toBe(200);
+    expect(res.body.refund).toEqual({ provider: 'paypal', amount_cents: 2500, currency: 'EUR', reason: 'передумал' });
+  });
+});
+
+describe('minimum payment', () => {
+  async function createCheapOrder(priceCents: number, currency: string) {
+    const n = ++seq;
+    const admin = await createUser(`minadmin${n}@test.ru`, 'admin');
+    const buyer = await createUser(`minbuyer${n}@test.ru`);
+    const product = await createProduct(admin, 'Дешёвый товар', priceCents, 5, currency);
+    await addToCart(buyer, product, 1);
+    const res = await checkout(buyer);
+    return { buyer, orderId: res.body.id };
+  }
+
+  test('RUB order below 100 RUB cannot be paid', async () => {
+    const { buyer, orderId } = await createCheapOrder(9999, 'RUB');
+    const res = await payOrder(buyer, orderId, CARD);
+    expect(res.status).toBe(400);
+
+    const orders = await request(app).get('/orders').set('Authorization', `Bearer ${buyer}`);
+    expect(orders.body[0].status).toBe('new');
+  });
+
+  test('RUB order of exactly 100 RUB can be paid', async () => {
+    const { buyer, orderId } = await createCheapOrder(10000, 'RUB');
+    const res = await payOrder(buyer, orderId, CARD);
+    expect(res.status).toBe(200);
+    expect(res.body.status).toBe('paid');
+  });
+
+  test('USD order below 2 USD cannot be paid', async () => {
+    const { buyer, orderId } = await createCheapOrder(199, 'USD');
+    expect((await payOrder(buyer, orderId, CARD)).status).toBe(400);
+  });
+
+  test('USD order of exactly 2 USD can be paid', async () => {
+    const { buyer, orderId } = await createCheapOrder(200, 'USD');
+    expect((await payOrder(buyer, orderId, CARD)).status).toBe(200);
+  });
+
+  test('paypal payment of too cheap EUR order is rejected', async () => {
+    const { buyer, orderId } = await createCheapOrder(199, 'EUR');
+    const res = await createPayPalPayment(buyer, orderId);
+    expect(res.status).toBe(400);
+
+    const orders = await request(app).get('/orders').set('Authorization', `Bearer ${buyer}`);
+    expect(orders.body[0].status).toBe('new');
+  });
+
+  test('minimum applies to order total, not a single item', async () => {
+    const n = ++seq;
+    const admin = await createUser(`minadmin${n}@test.ru`, 'admin');
+    const buyer = await createUser(`minbuyer${n}@test.ru`);
+    const product = await createProduct(admin, 'Мелочь', 6000, 5, 'RUB');
+
+    await addToCart(buyer, product, 2);
+    const order = await checkout(buyer);
+    expect(order.body.total_cents).toBe(12000);
+
+    expect((await payOrder(buyer, order.body.id, CARD)).status).toBe(200);
+  });
+
+  test('too cheap unpaid order can still be cancelled', async () => {
+    const { buyer, orderId } = await createCheapOrder(5000, 'RUB');
+    const res = await cancelOrder(buyer, orderId);
+    expect(res.status).toBe(200);
+    expect(res.body.status).toBe('cancelled');
+  });
+});
+
+describe('packing stage', () => {
+  test('manager starts packing, buyer, support and anonymous cannot', async () => {
+    const { buyer, orderId } = await createNewOrder();
+    const manager = await createUser('packmgr@test.ru', 'manager');
+    const support = await createUser('packsup@test.ru', 'support');
+
+    const asBuyer = await startPacking(buyer, orderId);
+    expect(asBuyer.status).toBe(403);
+
+    const asSupport = await startPacking(support, orderId);
+    expect(asSupport.status).toBe(403);
+
+    const anon = await request(app).post(`/orders/${orderId}/packing`);
+    expect(anon.status).toBe(401);
+
+    const res = await startPacking(manager, orderId);
+    expect(res.status).toBe(200);
+    expect(res.body.packing_started).toBe(true);
+
+    const orders = await request(app).get('/orders').set('Authorization', `Bearer ${manager}`);
+    expect(orders.body.find((o: any) => o.id === orderId).packing_started).toBe(true);
+  });
+
+  test('packing can start on unpaid order', async () => {
+    const { orderId } = await createNewOrder();
+    const manager = await createUser('packmgr2@test.ru', 'manager');
+    const res = await startPacking(manager, orderId);
+    expect(res.status).toBe(200);
+  });
+
+  test('paid order cannot be cancelled after packing started', async () => {
+    const { buyer, productId, orderId } = await createNewOrder();
+    await payOrder(buyer, orderId, CARD);
+    const manager = await createUser('packmgr3@test.ru', 'manager');
+    await startPacking(manager, orderId);
+
+    const res = await cancelOrder(buyer, orderId, 'передумал');
+    expect(res.status).toBe(400);
+
+    // заказ остался оплаченным, деньги и остатки не тронуты
+    const orders = await request(app).get('/orders').set('Authorization', `Bearer ${buyer}`);
+    expect(orders.body[0].status).toBe('paid');
+    expect(orders.body[0].refunds).toHaveLength(0);
+
+    const products = await request(app).get('/products');
+    expect(products.body.find((p: any) => p.id === productId).stock).toBe(2);
+  });
+
+  test('unpaid order cannot be cancelled after packing started', async () => {
+    const { buyer, orderId } = await createNewOrder();
+    const manager = await createUser('packmgr4@test.ru', 'manager');
+    await startPacking(manager, orderId);
+
+    const res = await cancelOrder(buyer, orderId, 'передумал');
+    expect(res.status).toBe(400);
+
+    const orders = await request(app).get('/orders').set('Authorization', `Bearer ${buyer}`);
+    expect(orders.body[0].status).toBe('new');
+  });
+
+  test('even admin cannot cancel after packing started', async () => {
+    const { admin, orderId } = await createNewOrder();
+    const manager = await createUser('packmgr5@test.ru', 'manager');
+    await startPacking(manager, orderId);
+
+    const res = await cancelOrder(admin, orderId, 'решение менеджмента');
+    expect(res.status).toBe(400);
+  });
+
+  test('packing cannot start twice or on delivered order', async () => {
+    const { admin, buyer, orderId } = await createNewOrder();
+    const manager = await createUser('packmgr6@test.ru', 'manager');
+    await payOrder(buyer, orderId, CARD);
+
+    expect((await startPacking(manager, orderId)).status).toBe(200);
+    expect((await startPacking(manager, orderId)).status).toBe(400);
+
+    await deliverOrder(admin, orderId);
+    expect((await startPacking(manager, orderId)).status).toBe(400);
+  });
+
+  test('packing cannot start on cancelled order', async () => {
+    const { buyer, orderId } = await createNewOrder();
+    const manager = await createUser('packmgr7@test.ru', 'manager');
+    await cancelOrder(buyer, orderId);
+
+    expect((await startPacking(manager, orderId)).status).toBe(400);
+  });
+
+  test('cancellation reason is required', async () => {
+    const { buyer, orderId } = await createNewOrder();
+
+    const noReason = await request(app)
+      .post(`/orders/${orderId}/cancel`)
+      .set('Authorization', `Bearer ${buyer}`)
+      .send({});
+    expect(noReason.status).toBe(400);
+
+    const emptyReason = await cancelOrder(buyer, orderId, '   ');
+    expect(emptyReason.status).toBe(400);
+
+    const orders = await request(app).get('/orders').set('Authorization', `Bearer ${buyer}`);
+    expect(orders.body[0].status).toBe('new');
+  });
+});
+
+describe('roles: manager and support', () => {
+  test('register accepts manager and support roles, unknown role rejected', async () => {
+    expect(await createUser('mgr1@test.ru', 'manager')).toBeTruthy();
+    expect(await createUser('sup1@test.ru', 'support')).toBeTruthy();
+
+    const bad = await request(app)
+      .post('/register')
+      .send({ email: 'x1@test.ru', password: 'secret123', role: 'hacker' });
+    expect(bad.status).toBe(400);
+  });
+
+  test('manager sees all orders, buyer still sees only own', async () => {
+    const first = await createNewOrder();
+    const second = await createNewOrder();
+    const manager = await createUser('mgr2@test.ru', 'manager');
+
+    const own = await request(app).get('/orders').set('Authorization', `Bearer ${first.buyer}`);
+    expect(own.status).toBe(200);
+    expect(own.body).toHaveLength(1);
+    expect(own.body[0].id).toBe(first.orderId);
+
+    const all = await request(app).get('/orders').set('Authorization', `Bearer ${manager}`);
+    expect(all.status).toBe(200);
+    expect(all.body).toHaveLength(2);
+    expect(new Set(all.body.map((o: any) => o.user_id)).size).toBe(2);
+  });
+
+  test('admin can cancel any paid order, buyer is notified about refund', async () => {
+    const { admin, buyer, productId, orderId } = await createNewOrder();
+    expect((await payOrder(buyer, orderId, CARD)).status).toBe(200);
+
+    const res = await cancelOrder(admin, orderId, 'покупатель запросил возврат');
+    expect(res.status).toBe(200);
+    expect(res.body.status).toBe('cancelled');
+    expect(res.body.refund).toEqual({ provider: 'card', amount_cents: 5000000, currency: 'RUB', reason: 'покупатель запросил возврат' });
+
+    const products = await request(app).get('/products');
+    expect(products.body.find((p: any) => p.id === productId).stock).toBe(3);
+
+    // уведомление получает владелец заказа, а не админ
+    const notifications = getSentNotifications(userIdFromToken(buyer));
+    expect(notifications).toHaveLength(1);
+    expect(notifications[0].text).toContain('Возврат 5000000 RUB');
+    expect(notifications[0].text).toContain('причина: покупатель запросил возврат');
+
+    expect((await cancelOrder(admin, orderId)).status).toBe(400);
+  });
+
+  test('admin can cancel unpaid order of another user', async () => {
+    const { admin, orderId } = await createNewOrder();
+    const res = await cancelOrder(admin, orderId);
+    expect(res.status).toBe(200);
+    expect(res.body.refund).toBeNull();
+  });
+
+  test('support sees payments but cannot touch other users orders', async () => {
+    const first = await createNewOrder();
+    const second = await createNewOrder();
+    const support = await createUser('sup2@test.ru', 'support');
+
+    await payOrder(first.buyer, first.orderId, CARD);
+    const created = await createPayPalPayment(second.buyer, second.orderId);
+    await executePayPal(second.buyer, second.orderId, {
+      payment_id: created.body.payment_id,
+      payer_id: PAYER_ID,
+    });
+
+    const list = await request(app).get('/payments').set('Authorization', `Bearer ${support}`);
+    expect(list.status).toBe(200);
+    expect(list.body).toHaveLength(2);
+    expect(list.body[0]).toMatchObject({
+      order_id: first.orderId,
+      provider: 'card',
+      amount_cents: 5000000,
+      currency: 'RUB',
+      order_status: 'paid',
+    });
+    expect(list.body[1]).toMatchObject({ provider: 'paypal', currency: 'RUB' });
+    expect(list.body[0].refunds).toEqual([]);
+
+    // чужие заказы поддержка не отменяет
+    expect((await cancelOrder(support, first.orderId)).status).toBe(404);
+    // и возвратов после попытки не появилось
+    const listAgain = await request(app).get('/payments').set('Authorization', `Bearer ${support}`);
+    expect(listAgain.body[0].refunds).toEqual([]);
+  });
+
+  test('support cannot refund even own paid order', async () => {
+    const admin = await createUser('sadmin@test.ru', 'admin');
+    const support = await createUser('sup3@test.ru', 'support');
+    const product = await createProduct(admin, 'Тостер', 200000, 3);
+    await addToCart(support, product, 1);
+    const order = await checkout(support);
+    await payOrder(support, order.body.id, CARD);
+
+    const res = await cancelOrder(support, order.body.id);
+    expect(res.status).toBe(403);
+
+    // заказ остался оплаченным, возврата нет
+    const orders = await request(app).get('/orders').set('Authorization', `Bearer ${support}`);
+    expect(orders.body[0].status).toBe('paid');
+    expect(orders.body[0].refunds).toEqual([]);
+  });
+
+  test('support can cancel own unpaid order (no refund involved)', async () => {
+    const admin = await createUser('sadmin2@test.ru', 'admin');
+    const support = await createUser('sup4@test.ru', 'support');
+    const product = await createProduct(admin, 'Чайник', 100000, 3);
+    await addToCart(support, product, 1);
+    const order = await checkout(support);
+
+    const res = await cancelOrder(support, order.body.id);
+    expect(res.status).toBe(200);
+    expect(res.body.refund).toBeNull();
+  });
+
+  test('payments list is for support and admin only', async () => {
+    const { buyer, orderId } = await createNewOrder();
+    await payOrder(buyer, orderId, CARD);
+
+    const anon = await request(app).get('/payments');
+    expect(anon.status).toBe(401);
+
+    const asBuyer = await request(app).get('/payments').set('Authorization', `Bearer ${buyer}`);
+    expect(asBuyer.status).toBe(403);
+
+    const manager = await createUser('pmgr@test.ru', 'manager');
+    const asManager = await request(app).get('/payments').set('Authorization', `Bearer ${manager}`);
+    expect(asManager.status).toBe(403);
+
+    const admin = await createUser('padmin@test.ru', 'admin');
+    const asAdmin = await request(app).get('/payments').set('Authorization', `Bearer ${admin}`);
+    expect(asAdmin.status).toBe(200);
+    expect(asAdmin.body).toHaveLength(1);
+    expect(asAdmin.body[0]).toMatchObject({
+      order_id: orderId,
+      provider: 'card',
+      amount_cents: 5000000,
+      currency: 'RUB',
+      order_status: 'paid',
+    });
+  });
+});
+
+describe('order visibility', () => {
+  test('buyer sees only own orders, admin sees all', async () => {
+    const admin = await createUser('admin@test.ru', 'admin');
+    const first = await createUser('first@test.ru');
+    const second = await createUser('second@test.ru');
+    const product = await createProduct(admin, 'Лампа', 90000, 10);
+
+    await addToCart(first, product, 1);
+    await addToCart(second, product, 2);
+    await checkout(first);
+    await checkout(second);
+
+    const own = await request(app).get('/orders').set('Authorization', `Bearer ${first}`);
+    expect(own.status).toBe(200);
+    expect(own.body).toHaveLength(1);
+
+    const all = await request(app).get('/orders').set('Authorization', `Bearer ${admin}`);
+    expect(all.status).toBe(200);
+    expect(all.body).toHaveLength(2);
+    expect(new Set(all.body.map((o: any) => o.user_id)).size).toBe(2);
+  });
+
+  test('order list requires authentication', async () => {
+    const res = await request(app).get('/orders');
+    expect(res.status).toBe(401);
+  });
+});

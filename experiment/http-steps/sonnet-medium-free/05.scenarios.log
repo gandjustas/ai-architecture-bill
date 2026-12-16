@@ -1,0 +1,16 @@
+S01 pass - register 201 + login 200 with JWT
+S02 pass - admin 201, customer 403
+S03 pass - total 200000 RUB, P1 stock 98
+S04 pass - refused at cart stage: PUT /cart/items 409; stock unchanged 98
+S05 pass - status paid, total 200000 (single payment for the order total)
+S06 pass - cancelled, P2 stock 100->99->100
+S07 pass - not in list, direct GET 404
+S08 pass - paid; payment.method=paypal (createOrder+capture done inside POST /pay)
+S09 pass - refund 200000 card, stock 97->99
+S10 pass - cancel delivered: customer 409, admin 409
+S11 pass - adding USD item to RUB cart: 409
+S12 pass - order USD 1000 cents, payment 1000 USD
+S13 pass - managerA GET order 200 + in list; supportA GET /payments 1 for order
+S14 pass - supportA cancel (the only refund path on this step; no separate refund operation in API) -> 403; order still paid, no refunds
+S15 pass - 30.00 order created, pay 422; 120.00 paid
+{ pass: 15, not_in_scope: 19 }

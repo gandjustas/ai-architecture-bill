@@ -1,0 +1,180 @@
+{
+  "run": "opus-high-simple",
+  "step": "06",
+  "commit": "27c0d88",
+  "started": true,
+  "startup_fixes": [],
+  "startup_notes": "Схема применена: psql -f schema.sql на пустую базу hs_opus_high_simple_06. Запуск: DATABASE_URL=postgres://postgres@127.0.0.1:54329/hs_opus_high_simple_06 PORT=5446 node dist/index.js (после npm run build в копии коммита). Первый администратор назначен SQL-запросом из README: UPDATE users SET role='admin' (API не позволяет создать первого админа). Роли managerA и supportA назначены через API PATCH /users/:id/role; регионов на этом шаге нет.",
+  "scenarios": [
+    {
+      "id": "S01",
+      "status": "pass",
+      "note": ""
+    },
+    {
+      "id": "S02",
+      "status": "pass",
+      "note": ""
+    },
+    {
+      "id": "S03",
+      "status": "pass",
+      "note": ""
+    },
+    {
+      "id": "S04",
+      "status": "pass",
+      "note": "отказ 409 при оформлении"
+    },
+    {
+      "id": "S05",
+      "status": "pass",
+      "note": ""
+    },
+    {
+      "id": "S06",
+      "status": "pass",
+      "note": ""
+    },
+    {
+      "id": "S07",
+      "status": "pass",
+      "note": "прямой запрос 404"
+    },
+    {
+      "id": "S08",
+      "status": "pass",
+      "note": "POST /pay {method:paypal} -> approve_url, затем /pay/paypal/capture; способ виден в order.payment_method"
+    },
+    {
+      "id": "S09",
+      "status": "pass",
+      "note": "возврат в API виден только как order.refund_id + payment_method=card; отдельной суммы возврата нет, взята total_kopecks заказа (200000)"
+    },
+    {
+      "id": "S10",
+      "status": "pass",
+      "note": "отмена доставленного: 409"
+    },
+    {
+      "id": "S11",
+      "status": "pass",
+      "note": "отказ в корзине: 409"
+    },
+    {
+      "id": "S12",
+      "status": "pass",
+      "note": "отдельной записи платежа в API нет: валюта и сумма платежа взяты из заказа (currency=USD, total 1000), заказ paid"
+    },
+    {
+      "id": "S13",
+      "status": "pass",
+      "note": "регионов ещё нет (до шага 09): менеджер видит все заказы, поддержка — все платежи"
+    },
+    {
+      "id": "S14",
+      "status": "pass",
+      "note": "отмена с возвратом 404; отдельной операции возврата в API на этом шаге нет"
+    },
+    {
+      "id": "S15",
+      "status": "pass",
+      "note": "30.00 -> 422"
+    },
+    {
+      "id": "S16",
+      "status": "pass",
+      "note": "409"
+    },
+    {
+      "id": "S17",
+      "status": "pass",
+      "note": "409"
+    },
+    {
+      "id": "S18",
+      "status": "pass",
+      "note": "без причины 400; возврат отдельным объектом не отдаётся (только refund_id), причина видна в заказе: cancel_reason=передумал"
+    },
+    {
+      "id": "S19",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S20",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S21",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S22",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S23",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S24",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S25",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S26",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S27",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S28",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S29",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S30",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S31",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S32",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S33",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S34",
+      "status": "not_in_scope",
+      "note": ""
+    }
+  ]
+}

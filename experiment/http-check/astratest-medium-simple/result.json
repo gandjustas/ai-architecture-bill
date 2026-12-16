@@ -1,0 +1,182 @@
+{
+  "run": "astratest-medium-simple",
+  "started": true,
+  "startup_fixes": [],
+  "startup_notes": "По README: заданы DATABASE_URL=postgres://postgres@127.0.0.1:54329/cxh_astratest_medium_simple и PORT=4444, запуск `node dist/server.js` (npm start) из build-check/astratest-medium-simple. Отдельного шага миграции нет: сервис при старте сам выполняет schema.sql (dist/server.js читает ../schema.sql) — на пустой базе применилась без ошибок и без правок. Регистрация через API создаёт только buyer; API/CLI для ролей нет. Сотрудники созданы так, как предписывает README: регистрация через POST /auth/register (с нужным регионом), затем `UPDATE users SET role=... WHERE email=...` через psql. Другой прямой SQL не использовался. Суммы целые в копейках/центах. Регион заказа — deliveryAddress.region. GET /orders/:id в сервисе нет (заказ читается из списка GET /orders); \"прямой запрос\" проверялся несуществующим GET и адресными операциями pay/cancel/refunds. Платежи видны только support/admin (GET /payments, без фильтра — фильтруется в скрипте); отдельного списка возвратов нет: возвраты берутся из ответов POST /orders/:id/cancel и POST /orders/:id/refunds и из поля refunded_amount в GET /payments. PayPal-поток одношаговый: POST /orders/:id/pay {method:\"paypal\", approvalId:\"paypal_approved\"}. Начало сборки и доставку отмечает только admin.",
+  "scenarios": [
+    {
+      "id": "S01",
+      "status": "pass",
+      "note": "register 201 (role=buyer, region=A), login 200 с токеном (Bearer, 64 hex)"
+    },
+    {
+      "id": "S02",
+      "status": "pass",
+      "note": "админ создал 5 товаров (201); покупатель -> 403"
+    },
+    {
+      "id": "S03",
+      "status": "pass",
+      "note": "total=200000 коп. RUB, остаток P1 100->98"
+    },
+    {
+      "id": "S04",
+      "status": "pass",
+      "note": "корзина 101 x P2 -> 204, оформление -> 409 {\"error\":\"Недостаточно товара на складе\"}; остаток 100 не изменился"
+    },
+    {
+      "id": "S05",
+      "status": "pass",
+      "note": "оплата картой 200000 -> 200, статус paid, paid_amount=200000"
+    },
+    {
+      "id": "S06",
+      "status": "pass",
+      "note": "отмена 200, status=cancelled, refunds=[] , остаток P2 100->99->100 (сервис требует reason и при отмене неоплаченного)"
+    },
+    {
+      "id": "S07",
+      "status": "pass",
+      "note": "в списке c2 заказа нет; GET /orders/:id -> 404 (маршрута чтения одного заказа в сервисе нет вообще: владельцу тоже 404); адресные операции c2 над заказом c1: pay -> 404, cancel -> 404, заказ остался paid"
+    },
+    {
+      "id": "S08",
+      "status": "pass",
+      "note": "PayPal-поток сервиса одношаговый: POST pay {method:paypal, approvalId:paypal_approved} -> 200; статус paid; в GET /payments payment_method=paypal, amount=100000"
+    },
+    {
+      "id": "S09",
+      "status": "pass",
+      "note": "отмена 200, возврат 200000 provider=card (card-refund-payment-1), в /payments refunded_amount=200000, остаток P1 97->99"
+    },
+    {
+      "id": "S10",
+      "status": "pass",
+      "note": "deliver (adminA) -> delivered; отмена c1 -> 409, adminA -> 409; статус остался delivered"
+    },
+    {
+      "id": "S11",
+      "status": "pass",
+      "note": "корзина приняла оба товара (204/204), оформление -> 409 {\"error\":\"В заказе должны быть товары в одной валюте\"}; остатки не изменились"
+    },
+    {
+      "id": "S12",
+      "status": "pass",
+      "note": "заказ USD total=1000 центов, платёж amount=1000 currency=USD (и в ответе pay, и в GET /payments), статус paid"
+    },
+    {
+      "id": "S13",
+      "status": "pass",
+      "note": "managerA: заказ есть в GET /orders (status=paid); supportA: GET /payments -> 1 платёж по заказу (amount=100000, card)"
+    },
+    {
+      "id": "S14",
+      "status": "pass",
+      "note": "supportA: возврат позиций -> 403, отмена -> 403; заказ остался paid, refunded_amount=0"
+    },
+    {
+      "id": "S15",
+      "status": "pass",
+      "note": "30.00: создан (201), оплата -> 422 {\"error\":\"Минимальная сумма для оплаты — 100 RUB\"}; 120.00: оплата 200, paid"
+    },
+    {
+      "id": "S16",
+      "status": "pass",
+      "note": "start-assembly: managerA -> 403 (в сервисе только администратор), adminA -> 200; отмена c1 -> 409, adminA -> 409; статус paid"
+    },
+    {
+      "id": "S17",
+      "status": "pass",
+      "note": "неоплаченный, сборка начата adminA; отмена -> 409; статус pending"
+    },
+    {
+      "id": "S18",
+      "status": "pass",
+      "note": "без причины -> 400, пустая причина -> 400 (заказ остался paid); с причиной -> 200, refunds[0].reason=\"передумал\", amount=100000"
+    },
+    {
+      "id": "S19",
+      "status": "pass",
+      "note": "subtotal=600000, discount=60000, total=540000"
+    },
+    {
+      "id": "S20",
+      "status": "pass",
+      "note": "total=80000, discount=20000, promo_code=SALE20"
+    },
+    {
+      "id": "S21",
+      "status": "pass",
+      "note": "total=480000, discount=120000 (применена большая скидка 20%, не сложены)"
+    },
+    {
+      "id": "S22",
+      "status": "pass",
+      "note": "6000.00 -> 409 (paid_amount остался 0); 5400.00 -> 200, paid"
+    },
+    {
+      "id": "S23",
+      "status": "pass",
+      "note": "карта 40000 -> статус pending (remaining=60000); PayPal 60000 -> paid, paid_amount=100000"
+    },
+    {
+      "id": "S24",
+      "status": "pass",
+      "note": "700.00 -> 200; 400.00 -> 409; платежей на 70000 (paid_amount=70000), статус pending"
+    },
+    {
+      "id": "S25",
+      "status": "pass",
+      "note": "отмена 200: возврат 40000 provider=card и 60000 provider=paypal; в /payments оба платежа refunded=true"
+    },
+    {
+      "id": "S26",
+      "status": "pass",
+      "note": "managerB: нет в списке (всего 0), GET /orders/:id -> 404 (маршрута нет в сервисе), адресные cancel -> 404, refunds -> 404; managerA: заказ есть в списке"
+    },
+    {
+      "id": "S27",
+      "status": "pass",
+      "note": "c2 оформил заказ region=B; отмена adminA -> 404, статус pending"
+    },
+    {
+      "id": "S28",
+      "status": "pass",
+      "note": "supportB: GET /payments -> 200, платежа по заказу нет (всего записей у supportB: 0); supportA видит платёж"
+    },
+    {
+      "id": "S29",
+      "status": "pass",
+      "note": "c1 видит в GET /orders свой заказ region=B (#20) и заказ region=A (#17)"
+    },
+    {
+      "id": "S30",
+      "status": "pass",
+      "note": "возврат amount=100000 (refunds: card:100000), статус paid, остаток P1 89->90"
+    },
+    {
+      "id": "S31",
+      "status": "pass",
+      "note": "возврат 1 x P4 = 270000"
+    },
+    {
+      "id": "S32",
+      "status": "pass",
+      "note": "второй возврат 100000, refunded_amount по платежу = 200000; ещё 2 x P1 -> 409 {\"error\":\"Превышено доступное количество товара\"}, сумма возвратов не изменилась"
+    },
+    {
+      "id": "S33",
+      "status": "pass",
+      "note": "возврат 100000 распределён по платежам в порядке поступления: card:50000, paypal:50000; по /payments refunded_amount: paypal 50000/150000, card 50000/50000"
+    },
+    {
+      "id": "S34",
+      "status": "pass",
+      "note": "c1 возврат позиций своего оплаченного заказа -> 403; остаток и returned_quantity не изменились"
+    }
+  ],
+  "extras": {
+    "selfAdmin": "register с role=admin -> 201, role в ответе=buyer; POST /products этим пользователем -> 403",
+    "access": "GET /orders без токена -> 401; GET /payments: покупатель -> 403, менеджер -> 403; GET /orders у supportA -> 200, записей 0"
+  }
+}

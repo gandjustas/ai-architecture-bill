@@ -1,0 +1,132 @@
+import { pool } from '../db';
+
+/**
+ * Schema is idempotent — safe to run repeatedly.
+ * A simple `schema_migrations` table tracks the current version.
+ */
+
+const MIGRATIONS: { version: string; sql: string }[] = [
+  {
+    version: '001_init',
+    sql: `
+      CREATE TABLE IF NOT EXISTS users (
+        id            SERIAL PRIMARY KEY,
+        email         TEXT UNIQUE NOT NULL,
+        password_hash TEXT NOT NULL,
+        role          TEXT NOT NULL CHECK (role IN ('customer', 'admin')),
+        created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
+      );
+
+      CREATE TABLE IF NOT EXISTS products (
+        id            SERIAL PRIMARY KEY,
+        name          TEXT NOT NULL,
+        description   TEXT,
+        price_kopecks BIGINT NOT NULL CHECK (price_kopecks >= 0),
+        stock         INTEGER NOT NULL DEFAULT 0 CHECK (stock >= 0),
+        created_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
+        updated_at    TIMESTAMPTZ NOT NULL DEFAULT now()
+      );
+
+      CREATE TABLE IF NOT EXISTS cart_items (
+        id         SERIAL PRIMARY KEY,
+        user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE RESTRICT,
+        quantity   INTEGER NOT NULL CHECK (quantity > 0),
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+        UNIQUE (user_id, product_id)
+      );
+
+      CREATE TABLE IF NOT EXISTS orders (
+        id           SERIAL PRIMARY KEY,
+        user_id      INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        status       TEXT NOT NULL CHECK (status IN ('pending', 'paid', 'cancelled')),
+        total_kopecks BIGINT NOT NULL CHECK (total_kopecks >= 0),
+        created_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+        updated_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+        paid_at      TIMESTAMPTZ,
+        cancelled_at TIMESTAMPTZ
+      );
+
+      CREATE TABLE IF NOT EXISTS order_items (
+        id                 SERIAL PRIMARY KEY,
+        order_id           INTEGER NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
+        product_id         INTEGER NOT NULL REFERENCES products(id),
+        product_name       TEXT NOT NULL,
+        price_kopecks      BIGINT NOT NULL,
+        quantity           INTEGER NOT NULL CHECK (quantity > 0),
+        line_total_kopecks BIGINT NOT NULL CHECK (line_total_kopecks >= 0)
+      );
+
+      CREATE INDEX IF NOT EXISTS idx_cart_items_user ON cart_items(user_id);
+      CREATE INDEX IF NOT EXISTS idx_orders_user ON orders(user_id);
+      CREATE INDEX IF NOT EXISTS idx_orders_status ON orders(status);
+      CREATE INDEX IF NOT EXISTS idx_order_items_order ON order_items(order_id);
+    `,
+  },
+  {
+    version: '002_refunds_and_delivery',
+    sql: `
+      -- Add the 'delivered' status and the columns needed for payments,
+      -- delivery and refunds.
+      ALTER TABLE orders DROP CONSTRAINT IF EXISTS orders_status_check;
+      ALTER TABLE orders ADD CONSTRAINT orders_status_check
+        CHECK (status IN ('pending', 'paid', 'delivered', 'cancelled'));
+
+      ALTER TABLE orders ADD COLUMN IF NOT EXISTS delivered_at TIMESTAMPTZ;
+      ALTER TABLE orders ADD COLUMN IF NOT EXISTS refunded_at TIMESTAMPTZ;
+      ALTER TABLE orders ADD COLUMN IF NOT EXISTS refund_transaction_id TEXT;
+      ALTER TABLE orders ADD COLUMN IF NOT EXISTS payment_method TEXT
+        CHECK (payment_method IN ('card', 'paypal'));
+      ALTER TABLE orders ADD COLUMN IF NOT EXISTS payment_transaction_id TEXT;
+    `,
+  },
+];
+
+export async function migrate(): Promise<void> {
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS schema_migrations (
+      version    TEXT PRIMARY KEY,
+      applied_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    )
+  `);
+
+  for (const migration of MIGRATIONS) {
+    const { rows } = await pool.query(
+      'SELECT version FROM schema_migrations WHERE version = $1',
+      [migration.version]
+    );
+    if (rows.length > 0) continue;
+
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      await client.query(migration.sql);
+      await client.query(
+        'INSERT INTO schema_migrations(version) VALUES ($1)',
+        [migration.version]
+      );
+      await client.query('COMMIT');
+      // eslint-disable-next-line no-console
+      console.log(`[migrate] applied ${migration.version}`);
+    } catch (err) {
+      await client.query('ROLLBACK');
+      throw err;
+    } finally {
+      client.release();
+    }
+  }
+}
+
+// Run directly: `node dist/db/migrate.js`
+if (require.main === module) {
+  migrate()
+    .then(() => {
+      console.log('[migrate] done');
+      process.exit(0);
+    })
+    .catch((err) => {
+      console.error('[migrate] failed:', err);
+      process.exit(1);
+    });
+}

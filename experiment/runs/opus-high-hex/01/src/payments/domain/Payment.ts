@@ -1,0 +1,166 @@
+import { ValidationError } from '../../shared/domain/errors';
+import { requireNonBlank } from '../../shared/domain/Guard';
+import { Money } from '../../shared/domain/Money';
+import type { CardBrand } from './CardDetails';
+import { PaymentNotPendingError } from './errors';
+
+/** Способ оплаты, выбранный покупателем. */
+export type PaymentMethod = 'card' | 'paypal';
+
+export type PaymentStatus = 'pending' | 'succeeded' | 'declined';
+
+/** Что известно о карте после платежа: только бренд и последние 4 цифры. */
+export interface CardInstrument {
+  readonly method: 'card';
+  readonly brand: CardBrand;
+  readonly last4: string;
+}
+
+/** Платёж через PayPal: идентификатор checkout в PayPal и ссылка, по которой покупатель подтверждает оплату. */
+export interface PayPalInstrument {
+  readonly method: 'paypal';
+  readonly checkoutId: string;
+  readonly approvalUrl: string;
+  readonly payerEmail: string | null;
+}
+
+export type PaymentInstrument = CardInstrument | PayPalInstrument;
+
+export interface PaymentSnapshot {
+  readonly id: string;
+  readonly orderId: string;
+  readonly customerId: string;
+  readonly amountKopecks: number;
+  readonly status: PaymentStatus;
+  readonly instrument: PaymentInstrument;
+  readonly providerTransactionId: string | null;
+  readonly declineReason: string | null;
+  readonly createdAt: Date;
+  readonly updatedAt: Date;
+}
+
+function validInstrument(instrument: PaymentInstrument): PaymentInstrument {
+  if (instrument.method === 'card') {
+    if (!/^\d{4}$/.test(instrument.last4)) throw new ValidationError('Card last 4 digits are invalid');
+    return instrument;
+  }
+  return {
+    ...instrument,
+    checkoutId: requireNonBlank(instrument.checkoutId, 'checkoutId', 100),
+    approvalUrl: requireNonBlank(instrument.approvalUrl, 'approvalUrl', 2000),
+  };
+}
+
+/**
+ * Платёж по заказу. Жизненный цикл одинаков для всех способов оплаты:
+ *   pending --complete--> succeeded
+ *   pending --decline---> declined
+ * Карта проходит pending сразу (синхронное списание в шлюзе),
+ * PayPal остаётся в pending, пока покупатель не подтвердит оплату на стороне PayPal.
+ */
+export class Payment {
+  private constructor(private state: PaymentSnapshot) {}
+
+  static initiate(p: {
+    id: string;
+    orderId: string;
+    customerId: string;
+    amount: Money;
+    instrument: PaymentInstrument;
+    now: Date;
+  }): Payment {
+    if (p.amount.isZero()) throw new ValidationError('Payment amount must be greater than zero');
+    return new Payment({
+      id: p.id,
+      orderId: p.orderId,
+      customerId: p.customerId,
+      amountKopecks: p.amount.kopecks,
+      status: 'pending',
+      instrument: validInstrument(p.instrument),
+      providerTransactionId: null,
+      declineReason: null,
+      createdAt: p.now,
+      updatedAt: p.now,
+    });
+  }
+
+  static restore(snapshot: PaymentSnapshot): Payment {
+    return new Payment({ ...snapshot });
+  }
+
+  get id(): string {
+    return this.state.id;
+  }
+
+  get orderId(): string {
+    return this.state.orderId;
+  }
+
+  get customerId(): string {
+    return this.state.customerId;
+  }
+
+  get amount(): Money {
+    return Money.ofKopecks(this.state.amountKopecks);
+  }
+
+  get status(): PaymentStatus {
+    return this.state.status;
+  }
+
+  get method(): PaymentMethod {
+    return this.state.instrument.method;
+  }
+
+  get instrument(): PaymentInstrument {
+    return this.state.instrument;
+  }
+
+  isPending(): boolean {
+    return this.state.status === 'pending';
+  }
+
+  isSucceeded(): boolean {
+    return this.state.status === 'succeeded';
+  }
+
+  isPaidBy(customerId: string): boolean {
+    return this.state.customerId === customerId;
+  }
+
+  /** Деньги получены. Для PayPal заодно запоминается email плательщика. */
+  complete(providerTransactionId: string, now: Date, payerEmail: string | null = null): void {
+    this.assertPending();
+    let instrument = this.state.instrument;
+    if (instrument.method === 'paypal' && payerEmail) {
+      instrument = { ...instrument, payerEmail };
+    }
+    this.state = {
+      ...this.state,
+      status: 'succeeded',
+      instrument,
+      providerTransactionId: requireNonBlank(providerTransactionId, 'providerTransactionId', 200),
+      updatedAt: now,
+    };
+  }
+
+  decline(reason: string, now: Date): void {
+    this.assertPending();
+    this.state = {
+      ...this.state,
+      status: 'declined',
+      declineReason: requireNonBlank(reason, 'reason', 200),
+      updatedAt: now,
+    };
+  }
+
+  toSnapshot(): PaymentSnapshot {
+    return { ...this.state };
+  }
+
+  private assertPending(): void {
+    if (this.state.status !== 'pending') {
+      throw new PaymentNotPendingError(this.state.id, this.state.status);
+    }
+  }
+}

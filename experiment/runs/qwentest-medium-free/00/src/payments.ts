@@ -1,0 +1,21 @@
+import { randomUUID } from 'node:crypto';
+
+export interface ChargeResult {
+  ok: boolean;
+  transactionId?: string;
+  declineReason?: string;
+}
+
+// Stub gateway: every card succeeds except the designated "declined" test card.
+export async function chargeCard(
+  cardNumber: string,
+  amountKopecks: number
+): Promise<ChargeResult> {
+  if (amountKopecks <= 0) {
+    return { ok: false, declineReason: 'invalid_amount' };
+  }
+  if (cardNumber === '4000000000000002') {
+    return { ok: false, declineReason: 'card_declined' };
+  }
+  return { ok: true, transactionId: `txn_${randomUUID()}` };
+}

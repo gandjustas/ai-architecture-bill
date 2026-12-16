@@ -1,0 +1,86 @@
+import type { Clock, EventPublisher, TransactionManager } from '../../shared/application/ports';
+import { PAYMENT_REFUNDED, type PaymentRefunded } from '../contracts/events';
+import { RefundFailedError } from '../domain/errors';
+import type { Payment } from '../domain/Payment';
+import type { PaymentRepository } from '../domain/PaymentRepository';
+import type { CardPaymentGateway, PayPalGateway, RefundResult } from './ports';
+
+/**
+ * Возврат денег за отменённый оплаченный заказ — через того же провайдера,
+ * которым платил покупатель (карточный шлюз или PayPal).
+ *
+ * Вызывается в транзакции отмены заказа (по событию OrderCancelled). Если провайдер
+ * отказал, бросается RefundFailedError и отмена откатывается: заказ остаётся оплаченным,
+ * остатки не возвращаются. Повторный вызов для уже возвращённого платежа ничего не делает.
+ */
+export class RefundOrderPayment {
+  constructor(
+    private readonly payments: PaymentRepository,
+    private readonly cardGateway: CardPaymentGateway,
+    private readonly payPalGateway: PayPalGateway,
+    private readonly events: EventPublisher,
+    private readonly tx: TransactionManager,
+    private readonly clock: Clock,
+  ) {}
+
+  async execute(input: { orderId: string; amountKopecks: number }): Promise<void> {
+    await this.tx.runInTransaction(async () => {
+      const payments = await this.payments.findByOrderId(input.orderId);
+      if (payments.some((p) => p.status === 'refunded')) return;
+
+      const found = payments.find((p) => p.isSucceeded());
+      if (!found) {
+        throw new Error(`Order ${input.orderId} is marked as paid but has no successful payment`);
+      }
+      const payment = (await this.payments.lockById(found.id))!;
+      if (payment.amount.kopecks !== input.amountKopecks) {
+        throw new Error(`Refund amount for order ${input.orderId} does not match the payment amount`);
+      }
+
+      const result = await this.refundWithProvider(payment);
+      if (result.status === 'failed') {
+        throw new RefundFailedError(input.orderId, result.reason);
+      }
+
+      const now = this.clock.now();
+      payment.markRefunded(result.refundId, now);
+      await this.payments.update(payment);
+
+      const event: PaymentRefunded = {
+        type: PAYMENT_REFUNDED,
+        occurredAt: now,
+        paymentId: payment.id,
+        orderId: payment.orderId,
+        customerId: payment.customerId,
+        amountKopecks: payment.amount.kopecks,
+        method: payment.method,
+        refundId: result.refundId,
+      };
+      await this.events.publish(event);
+    });
+  }
+
+  /** Выбор провайдера по способу, которым был оплачен заказ. */
+  private refundWithProvider(payment: Payment): Promise<RefundResult> {
+    const transactionId = payment.providerTransactionId;
+    if (!transactionId) throw new Error(`Payment ${payment.id} has no provider transaction`);
+    const idempotencyKey = `refund-${payment.id}`;
+
+    switch (payment.instrument.method) {
+      case 'card':
+        return this.cardGateway.refund({
+          idempotencyKey,
+          transactionId,
+          amountKopecks: payment.amount.kopecks,
+        });
+      case 'paypal':
+        return this.payPalGateway.refund({
+          idempotencyKey,
+          captureId: transactionId,
+          amountKopecks: payment.amount.kopecks,
+          currency: 'RUB',
+          noteToPayer: `Refund for cancelled order ${payment.orderId}`,
+        });
+    }
+  }
+}

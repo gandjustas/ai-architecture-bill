@@ -1,0 +1,38 @@
+import { ConflictError, NotFoundError, PaymentFailedError } from '../../shared/domain/errors';
+
+export class PaymentOrderNotFoundError extends NotFoundError {
+  constructor(orderId: string) {
+    super('order_not_found', `Order ${orderId} not found`, { orderId });
+  }
+}
+
+export class PaymentNotFoundError extends NotFoundError {
+  constructor(paymentId: string) {
+    super('payment_not_found', `Payment ${paymentId} not found`, { paymentId });
+  }
+}
+
+export class OrderNotPayableError extends ConflictError {
+  constructor(orderId: string, status: string) {
+    super('order_not_payable', `Order in status "${status}" cannot be paid`, { orderId, status });
+  }
+}
+
+export class PaymentNotPendingError extends ConflictError {
+  constructor(paymentId: string, status: string) {
+    super('payment_not_pending', `Payment in status "${status}" cannot be completed`, { paymentId, status });
+  }
+}
+
+/** Покупатель ещё не подтвердил платёж на стороне провайдера. */
+export class PaymentNotApprovedError extends ConflictError {
+  constructor(paymentId: string, approvalUrl: string | null) {
+    super('payment_not_approved', 'Payment has not been approved by the payer yet', { paymentId, approvalUrl });
+  }
+}
+
+export class PaymentDeclinedError extends PaymentFailedError {
+  constructor(paymentId: string, reason: string) {
+    super('payment_declined', `Payment was declined: ${reason}`, { paymentId, reason });
+  }
+}

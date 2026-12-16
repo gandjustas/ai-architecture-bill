@@ -1,0 +1,58 @@
+import { Database } from './db';
+
+const SCHEMA = `
+CREATE TABLE IF NOT EXISTS users (
+  id uuid PRIMARY KEY,
+  email text NOT NULL UNIQUE,
+  password_hash text NOT NULL,
+  role text NOT NULL CHECK (role IN ('customer', 'admin')),
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS products (
+  id uuid PRIMARY KEY,
+  name text NOT NULL,
+  price_kopecks bigint NOT NULL CHECK (price_kopecks >= 0),
+  stock integer NOT NULL CHECK (stock >= 0),
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS cart_items (
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  product_id uuid NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+  quantity integer NOT NULL CHECK (quantity > 0),
+  PRIMARY KEY (user_id, product_id)
+);
+
+CREATE TABLE IF NOT EXISTS orders (
+  id uuid PRIMARY KEY,
+  user_id uuid NOT NULL REFERENCES users(id),
+  status text NOT NULL CHECK (status IN ('pending', 'paid', 'cancelled')),
+  total_kopecks bigint NOT NULL CHECK (total_kopecks >= 0),
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS order_items (
+  order_id uuid NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
+  product_id uuid NOT NULL REFERENCES products(id),
+  product_name text NOT NULL,
+  price_kopecks bigint NOT NULL CHECK (price_kopecks >= 0),
+  quantity integer NOT NULL CHECK (quantity > 0),
+  PRIMARY KEY (order_id, product_id)
+);
+
+CREATE TABLE IF NOT EXISTS payments (
+  id uuid PRIMARY KEY,
+  order_id uuid NOT NULL REFERENCES orders(id),
+  amount_kopecks bigint NOT NULL CHECK (amount_kopecks >= 0),
+  status text NOT NULL CHECK (status IN ('succeeded', 'declined')),
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS orders_user_id_idx ON orders(user_id);
+CREATE INDEX IF NOT EXISTS payments_order_id_idx ON payments(order_id);
+`;
+
+export async function migrate(db: Database): Promise<void> {
+  await db.query(SCHEMA);
+}

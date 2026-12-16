@@ -1,0 +1,2080 @@
+[
+  {
+    "method": "POST",
+    "url": "/api/auth/register",
+    "body": {
+      "email": "c1.mxn063rs@example.com",
+      "password": "Passw0rd!123"
+    },
+    "status": 201,
+    "response": {
+      "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoiY3VzdG9tZXIiLCJpYXQiOjE3OTcyMzY0MzQsImV4cCI6MTc5NzI0MDAzNCwic3ViIjoiMSJ9.4w80gdpVZL5z4cZeDG3pNyBEDJrvpeZKF4HZz_z4uVM",
+      "user": {
+        "id": 1,
+        "email": "c1.mxn063rs@example.com",
+        "role": "customer"
+      }
+    }
+  },
+  {
+    "method": "POST",
+    "url": "/api/auth/register",
+    "body": {
+      "email": "c2.mxn063rs@example.com",
+      "password": "Passw0rd!123"
+    },
+    "status": 201,
+    "response": {
+      "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoiY3VzdG9tZXIiLCJpYXQiOjE3OTcyMzY0MzQsImV4cCI6MTc5NzI0MDAzNCwic3ViIjoiMiJ9.a3pST6Zu8zej9p2q3gQbDzbjslBdrFvRYQ8RpAJdk_s",
+      "user": {
+        "id": 2,
+        "email": "c2.mxn063rs@example.com",
+        "role": "customer"
+      }
+    }
+  },
+  {
+    "method": "POST",
+    "url": "/api/auth/login",
+    "body": {
+      "email": "c1.mxn063rs@example.com",
+      "password": "Passw0rd!123"
+    },
+    "status": 200,
+    "response": {
+      "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoiY3VzdG9tZXIiLCJpYXQiOjE3OTcyMzY0MzQsImV4cCI6MTc5NzI0MDAzNCwic3ViIjoiMSJ9.4w80gdpVZL5z4cZeDG3pNyBEDJrvpeZKF4HZz_z4uVM",
+      "user": {
+        "id": 1,
+        "email": "c1.mxn063rs@example.com",
+        "role": "customer"
+      }
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/api/auth/me",
+    "status": 200,
+    "response": {
+      "user": {
+        "id": 1,
+        "email": "c1.mxn063rs@example.com",
+        "role": "customer"
+      },
+      "permissions": [
+        "cart:use",
+        "orders:read:own",
+        "orders:pay:own",
+        "orders:cancel:own",
+        "refunds:create"
+      ]
+    }
+  },
+  {
+    "method": "POST",
+    "url": "/api/auth/login",
+    "body": {
+      "email": "admina.mxn063rs@example.com",
+      "password": "Passw0rd!123"
+    },
+    "status": 200,
+    "response": {
+      "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoiYWRtaW4iLCJpYXQiOjE3OTcyMzY0MzQsImV4cCI6MTc5NzI0MDAzNCwic3ViIjoiMyJ9.c-LLuE1VXmGdL3nwJIhbJs5Gej0M69rvNfHakzEdwto",
+      "user": {
+        "id": 3,
+        "email": "admina.mxn063rs@example.com",
+        "role": "admin"
+      }
+    }
+  },
+  {
+    "method": "POST",
+    "url": "/api/auth/register",
+    "body": {
+      "email": "managera.mxn063rs@example.com",
+      "password": "Passw0rd!123"
+    },
+    "status": 201,
+    "response": {
+      "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoiY3VzdG9tZXIiLCJpYXQiOjE3OTcyMzY0MzQsImV4cCI6MTc5NzI0MDAzNCwic3ViIjoiNCJ9.cqJxWuepOUIk47_tgl9xqO6nrOQWx8gsdzOz9cb6nCU",
+      "user": {
+        "id": 4,
+        "email": "managera.mxn063rs@example.com",
+        "role": "customer"
+      }
+    }
+  },
+  {
+    "method": "PUT",
+    "url": "/api/users/4/role",
+    "body": {
+      "role": "manager"
+    },
+    "status": 200,
+    "response": {
+      "user": {
+        "id": 4,
+        "email": "managera.mxn063rs@example.com",
+        "role": "manager"
+      },
+      "permissions": [
+        "orders:read:any",
+        "payments:read:any"
+      ]
+    }
+  },
+  {
+    "method": "POST",
+    "url": "/api/auth/register",
+    "body": {
+      "email": "supporta.mxn063rs@example.com",
+      "password": "Passw0rd!123"
+    },
+    "status": 201,
+    "response": {
+      "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoiY3VzdG9tZXIiLCJpYXQiOjE3OTcyMzY0MzQsImV4cCI6MTc5NzI0MDAzNCwic3ViIjoiNSJ9.UeojZ9EWnGSp7lPFg_s-IS7YBQRXhVNCyf5s1gs_BX0",
+      "user": {
+        "id": 5,
+        "email": "supporta.mxn063rs@example.com",
+        "role": "customer"
+      }
+    }
+  },
+  {
+    "method": "PUT",
+    "url": "/api/users/5/role",
+    "body": {
+      "role": "support"
+    },
+    "status": 200,
+    "response": {
+      "user": {
+        "id": 5,
+        "email": "supporta.mxn063rs@example.com",
+        "role": "support"
+      },
+      "permissions": [
+        "payments:read:any"
+      ]
+    }
+  },
+  {
+    "method": "POST",
+    "url": "/api/products",
+    "body": {
+      "name": "P1",
+      "priceMinor": 100000,
+      "currency": "RUB",
+      "stock": 100
+    },
+    "status": 201,
+    "response": {
+      "id": 1,
+      "name": "P1",
+      "description": "",
+      "priceMinor": 100000,
+      "currency": "RUB",
+      "stock": 100,
+      "isActive": true,
+      "createdAt": "2026-12-14T08:20:34.542Z",
+      "updatedAt": "2026-12-14T08:20:34.542Z"
+    }
+  },
+  {
+    "method": "POST",
+    "url": "/api/products",
+    "body": {
+      "name": "P2",
+      "priceMinor": 25000,
+      "currency": "RUB",
+      "stock": 100
+    },
+    "status": 201,
+    "response": {
+      "id": 2,
+      "name": "P2",
+      "description": "",
+      "priceMinor": 25000,
+      "currency": "RUB",
+      "stock": 100,
+      "isActive": true,
+      "createdAt": "2026-12-14T08:20:34.549Z",
+      "updatedAt": "2026-12-14T08:20:34.549Z"
+    }
+  },
+  {
+    "method": "POST",
+    "url": "/api/products",
+    "body": {
+      "name": "P3",
+      "priceMinor": 3000,
+      "currency": "RUB",
+      "stock": 100
+    },
+    "status": 201,
+    "response": {
+      "id": 3,
+      "name": "P3",
+      "description": "",
+      "priceMinor": 3000,
+      "currency": "RUB",
+      "stock": 100,
+      "isActive": true,
+      "createdAt": "2026-12-14T08:20:34.555Z",
+      "updatedAt": "2026-12-14T08:20:34.555Z"
+    }
+  },
+  {
+    "method": "POST",
+    "url": "/api/products",
+    "body": {
+      "name": "P4",
+      "priceMinor": 300000,
+      "currency": "RUB",
+      "stock": 100
+    },
+    "status": 201,
+    "response": {
+      "id": 4,
+      "name": "P4",
+      "description": "",
+      "priceMinor": 300000,
+      "currency": "RUB",
+      "stock": 100,
+      "isActive": true,
+      "createdAt": "2026-12-14T08:20:34.560Z",
+      "updatedAt": "2026-12-14T08:20:34.560Z"
+    }
+  },
+  {
+    "method": "POST",
+    "url": "/api/products",
+    "body": {
+      "name": "U1",
+      "priceMinor": 1000,
+      "currency": "USD",
+      "stock": 100
+    },
+    "status": 201,
+    "response": {
+      "id": 5,
+      "name": "U1",
+      "description": "",
+      "priceMinor": 1000,
+      "currency": "USD",
+      "stock": 100,
+      "isActive": true,
+      "createdAt": "2026-12-14T08:20:34.566Z",
+      "updatedAt": "2026-12-14T08:20:34.566Z"
+    }
+  },
+  {
+    "method": "POST",
+    "url": "/api/products",
+    "body": {
+      "name": "X",
+      "priceMinor": 100,
+      "currency": "RUB",
+      "stock": 100
+    },
+    "status": 403,
+    "response": {
+      "error": {
+        "code": "forbidden",
+        "message": "Insufficient permissions"
+      }
+    }
+  },
+  {
+    "method": "DELETE",
+    "url": "/api/cart",
+    "status": 200,
+    "response": {
+      "items": [],
+      "currency": null,
+      "totalMinor": 0,
+      "mixedCurrencies": false,
+      "minimumPaymentMinor": null,
+      "meetsMinimumPayment": false
+    }
+  },
+  {
+    "method": "PUT",
+    "url": "/api/cart/items/1",
+    "body": {
+      "quantity": 2
+    },
+    "status": 200,
+    "response": {
+      "items": [
+        {
+          "productId": 1,
+          "name": "P1",
+          "currency": "RUB",
+          "unitPriceMinor": 100000,
+          "quantity": 2,
+          "lineTotalMinor": 200000,
+          "available": true
+        }
+      ],
+      "currency": "RUB",
+      "totalMinor": 200000,
+      "mixedCurrencies": false,
+      "minimumPaymentMinor": 10000,
+      "meetsMinimumPayment": true
+    }
+  },
+  {
+    "method": "POST",
+    "url": "/api/orders",
+    "body": {},
+    "status": 201,
+    "response": {
+      "id": 1,
+      "userId": 1,
+      "userEmail": "c1.mxn063rs@example.com",
+      "status": "awaiting_payment",
+      "currency": "RUB",
+      "totalMinor": 200000,
+      "createdAt": "2026-12-14T08:20:34.591Z",
+      "updatedAt": "2026-12-14T08:20:34.591Z",
+      "paidAt": null,
+      "deliveredAt": null,
+      "cancelledAt": null,
+      "items": [
+        {
+          "productId": 1,
+          "name": "P1",
+          "unitPriceMinor": 100000,
+          "quantity": 2,
+          "lineTotalMinor": 200000
+        }
+      ],
+      "payments": [],
+      "refunds": []
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/api/products/1",
+    "status": 200,
+    "response": {
+      "id": 1,
+      "name": "P1",
+      "description": "",
+      "priceMinor": 100000,
+      "currency": "RUB",
+      "stock": 98,
+      "isActive": true,
+      "createdAt": "2026-12-14T08:20:34.542Z",
+      "updatedAt": "2026-12-14T08:20:34.591Z"
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/api/products/2",
+    "status": 200,
+    "response": {
+      "id": 2,
+      "name": "P2",
+      "description": "",
+      "priceMinor": 25000,
+      "currency": "RUB",
+      "stock": 100,
+      "isActive": true,
+      "createdAt": "2026-12-14T08:20:34.549Z",
+      "updatedAt": "2026-12-14T08:20:34.549Z"
+    }
+  },
+  {
+    "method": "DELETE",
+    "url": "/api/cart",
+    "status": 200,
+    "response": {
+      "items": [],
+      "currency": null,
+      "totalMinor": 0,
+      "mixedCurrencies": false,
+      "minimumPaymentMinor": null,
+      "meetsMinimumPayment": false
+    }
+  },
+  {
+    "method": "PUT",
+    "url": "/api/cart/items/2",
+    "body": {
+      "quantity": 101
+    },
+    "status": 409,
+    "response": {
+      "error": {
+        "code": "insufficient_stock",
+        "message": "Not enough items in stock",
+        "details": {
+          "productId": 2,
+          "requested": 101,
+          "available": 100
+        }
+      }
+    }
+  },
+  {
+    "method": "DELETE",
+    "url": "/api/cart",
+    "status": 200,
+    "response": {
+      "items": [],
+      "currency": null,
+      "totalMinor": 0,
+      "mixedCurrencies": false,
+      "minimumPaymentMinor": null,
+      "meetsMinimumPayment": false
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/api/products/2",
+    "status": 200,
+    "response": {
+      "id": 2,
+      "name": "P2",
+      "description": "",
+      "priceMinor": 25000,
+      "currency": "RUB",
+      "stock": 100,
+      "isActive": true,
+      "createdAt": "2026-12-14T08:20:34.549Z",
+      "updatedAt": "2026-12-14T08:20:34.549Z"
+    }
+  },
+  {
+    "method": "POST",
+    "url": "/api/orders/1/pay",
+    "body": {
+      "method": "card",
+      "card": {
+        "number": "4242424242424242",
+        "expMonth": 12,
+        "expYear": 2030,
+        "cvc": "123",
+        "holder": "TEST USER"
+      }
+    },
+    "status": 200,
+    "response": {
+      "id": 1,
+      "userId": 1,
+      "userEmail": "c1.mxn063rs@example.com",
+      "status": "paid",
+      "currency": "RUB",
+      "totalMinor": 200000,
+      "createdAt": "2026-12-14T08:20:34.591Z",
+      "updatedAt": "2026-12-14T08:20:34.692Z",
+      "paidAt": "2026-12-14T08:20:34.692Z",
+      "deliveredAt": null,
+      "cancelledAt": null,
+      "items": [
+        {
+          "productId": 1,
+          "name": "P1",
+          "unitPriceMinor": 100000,
+          "quantity": 2,
+          "lineTotalMinor": 200000
+        }
+      ],
+      "payments": [
+        {
+          "id": 1,
+          "method": "card",
+          "status": "succeeded",
+          "currency": "RUB",
+          "amountMinor": 200000,
+          "cardLast4": "4242",
+          "approveUrl": null,
+          "failureReason": null,
+          "createdAt": "2026-12-14T11:20:34.692236+03:00"
+        }
+      ],
+      "refunds": []
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/api/products/2",
+    "status": 200,
+    "response": {
+      "id": 2,
+      "name": "P2",
+      "description": "",
+      "priceMinor": 25000,
+      "currency": "RUB",
+      "stock": 100,
+      "isActive": true,
+      "createdAt": "2026-12-14T08:20:34.549Z",
+      "updatedAt": "2026-12-14T08:20:34.549Z"
+    }
+  },
+  {
+    "method": "DELETE",
+    "url": "/api/cart",
+    "status": 200,
+    "response": {
+      "items": [],
+      "currency": null,
+      "totalMinor": 0,
+      "mixedCurrencies": false,
+      "minimumPaymentMinor": null,
+      "meetsMinimumPayment": false
+    }
+  },
+  {
+    "method": "PUT",
+    "url": "/api/cart/items/2",
+    "body": {
+      "quantity": 1
+    },
+    "status": 200,
+    "response": {
+      "items": [
+        {
+          "productId": 2,
+          "name": "P2",
+          "currency": "RUB",
+          "unitPriceMinor": 25000,
+          "quantity": 1,
+          "lineTotalMinor": 25000,
+          "available": true
+        }
+      ],
+      "currency": "RUB",
+      "totalMinor": 25000,
+      "mixedCurrencies": false,
+      "minimumPaymentMinor": 10000,
+      "meetsMinimumPayment": true
+    }
+  },
+  {
+    "method": "POST",
+    "url": "/api/orders",
+    "body": {},
+    "status": 201,
+    "response": {
+      "id": 2,
+      "userId": 1,
+      "userEmail": "c1.mxn063rs@example.com",
+      "status": "awaiting_payment",
+      "currency": "RUB",
+      "totalMinor": 25000,
+      "createdAt": "2026-12-14T08:20:34.713Z",
+      "updatedAt": "2026-12-14T08:20:34.713Z",
+      "paidAt": null,
+      "deliveredAt": null,
+      "cancelledAt": null,
+      "items": [
+        {
+          "productId": 2,
+          "name": "P2",
+          "unitPriceMinor": 25000,
+          "quantity": 1,
+          "lineTotalMinor": 25000
+        }
+      ],
+      "payments": [],
+      "refunds": []
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/api/products/2",
+    "status": 200,
+    "response": {
+      "id": 2,
+      "name": "P2",
+      "description": "",
+      "priceMinor": 25000,
+      "currency": "RUB",
+      "stock": 99,
+      "isActive": true,
+      "createdAt": "2026-12-14T08:20:34.549Z",
+      "updatedAt": "2026-12-14T08:20:34.713Z"
+    }
+  },
+  {
+    "method": "POST",
+    "url": "/api/orders/2/cancel",
+    "body": {},
+    "status": 200,
+    "response": {
+      "id": 2,
+      "userId": 1,
+      "userEmail": "c1.mxn063rs@example.com",
+      "status": "cancelled",
+      "currency": "RUB",
+      "totalMinor": 25000,
+      "createdAt": "2026-12-14T08:20:34.713Z",
+      "updatedAt": "2026-12-14T08:20:34.726Z",
+      "paidAt": null,
+      "deliveredAt": null,
+      "cancelledAt": "2026-12-14T08:20:34.726Z",
+      "items": [
+        {
+          "productId": 2,
+          "name": "P2",
+          "unitPriceMinor": 25000,
+          "quantity": 1,
+          "lineTotalMinor": 25000
+        }
+      ],
+      "payments": [],
+      "refunds": []
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/api/products/2",
+    "status": 200,
+    "response": {
+      "id": 2,
+      "name": "P2",
+      "description": "",
+      "priceMinor": 25000,
+      "currency": "RUB",
+      "stock": 100,
+      "isActive": true,
+      "createdAt": "2026-12-14T08:20:34.549Z",
+      "updatedAt": "2026-12-14T08:20:34.726Z"
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/api/orders?limit=100",
+    "status": 200,
+    "response": {
+      "items": [],
+      "limit": 100,
+      "offset": 0
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/api/orders/1",
+    "status": 404,
+    "response": {
+      "error": {
+        "code": "not_found",
+        "message": "Order not found"
+      }
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/api/orders?limit=100",
+    "status": 200,
+    "response": {
+      "items": [
+        {
+          "id": 2,
+          "userId": 1,
+          "userEmail": "c1.mxn063rs@example.com",
+          "status": "cancelled",
+          "currency": "RUB",
+          "totalMinor": 25000,
+          "createdAt": "2026-12-14T08:20:34.713Z",
+          "updatedAt": "2026-12-14T08:20:34.726Z",
+          "paidAt": null,
+          "deliveredAt": null,
+          "cancelledAt": "2026-12-14T08:20:34.726Z",
+          "items": [
+            {
+              "productId": 2,
+              "name": "P2",
+              "unitPriceMinor": 25000,
+              "quantity": 1,
+              "lineTotalMinor": 25000
+            }
+          ],
+          "payments": [],
+          "refunds": []
+        },
+        {
+          "id": 1,
+          "userId": 1,
+          "userEmail": "c1.mxn063rs@example.com",
+          "status": "paid",
+          "currency": "RUB",
+          "totalMinor": 200000,
+          "createdAt": "2026-12-14T08:20:34.591Z",
+          "updatedAt": "2026-12-14T08:20:34.692Z",
+          "paidAt": "2026-12-14T08:20:34.692Z",
+          "deliveredAt": null,
+          "cancelledAt": null,
+          "items": [
+            {
+              "productId": 1,
+              "name": "P1",
+              "unitPriceMinor": 100000,
+              "quantity": 2,
+              "lineTotalMinor": 200000
+            }
+          ],
+          "payments": [
+            {
+              "id": 1,
+              "method": "card",
+              "status": "succeeded",
+              "currency": "RUB",
+              "amountMinor": 200000,
+              "cardLast4": "4242",
+              "approveUrl": null,
+              "failureReason": null,
+              "createdAt": "2026-12-14T11:20:34.692236+03:00"
+            }
+          ],
+          "refunds": []
+        }
+      ],
+      "limit": 100,
+      "offset": 0
+    }
+  },
+  {
+    "method": "DELETE",
+    "url": "/api/cart",
+    "status": 200,
+    "response": {
+      "items": [],
+      "currency": null,
+      "totalMinor": 0,
+      "mixedCurrencies": false,
+      "minimumPaymentMinor": null,
+      "meetsMinimumPayment": false
+    }
+  },
+  {
+    "method": "PUT",
+    "url": "/api/cart/items/1",
+    "body": {
+      "quantity": 1
+    },
+    "status": 200,
+    "response": {
+      "items": [
+        {
+          "productId": 1,
+          "name": "P1",
+          "currency": "RUB",
+          "unitPriceMinor": 100000,
+          "quantity": 1,
+          "lineTotalMinor": 100000,
+          "available": true
+        }
+      ],
+      "currency": "RUB",
+      "totalMinor": 100000,
+      "mixedCurrencies": false,
+      "minimumPaymentMinor": 10000,
+      "meetsMinimumPayment": true
+    }
+  },
+  {
+    "method": "POST",
+    "url": "/api/orders",
+    "body": {},
+    "status": 201,
+    "response": {
+      "id": 3,
+      "userId": 1,
+      "userEmail": "c1.mxn063rs@example.com",
+      "status": "awaiting_payment",
+      "currency": "RUB",
+      "totalMinor": 100000,
+      "createdAt": "2026-12-14T08:20:34.934Z",
+      "updatedAt": "2026-12-14T08:20:34.934Z",
+      "paidAt": null,
+      "deliveredAt": null,
+      "cancelledAt": null,
+      "items": [
+        {
+          "productId": 1,
+          "name": "P1",
+          "unitPriceMinor": 100000,
+          "quantity": 1,
+          "lineTotalMinor": 100000
+        }
+      ],
+      "payments": [],
+      "refunds": []
+    }
+  },
+  {
+    "method": "POST",
+    "url": "/api/orders/3/pay",
+    "body": {
+      "method": "paypal"
+    },
+    "status": 202,
+    "response": {
+      "order": {
+        "id": 3,
+        "userId": 1,
+        "userEmail": "c1.mxn063rs@example.com",
+        "status": "awaiting_payment",
+        "currency": "RUB",
+        "totalMinor": 100000,
+        "createdAt": "2026-12-14T08:20:34.934Z",
+        "updatedAt": "2026-12-14T08:20:34.934Z",
+        "paidAt": null,
+        "deliveredAt": null,
+        "cancelledAt": null,
+        "items": [
+          {
+            "productId": 1,
+            "name": "P1",
+            "unitPriceMinor": 100000,
+            "quantity": 1,
+            "lineTotalMinor": 100000
+          }
+        ],
+        "payments": [
+          {
+            "id": 2,
+            "method": "paypal",
+            "status": "pending",
+            "currency": "RUB",
+            "amountMinor": 100000,
+            "cardLast4": null,
+            "approveUrl": "http://127.0.0.1:5465/stub/paypal/checkoutnow?token=3599A6914AEF4768B",
+            "failureReason": null,
+            "createdAt": "2026-12-14T11:20:34.946975+03:00"
+          }
+        ],
+        "refunds": []
+      },
+      "payment": {
+        "id": 2,
+        "method": "paypal",
+        "status": "pending",
+        "paypalOrderId": "3599A6914AEF4768B",
+        "approveUrl": "http://127.0.0.1:5465/stub/paypal/checkoutnow?token=3599A6914AEF4768B"
+      }
+    }
+  },
+  {
+    "method": "GET",
+    "url": "http://127.0.0.1:5465/stub/paypal/checkoutnow?token=3599A6914AEF4768B&decision=approve",
+    "status": 200,
+    "response": {
+      "token": "3599A6914AEF4768B",
+      "status": "APPROVED",
+      "decision": "approve"
+    }
+  },
+  {
+    "method": "POST",
+    "url": "/api/orders/3/paypal/capture",
+    "status": 200,
+    "response": {
+      "id": 3,
+      "userId": 1,
+      "userEmail": "c1.mxn063rs@example.com",
+      "status": "paid",
+      "currency": "RUB",
+      "totalMinor": 100000,
+      "createdAt": "2026-12-14T08:20:34.934Z",
+      "updatedAt": "2026-12-14T08:20:35.012Z",
+      "paidAt": "2026-12-14T08:20:35.012Z",
+      "deliveredAt": null,
+      "cancelledAt": null,
+      "items": [
+        {
+          "productId": 1,
+          "name": "P1",
+          "unitPriceMinor": 100000,
+          "quantity": 1,
+          "lineTotalMinor": 100000
+        }
+      ],
+      "payments": [
+        {
+          "id": 2,
+          "method": "paypal",
+          "status": "succeeded",
+          "currency": "RUB",
+          "amountMinor": 100000,
+          "cardLast4": null,
+          "approveUrl": null,
+          "failureReason": null,
+          "createdAt": "2026-12-14T11:20:34.946975+03:00"
+        }
+      ],
+      "refunds": []
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/api/orders/3",
+    "status": 200,
+    "response": {
+      "id": 3,
+      "userId": 1,
+      "userEmail": "c1.mxn063rs@example.com",
+      "status": "paid",
+      "currency": "RUB",
+      "totalMinor": 100000,
+      "createdAt": "2026-12-14T08:20:34.934Z",
+      "updatedAt": "2026-12-14T08:20:35.012Z",
+      "paidAt": "2026-12-14T08:20:35.012Z",
+      "deliveredAt": null,
+      "cancelledAt": null,
+      "items": [
+        {
+          "productId": 1,
+          "name": "P1",
+          "unitPriceMinor": 100000,
+          "quantity": 1,
+          "lineTotalMinor": 100000
+        }
+      ],
+      "payments": [
+        {
+          "id": 2,
+          "method": "paypal",
+          "status": "succeeded",
+          "currency": "RUB",
+          "amountMinor": 100000,
+          "cardLast4": null,
+          "approveUrl": null,
+          "failureReason": null,
+          "createdAt": "2026-12-14T11:20:34.946975+03:00"
+        }
+      ],
+      "refunds": []
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/api/products/1",
+    "status": 200,
+    "response": {
+      "id": 1,
+      "name": "P1",
+      "description": "",
+      "priceMinor": 100000,
+      "currency": "RUB",
+      "stock": 97,
+      "isActive": true,
+      "createdAt": "2026-12-14T08:20:34.542Z",
+      "updatedAt": "2026-12-14T08:20:34.934Z"
+    }
+  },
+  {
+    "method": "POST",
+    "url": "/api/orders/1/cancel",
+    "body": {},
+    "status": 200,
+    "response": {
+      "id": 1,
+      "userId": 1,
+      "userEmail": "c1.mxn063rs@example.com",
+      "status": "cancelled",
+      "currency": "RUB",
+      "totalMinor": 200000,
+      "createdAt": "2026-12-14T08:20:34.591Z",
+      "updatedAt": "2026-12-14T08:20:35.088Z",
+      "paidAt": "2026-12-14T08:20:34.692Z",
+      "deliveredAt": null,
+      "cancelledAt": "2026-12-14T08:20:35.088Z",
+      "items": [
+        {
+          "productId": 1,
+          "name": "P1",
+          "unitPriceMinor": 100000,
+          "quantity": 2,
+          "lineTotalMinor": 200000
+        }
+      ],
+      "payments": [
+        {
+          "id": 1,
+          "method": "card",
+          "status": "succeeded",
+          "currency": "RUB",
+          "amountMinor": 200000,
+          "cardLast4": "4242",
+          "approveUrl": null,
+          "failureReason": null,
+          "createdAt": "2026-12-14T11:20:34.692236+03:00"
+        }
+      ],
+      "refunds": [
+        {
+          "id": 1,
+          "paymentId": 1,
+          "status": "succeeded",
+          "currency": "RUB",
+          "amountMinor": 200000,
+          "failureReason": null,
+          "createdAt": "2026-12-14T11:20:35.026603+03:00"
+        }
+      ]
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/api/products/1",
+    "status": 200,
+    "response": {
+      "id": 1,
+      "name": "P1",
+      "description": "",
+      "priceMinor": 100000,
+      "currency": "RUB",
+      "stock": 99,
+      "isActive": true,
+      "createdAt": "2026-12-14T08:20:34.542Z",
+      "updatedAt": "2026-12-14T08:20:35.088Z"
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/api/orders/1",
+    "status": 200,
+    "response": {
+      "id": 1,
+      "userId": 1,
+      "userEmail": "c1.mxn063rs@example.com",
+      "status": "cancelled",
+      "currency": "RUB",
+      "totalMinor": 200000,
+      "createdAt": "2026-12-14T08:20:34.591Z",
+      "updatedAt": "2026-12-14T08:20:35.088Z",
+      "paidAt": "2026-12-14T08:20:34.692Z",
+      "deliveredAt": null,
+      "cancelledAt": "2026-12-14T08:20:35.088Z",
+      "items": [
+        {
+          "productId": 1,
+          "name": "P1",
+          "unitPriceMinor": 100000,
+          "quantity": 2,
+          "lineTotalMinor": 200000
+        }
+      ],
+      "payments": [
+        {
+          "id": 1,
+          "method": "card",
+          "status": "succeeded",
+          "currency": "RUB",
+          "amountMinor": 200000,
+          "cardLast4": "4242",
+          "approveUrl": null,
+          "failureReason": null,
+          "createdAt": "2026-12-14T11:20:34.692236+03:00"
+        }
+      ],
+      "refunds": [
+        {
+          "id": 1,
+          "paymentId": 1,
+          "status": "succeeded",
+          "currency": "RUB",
+          "amountMinor": 200000,
+          "failureReason": null,
+          "createdAt": "2026-12-14T11:20:35.026603+03:00"
+        }
+      ]
+    }
+  },
+  {
+    "method": "DELETE",
+    "url": "/api/cart",
+    "status": 200,
+    "response": {
+      "items": [],
+      "currency": null,
+      "totalMinor": 0,
+      "mixedCurrencies": false,
+      "minimumPaymentMinor": null,
+      "meetsMinimumPayment": false
+    }
+  },
+  {
+    "method": "PUT",
+    "url": "/api/cart/items/2",
+    "body": {
+      "quantity": 1
+    },
+    "status": 200,
+    "response": {
+      "items": [
+        {
+          "productId": 2,
+          "name": "P2",
+          "currency": "RUB",
+          "unitPriceMinor": 25000,
+          "quantity": 1,
+          "lineTotalMinor": 25000,
+          "available": true
+        }
+      ],
+      "currency": "RUB",
+      "totalMinor": 25000,
+      "mixedCurrencies": false,
+      "minimumPaymentMinor": 10000,
+      "meetsMinimumPayment": true
+    }
+  },
+  {
+    "method": "POST",
+    "url": "/api/orders",
+    "body": {},
+    "status": 201,
+    "response": {
+      "id": 4,
+      "userId": 1,
+      "userEmail": "c1.mxn063rs@example.com",
+      "status": "awaiting_payment",
+      "currency": "RUB",
+      "totalMinor": 25000,
+      "createdAt": "2026-12-14T08:20:35.148Z",
+      "updatedAt": "2026-12-14T08:20:35.148Z",
+      "paidAt": null,
+      "deliveredAt": null,
+      "cancelledAt": null,
+      "items": [
+        {
+          "productId": 2,
+          "name": "P2",
+          "unitPriceMinor": 25000,
+          "quantity": 1,
+          "lineTotalMinor": 25000
+        }
+      ],
+      "payments": [],
+      "refunds": []
+    }
+  },
+  {
+    "method": "POST",
+    "url": "/api/orders/4/pay",
+    "body": {
+      "method": "card",
+      "card": {
+        "number": "4242424242424242",
+        "expMonth": 12,
+        "expYear": 2030,
+        "cvc": "123",
+        "holder": "TEST USER"
+      }
+    },
+    "status": 200,
+    "response": {
+      "id": 4,
+      "userId": 1,
+      "userEmail": "c1.mxn063rs@example.com",
+      "status": "paid",
+      "currency": "RUB",
+      "totalMinor": 25000,
+      "createdAt": "2026-12-14T08:20:35.148Z",
+      "updatedAt": "2026-12-14T08:20:35.220Z",
+      "paidAt": "2026-12-14T08:20:35.220Z",
+      "deliveredAt": null,
+      "cancelledAt": null,
+      "items": [
+        {
+          "productId": 2,
+          "name": "P2",
+          "unitPriceMinor": 25000,
+          "quantity": 1,
+          "lineTotalMinor": 25000
+        }
+      ],
+      "payments": [
+        {
+          "id": 3,
+          "method": "card",
+          "status": "succeeded",
+          "currency": "RUB",
+          "amountMinor": 25000,
+          "cardLast4": "4242",
+          "approveUrl": null,
+          "failureReason": null,
+          "createdAt": "2026-12-14T11:20:35.220672+03:00"
+        }
+      ],
+      "refunds": []
+    }
+  },
+  {
+    "method": "POST",
+    "url": "/api/orders/4/deliver",
+    "status": 200,
+    "response": {
+      "id": 4,
+      "userId": 1,
+      "userEmail": "c1.mxn063rs@example.com",
+      "status": "delivered",
+      "currency": "RUB",
+      "totalMinor": 25000,
+      "createdAt": "2026-12-14T08:20:35.148Z",
+      "updatedAt": "2026-12-14T08:20:35.229Z",
+      "paidAt": "2026-12-14T08:20:35.220Z",
+      "deliveredAt": "2026-12-14T08:20:35.229Z",
+      "cancelledAt": null,
+      "items": [
+        {
+          "productId": 2,
+          "name": "P2",
+          "unitPriceMinor": 25000,
+          "quantity": 1,
+          "lineTotalMinor": 25000
+        }
+      ],
+      "payments": [
+        {
+          "id": 3,
+          "method": "card",
+          "status": "succeeded",
+          "currency": "RUB",
+          "amountMinor": 25000,
+          "cardLast4": "4242",
+          "approveUrl": null,
+          "failureReason": null,
+          "createdAt": "2026-12-14T11:20:35.220672+03:00"
+        }
+      ],
+      "refunds": []
+    }
+  },
+  {
+    "method": "POST",
+    "url": "/api/orders/4/cancel",
+    "body": {},
+    "status": 409,
+    "response": {
+      "error": {
+        "code": "order_delivered",
+        "message": "Order has already been delivered"
+      }
+    }
+  },
+  {
+    "method": "POST",
+    "url": "/api/orders/4/cancel",
+    "body": {},
+    "status": 409,
+    "response": {
+      "error": {
+        "code": "order_delivered",
+        "message": "Order has already been delivered"
+      }
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/api/orders/4",
+    "status": 200,
+    "response": {
+      "id": 4,
+      "userId": 1,
+      "userEmail": "c1.mxn063rs@example.com",
+      "status": "delivered",
+      "currency": "RUB",
+      "totalMinor": 25000,
+      "createdAt": "2026-12-14T08:20:35.148Z",
+      "updatedAt": "2026-12-14T08:20:35.229Z",
+      "paidAt": "2026-12-14T08:20:35.220Z",
+      "deliveredAt": "2026-12-14T08:20:35.229Z",
+      "cancelledAt": null,
+      "items": [
+        {
+          "productId": 2,
+          "name": "P2",
+          "unitPriceMinor": 25000,
+          "quantity": 1,
+          "lineTotalMinor": 25000
+        }
+      ],
+      "payments": [
+        {
+          "id": 3,
+          "method": "card",
+          "status": "succeeded",
+          "currency": "RUB",
+          "amountMinor": 25000,
+          "cardLast4": "4242",
+          "approveUrl": null,
+          "failureReason": null,
+          "createdAt": "2026-12-14T11:20:35.220672+03:00"
+        }
+      ],
+      "refunds": []
+    }
+  },
+  {
+    "method": "DELETE",
+    "url": "/api/cart",
+    "status": 200,
+    "response": {
+      "items": [],
+      "currency": null,
+      "totalMinor": 0,
+      "mixedCurrencies": false,
+      "minimumPaymentMinor": null,
+      "meetsMinimumPayment": false
+    }
+  },
+  {
+    "method": "PUT",
+    "url": "/api/cart/items/1",
+    "body": {
+      "quantity": 1
+    },
+    "status": 200,
+    "response": {
+      "items": [
+        {
+          "productId": 1,
+          "name": "P1",
+          "currency": "RUB",
+          "unitPriceMinor": 100000,
+          "quantity": 1,
+          "lineTotalMinor": 100000,
+          "available": true
+        }
+      ],
+      "currency": "RUB",
+      "totalMinor": 100000,
+      "mixedCurrencies": false,
+      "minimumPaymentMinor": 10000,
+      "meetsMinimumPayment": true
+    }
+  },
+  {
+    "method": "PUT",
+    "url": "/api/cart/items/5",
+    "body": {
+      "quantity": 1
+    },
+    "status": 409,
+    "response": {
+      "error": {
+        "code": "currency_mismatch",
+        "message": "The cart already contains items priced in another currency",
+        "details": {
+          "productId": 5,
+          "productCurrency": "USD",
+          "cartCurrency": "RUB"
+        }
+      }
+    }
+  },
+  {
+    "method": "DELETE",
+    "url": "/api/cart",
+    "status": 200,
+    "response": {
+      "items": [],
+      "currency": null,
+      "totalMinor": 0,
+      "mixedCurrencies": false,
+      "minimumPaymentMinor": null,
+      "meetsMinimumPayment": false
+    }
+  },
+  {
+    "method": "DELETE",
+    "url": "/api/cart",
+    "status": 200,
+    "response": {
+      "items": [],
+      "currency": null,
+      "totalMinor": 0,
+      "mixedCurrencies": false,
+      "minimumPaymentMinor": null,
+      "meetsMinimumPayment": false
+    }
+  },
+  {
+    "method": "PUT",
+    "url": "/api/cart/items/5",
+    "body": {
+      "quantity": 1
+    },
+    "status": 200,
+    "response": {
+      "items": [
+        {
+          "productId": 5,
+          "name": "U1",
+          "currency": "USD",
+          "unitPriceMinor": 1000,
+          "quantity": 1,
+          "lineTotalMinor": 1000,
+          "available": true
+        }
+      ],
+      "currency": "USD",
+      "totalMinor": 1000,
+      "mixedCurrencies": false,
+      "minimumPaymentMinor": 200,
+      "meetsMinimumPayment": true
+    }
+  },
+  {
+    "method": "POST",
+    "url": "/api/orders",
+    "body": {},
+    "status": 201,
+    "response": {
+      "id": 5,
+      "userId": 1,
+      "userEmail": "c1.mxn063rs@example.com",
+      "status": "awaiting_payment",
+      "currency": "USD",
+      "totalMinor": 1000,
+      "createdAt": "2026-12-14T08:20:35.283Z",
+      "updatedAt": "2026-12-14T08:20:35.283Z",
+      "paidAt": null,
+      "deliveredAt": null,
+      "cancelledAt": null,
+      "items": [
+        {
+          "productId": 5,
+          "name": "U1",
+          "unitPriceMinor": 1000,
+          "quantity": 1,
+          "lineTotalMinor": 1000
+        }
+      ],
+      "payments": [],
+      "refunds": []
+    }
+  },
+  {
+    "method": "POST",
+    "url": "/api/orders/5/pay",
+    "body": {
+      "method": "card",
+      "card": {
+        "number": "4242424242424242",
+        "expMonth": 12,
+        "expYear": 2030,
+        "cvc": "123",
+        "holder": "TEST USER"
+      }
+    },
+    "status": 200,
+    "response": {
+      "id": 5,
+      "userId": 1,
+      "userEmail": "c1.mxn063rs@example.com",
+      "status": "paid",
+      "currency": "USD",
+      "totalMinor": 1000,
+      "createdAt": "2026-12-14T08:20:35.283Z",
+      "updatedAt": "2026-12-14T08:20:35.346Z",
+      "paidAt": "2026-12-14T08:20:35.346Z",
+      "deliveredAt": null,
+      "cancelledAt": null,
+      "items": [
+        {
+          "productId": 5,
+          "name": "U1",
+          "unitPriceMinor": 1000,
+          "quantity": 1,
+          "lineTotalMinor": 1000
+        }
+      ],
+      "payments": [
+        {
+          "id": 4,
+          "method": "card",
+          "status": "succeeded",
+          "currency": "USD",
+          "amountMinor": 1000,
+          "cardLast4": "4242",
+          "approveUrl": null,
+          "failureReason": null,
+          "createdAt": "2026-12-14T11:20:35.34657+03:00"
+        }
+      ],
+      "refunds": []
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/api/orders/3",
+    "status": 200,
+    "response": {
+      "id": 3,
+      "userId": 1,
+      "userEmail": "c1.mxn063rs@example.com",
+      "status": "paid",
+      "currency": "RUB",
+      "totalMinor": 100000,
+      "createdAt": "2026-12-14T08:20:34.934Z",
+      "updatedAt": "2026-12-14T08:20:35.012Z",
+      "paidAt": "2026-12-14T08:20:35.012Z",
+      "deliveredAt": null,
+      "cancelledAt": null,
+      "items": [
+        {
+          "productId": 1,
+          "name": "P1",
+          "unitPriceMinor": 100000,
+          "quantity": 1,
+          "lineTotalMinor": 100000
+        }
+      ],
+      "payments": [
+        {
+          "id": 2,
+          "method": "paypal",
+          "status": "succeeded",
+          "currency": "RUB",
+          "amountMinor": 100000,
+          "cardLast4": null,
+          "approveUrl": null,
+          "failureReason": null,
+          "createdAt": "2026-12-14T11:20:34.946975+03:00"
+        }
+      ],
+      "refunds": []
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/api/orders?limit=100",
+    "status": 200,
+    "response": {
+      "items": [
+        {
+          "id": 5,
+          "userId": 1,
+          "userEmail": "c1.mxn063rs@example.com",
+          "status": "paid",
+          "currency": "USD",
+          "totalMinor": 1000,
+          "createdAt": "2026-12-14T08:20:35.283Z",
+          "updatedAt": "2026-12-14T08:20:35.346Z",
+          "paidAt": "2026-12-14T08:20:35.346Z",
+          "deliveredAt": null,
+          "cancelledAt": null,
+          "items": [
+            {
+              "productId": 5,
+              "name": "U1",
+              "unitPriceMinor": 1000,
+              "quantity": 1,
+              "lineTotalMinor": 1000
+            }
+          ],
+          "payments": [
+            {
+              "id": 4,
+              "method": "card",
+              "status": "succeeded",
+              "currency": "USD",
+              "amountMinor": 1000,
+              "cardLast4": "4242",
+              "approveUrl": null,
+              "failureReason": null,
+              "createdAt": "2026-12-14T11:20:35.34657+03:00"
+            }
+          ],
+          "refunds": []
+        },
+        {
+          "id": 4,
+          "userId": 1,
+          "userEmail": "c1.mxn063rs@example.com",
+          "status": "delivered",
+          "currency": "RUB",
+          "totalMinor": 25000,
+          "createdAt": "2026-12-14T08:20:35.148Z",
+          "updatedAt": "2026-12-14T08:20:35.229Z",
+          "paidAt": "2026-12-14T08:20:35.220Z",
+          "deliveredAt": "2026-12-14T08:20:35.229Z",
+          "cancelledAt": null,
+          "items": [
+            {
+              "productId": 2,
+              "name": "P2",
+              "unitPriceMinor": 25000,
+              "quantity": 1,
+              "lineTotalMinor": 25000
+            }
+          ],
+          "payments": [
+            {
+              "id": 3,
+              "method": "card",
+              "status": "succeeded",
+              "currency": "RUB",
+              "amountMinor": 25000,
+              "cardLast4": "4242",
+              "approveUrl": null,
+              "failureReason": null,
+              "createdAt": "2026-12-14T11:20:35.220672+03:00"
+            }
+          ],
+          "refunds": []
+        },
+        {
+          "id": 3,
+          "userId": 1,
+          "userEmail": "c1.mxn063rs@example.com",
+          "status": "paid",
+          "currency": "RUB",
+          "totalMinor": 100000,
+          "createdAt": "2026-12-14T08:20:34.934Z",
+          "updatedAt": "2026-12-14T08:20:35.012Z",
+          "paidAt": "2026-12-14T08:20:35.012Z",
+          "deliveredAt": null,
+          "cancelledAt": null,
+          "items": [
+            {
+              "productId": 1,
+              "name": "P1",
+              "unitPriceMinor": 100000,
+              "quantity": 1,
+              "lineTotalMinor": 100000
+            }
+          ],
+          "payments": [
+            {
+              "id": 2,
+              "method": "paypal",
+              "status": "succeeded",
+              "currency": "RUB",
+              "amountMinor": 100000,
+              "cardLast4": null,
+              "approveUrl": null,
+              "failureReason": null,
+              "createdAt": "2026-12-14T11:20:34.946975+03:00"
+            }
+          ],
+          "refunds": []
+        },
+        {
+          "id": 2,
+          "userId": 1,
+          "userEmail": "c1.mxn063rs@example.com",
+          "status": "cancelled",
+          "currency": "RUB",
+          "totalMinor": 25000,
+          "createdAt": "2026-12-14T08:20:34.713Z",
+          "updatedAt": "2026-12-14T08:20:34.726Z",
+          "paidAt": null,
+          "deliveredAt": null,
+          "cancelledAt": "2026-12-14T08:20:34.726Z",
+          "items": [
+            {
+              "productId": 2,
+              "name": "P2",
+              "unitPriceMinor": 25000,
+              "quantity": 1,
+              "lineTotalMinor": 25000
+            }
+          ],
+          "payments": [],
+          "refunds": []
+        },
+        {
+          "id": 1,
+          "userId": 1,
+          "userEmail": "c1.mxn063rs@example.com",
+          "status": "cancelled",
+          "currency": "RUB",
+          "totalMinor": 200000,
+          "createdAt": "2026-12-14T08:20:34.591Z",
+          "updatedAt": "2026-12-14T08:20:35.088Z",
+          "paidAt": "2026-12-14T08:20:34.692Z",
+          "deliveredAt": null,
+          "cancelledAt": "2026-12-14T08:20:35.088Z",
+          "items": [
+            {
+              "productId": 1,
+              "name": "P1",
+              "unitPriceMinor": 100000,
+              "quantity": 2,
+              "lineTotalMinor": 200000
+            }
+          ],
+          "payments": [
+            {
+              "id": 1,
+              "method": "card",
+              "status": "succeeded",
+              "currency": "RUB",
+              "amountMinor": 200000,
+              "cardLast4": "4242",
+              "approveUrl": null,
+              "failureReason": null,
+              "createdAt": "2026-12-14T11:20:34.692236+03:00"
+            }
+          ],
+          "refunds": [
+            {
+              "id": 1,
+              "paymentId": 1,
+              "status": "succeeded",
+              "currency": "RUB",
+              "amountMinor": 200000,
+              "failureReason": null,
+              "createdAt": "2026-12-14T11:20:35.026603+03:00"
+            }
+          ]
+        }
+      ],
+      "limit": 100,
+      "offset": 0
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/api/payments?orderId=3",
+    "status": 200,
+    "response": {
+      "items": [
+        {
+          "id": 2,
+          "orderId": 3,
+          "orderStatus": "paid",
+          "userId": 1,
+          "userEmail": "c1.mxn063rs@example.com",
+          "method": "paypal",
+          "status": "succeeded",
+          "currency": "RUB",
+          "amountMinor": 100000,
+          "cardLast4": null,
+          "providerPaymentId": "3599A6914AEF4768B",
+          "providerCaptureId": "F356A7FD8B0C4E968",
+          "failureReason": null,
+          "createdAt": "2026-12-14T08:20:34.946Z",
+          "updatedAt": "2026-12-14T08:20:35.012Z",
+          "refunds": []
+        }
+      ],
+      "limit": 50,
+      "offset": 0
+    }
+  },
+  {
+    "method": "POST",
+    "url": "/api/orders/3/cancel",
+    "body": {},
+    "status": 403,
+    "response": {
+      "error": {
+        "code": "forbidden",
+        "message": "Insufficient permissions"
+      }
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/api/orders/3",
+    "status": 200,
+    "response": {
+      "id": 3,
+      "userId": 1,
+      "userEmail": "c1.mxn063rs@example.com",
+      "status": "paid",
+      "currency": "RUB",
+      "totalMinor": 100000,
+      "createdAt": "2026-12-14T08:20:34.934Z",
+      "updatedAt": "2026-12-14T08:20:35.012Z",
+      "paidAt": "2026-12-14T08:20:35.012Z",
+      "deliveredAt": null,
+      "cancelledAt": null,
+      "items": [
+        {
+          "productId": 1,
+          "name": "P1",
+          "unitPriceMinor": 100000,
+          "quantity": 1,
+          "lineTotalMinor": 100000
+        }
+      ],
+      "payments": [
+        {
+          "id": 2,
+          "method": "paypal",
+          "status": "succeeded",
+          "currency": "RUB",
+          "amountMinor": 100000,
+          "cardLast4": null,
+          "approveUrl": null,
+          "failureReason": null,
+          "createdAt": "2026-12-14T11:20:34.946975+03:00"
+        }
+      ],
+      "refunds": []
+    }
+  },
+  {
+    "method": "DELETE",
+    "url": "/api/cart",
+    "status": 200,
+    "response": {
+      "items": [],
+      "currency": null,
+      "totalMinor": 0,
+      "mixedCurrencies": false,
+      "minimumPaymentMinor": null,
+      "meetsMinimumPayment": false
+    }
+  },
+  {
+    "method": "PUT",
+    "url": "/api/cart/items/3",
+    "body": {
+      "quantity": 1
+    },
+    "status": 200,
+    "response": {
+      "items": [
+        {
+          "productId": 3,
+          "name": "P3",
+          "currency": "RUB",
+          "unitPriceMinor": 3000,
+          "quantity": 1,
+          "lineTotalMinor": 3000,
+          "available": true
+        }
+      ],
+      "currency": "RUB",
+      "totalMinor": 3000,
+      "mixedCurrencies": false,
+      "minimumPaymentMinor": 10000,
+      "meetsMinimumPayment": false
+    }
+  },
+  {
+    "method": "POST",
+    "url": "/api/orders",
+    "body": {},
+    "status": 201,
+    "response": {
+      "id": 6,
+      "userId": 1,
+      "userEmail": "c1.mxn063rs@example.com",
+      "status": "awaiting_payment",
+      "currency": "RUB",
+      "totalMinor": 3000,
+      "createdAt": "2026-12-14T08:20:35.392Z",
+      "updatedAt": "2026-12-14T08:20:35.392Z",
+      "paidAt": null,
+      "deliveredAt": null,
+      "cancelledAt": null,
+      "items": [
+        {
+          "productId": 3,
+          "name": "P3",
+          "unitPriceMinor": 3000,
+          "quantity": 1,
+          "lineTotalMinor": 3000
+        }
+      ],
+      "payments": [],
+      "refunds": []
+    }
+  },
+  {
+    "method": "POST",
+    "url": "/api/orders/6/pay",
+    "body": {
+      "method": "card",
+      "card": {
+        "number": "4242424242424242",
+        "expMonth": 12,
+        "expYear": 2030,
+        "cvc": "123",
+        "holder": "TEST USER"
+      }
+    },
+    "status": 422,
+    "response": {
+      "error": {
+        "code": "amount_below_minimum",
+        "message": "Orders below 100,00 ₽ cannot be paid",
+        "details": {
+          "currency": "RUB",
+          "totalMinor": 3000,
+          "minimumMinor": 10000
+        }
+      }
+    }
+  },
+  {
+    "method": "POST",
+    "url": "/api/orders/6/pay",
+    "body": {
+      "method": "paypal"
+    },
+    "status": 422,
+    "response": {
+      "error": {
+        "code": "amount_below_minimum",
+        "message": "Orders below 100,00 ₽ cannot be paid",
+        "details": {
+          "currency": "RUB",
+          "totalMinor": 3000,
+          "minimumMinor": 10000
+        }
+      }
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/api/orders/6",
+    "status": 200,
+    "response": {
+      "id": 6,
+      "userId": 1,
+      "userEmail": "c1.mxn063rs@example.com",
+      "status": "awaiting_payment",
+      "currency": "RUB",
+      "totalMinor": 3000,
+      "createdAt": "2026-12-14T08:20:35.392Z",
+      "updatedAt": "2026-12-14T08:20:35.392Z",
+      "paidAt": null,
+      "deliveredAt": null,
+      "cancelledAt": null,
+      "items": [
+        {
+          "productId": 3,
+          "name": "P3",
+          "unitPriceMinor": 3000,
+          "quantity": 1,
+          "lineTotalMinor": 3000
+        }
+      ],
+      "payments": [],
+      "refunds": []
+    }
+  },
+  {
+    "method": "DELETE",
+    "url": "/api/cart",
+    "status": 200,
+    "response": {
+      "items": [],
+      "currency": null,
+      "totalMinor": 0,
+      "mixedCurrencies": false,
+      "minimumPaymentMinor": null,
+      "meetsMinimumPayment": false
+    }
+  },
+  {
+    "method": "PUT",
+    "url": "/api/cart/items/3",
+    "body": {
+      "quantity": 4
+    },
+    "status": 200,
+    "response": {
+      "items": [
+        {
+          "productId": 3,
+          "name": "P3",
+          "currency": "RUB",
+          "unitPriceMinor": 3000,
+          "quantity": 4,
+          "lineTotalMinor": 12000,
+          "available": true
+        }
+      ],
+      "currency": "RUB",
+      "totalMinor": 12000,
+      "mixedCurrencies": false,
+      "minimumPaymentMinor": 10000,
+      "meetsMinimumPayment": true
+    }
+  },
+  {
+    "method": "POST",
+    "url": "/api/orders",
+    "body": {},
+    "status": 201,
+    "response": {
+      "id": 7,
+      "userId": 1,
+      "userEmail": "c1.mxn063rs@example.com",
+      "status": "awaiting_payment",
+      "currency": "RUB",
+      "totalMinor": 12000,
+      "createdAt": "2026-12-14T08:20:35.433Z",
+      "updatedAt": "2026-12-14T08:20:35.433Z",
+      "paidAt": null,
+      "deliveredAt": null,
+      "cancelledAt": null,
+      "items": [
+        {
+          "productId": 3,
+          "name": "P3",
+          "unitPriceMinor": 3000,
+          "quantity": 4,
+          "lineTotalMinor": 12000
+        }
+      ],
+      "payments": [],
+      "refunds": []
+    }
+  },
+  {
+    "method": "POST",
+    "url": "/api/orders/7/pay",
+    "body": {
+      "method": "card",
+      "card": {
+        "number": "4242424242424242",
+        "expMonth": 12,
+        "expYear": 2030,
+        "cvc": "123",
+        "holder": "TEST USER"
+      }
+    },
+    "status": 200,
+    "response": {
+      "id": 7,
+      "userId": 1,
+      "userEmail": "c1.mxn063rs@example.com",
+      "status": "paid",
+      "currency": "RUB",
+      "totalMinor": 12000,
+      "createdAt": "2026-12-14T08:20:35.433Z",
+      "updatedAt": "2026-12-14T08:20:35.504Z",
+      "paidAt": "2026-12-14T08:20:35.504Z",
+      "deliveredAt": null,
+      "cancelledAt": null,
+      "items": [
+        {
+          "productId": 3,
+          "name": "P3",
+          "unitPriceMinor": 3000,
+          "quantity": 4,
+          "lineTotalMinor": 12000
+        }
+      ],
+      "payments": [
+        {
+          "id": 5,
+          "method": "card",
+          "status": "succeeded",
+          "currency": "RUB",
+          "amountMinor": 12000,
+          "cardLast4": "4242",
+          "approveUrl": null,
+          "failureReason": null,
+          "createdAt": "2026-12-14T11:20:35.504897+03:00"
+        }
+      ],
+      "refunds": []
+    }
+  }
+]

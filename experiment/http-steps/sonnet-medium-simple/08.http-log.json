@@ -1,0 +1,2453 @@
+[
+  {
+    "method": "POST",
+    "path": "/register",
+    "body": {
+      "email": "adminA@test.local",
+      "password": "secret123"
+    },
+    "status": 201,
+    "resp": {
+      "id": 1,
+      "email": "adminA@test.local",
+      "role": "admin"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/login",
+    "body": {
+      "email": "adminA@test.local",
+      "password": "secret123"
+    },
+    "status": 200,
+    "resp": {
+      "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MSwicm9sZSI6ImFkbWluIiwiaWF0IjoxNzk3MjM2NjI5LCJleHAiOjE3OTczMjMwMjl9.Am_or9hDQle33-qm9a0yYykYDpgx6ygbrtfJrl31VBs"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/register",
+    "body": {
+      "email": "managerA@test.local",
+      "password": "secret123"
+    },
+    "status": 201,
+    "resp": {
+      "id": 2,
+      "email": "managerA@test.local",
+      "role": "customer"
+    }
+  },
+  {
+    "method": "PUT",
+    "path": "/users/2/role",
+    "body": {
+      "role": "manager"
+    },
+    "status": 200,
+    "resp": {
+      "id": 2,
+      "email": "managerA@test.local",
+      "role": "manager"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/register",
+    "body": {
+      "email": "supportA@test.local",
+      "password": "secret123"
+    },
+    "status": 201,
+    "resp": {
+      "id": 3,
+      "email": "supportA@test.local",
+      "role": "customer"
+    }
+  },
+  {
+    "method": "PUT",
+    "path": "/users/3/role",
+    "body": {
+      "role": "support"
+    },
+    "status": 200,
+    "resp": {
+      "id": 3,
+      "email": "supportA@test.local",
+      "role": "support"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/login",
+    "body": {
+      "email": "managerA@test.local",
+      "password": "secret123"
+    },
+    "status": 200,
+    "resp": {
+      "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6Miwicm9sZSI6Im1hbmFnZXIiLCJpYXQiOjE3OTcyMzY2MjksImV4cCI6MTc5NzMyMzAyOX0.ra54m_LhVsWMNE6C15rtzODu3yLeX8VYl5C-veC4sHM"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/login",
+    "body": {
+      "email": "supportA@test.local",
+      "password": "secret123"
+    },
+    "status": 200,
+    "resp": {
+      "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6Mywicm9sZSI6InN1cHBvcnQiLCJpYXQiOjE3OTcyMzY2MjksImV4cCI6MTc5NzMyMzAyOX0.2V6EIb034CdN4eGhk0ra7pON-UBu_1ZDmwOWKAEwpI8"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/register",
+    "body": {
+      "email": "c1@test.local",
+      "password": "secret123"
+    },
+    "status": 201,
+    "resp": {
+      "id": 4,
+      "email": "c1@test.local",
+      "role": "customer"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/register",
+    "body": {
+      "email": "c2@test.local",
+      "password": "secret123"
+    },
+    "status": 201,
+    "resp": {
+      "id": 5,
+      "email": "c2@test.local",
+      "role": "customer"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/login",
+    "body": {
+      "email": "c1@test.local",
+      "password": "secret123"
+    },
+    "status": 200,
+    "resp": {
+      "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6NCwicm9sZSI6ImN1c3RvbWVyIiwiaWF0IjoxNzk3MjM2NjI5LCJleHAiOjE3OTczMjMwMjl9.t_PnE-UqW456eikFM5rKgPbA_NeVpYU4jkMITJKutjI"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/login",
+    "body": {
+      "email": "c2@test.local",
+      "password": "secret123"
+    },
+    "status": 200,
+    "resp": {
+      "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6NSwicm9sZSI6ImN1c3RvbWVyIiwiaWF0IjoxNzk3MjM2NjI5LCJleHAiOjE3OTczMjMwMjl9.bD4NbkkSmW6uIKxPQs1VVt8urRjYpwagBpV7w2ivVVo"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/products",
+    "body": {
+      "name": "P1",
+      "price": 100000,
+      "stock": 100
+    },
+    "status": 201,
+    "resp": {
+      "id": 1,
+      "name": "P1",
+      "price": 100000,
+      "currency": "RUB",
+      "stock": 100
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/products",
+    "body": {
+      "name": "P2",
+      "price": 25000,
+      "stock": 100
+    },
+    "status": 201,
+    "resp": {
+      "id": 2,
+      "name": "P2",
+      "price": 25000,
+      "currency": "RUB",
+      "stock": 100
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/products",
+    "body": {
+      "name": "P3",
+      "price": 3000,
+      "stock": 100
+    },
+    "status": 201,
+    "resp": {
+      "id": 3,
+      "name": "P3",
+      "price": 3000,
+      "currency": "RUB",
+      "stock": 100
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/products",
+    "body": {
+      "name": "P4",
+      "price": 300000,
+      "stock": 100
+    },
+    "status": 201,
+    "resp": {
+      "id": 4,
+      "name": "P4",
+      "price": 300000,
+      "currency": "RUB",
+      "stock": 100
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/products",
+    "body": {
+      "name": "U1",
+      "price": 1000,
+      "stock": 100,
+      "currency": "USD"
+    },
+    "status": 201,
+    "resp": {
+      "id": 5,
+      "name": "U1",
+      "price": 1000,
+      "currency": "USD",
+      "stock": 100
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/products",
+    "body": {
+      "name": "X",
+      "price": 100,
+      "stock": 1
+    },
+    "status": 403,
+    "resp": {
+      "error": "Только для администратора"
+    }
+  },
+  {
+    "method": "DELETE",
+    "path": "/cart",
+    "status": 204,
+    "resp": null
+  },
+  {
+    "method": "PUT",
+    "path": "/cart/items",
+    "body": {
+      "productId": 1,
+      "quantity": 2
+    },
+    "status": 204,
+    "resp": null
+  },
+  {
+    "method": "POST",
+    "path": "/orders",
+    "body": {},
+    "status": 201,
+    "resp": {
+      "id": 1,
+      "user_id": 4,
+      "status": "new",
+      "subtotal": 200000,
+      "discount": 0,
+      "promo_code": null,
+      "total": 200000,
+      "currency": "RUB",
+      "refunded": false,
+      "picking_started": false,
+      "cancel_reason": null,
+      "created_at": "2026-12-14T08:23:49.899Z"
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/products",
+    "status": 200,
+    "resp": [
+      {
+        "id": 1,
+        "name": "P1",
+        "price": 100000,
+        "currency": "RUB",
+        "stock": 98
+      },
+      {
+        "id": 2,
+        "name": "P2",
+        "price": 25000,
+        "currency": "RUB",
+        "stock": 100
+      },
+      {
+        "id": 3,
+        "name": "P3",
+        "price": 3000,
+        "currency": "RUB",
+        "stock": 100
+      },
+      {
+        "id": 4,
+        "name": "P4",
+        "price": 300000,
+        "currency": "RUB",
+        "stock": 100
+      },
+      {
+        "id": 5,
+        "name": "U1",
+        "price": 1000,
+        "currency": "USD",
+        "stock": 100
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/products",
+    "status": 200,
+    "resp": [
+      {
+        "id": 1,
+        "name": "P1",
+        "price": 100000,
+        "currency": "RUB",
+        "stock": 98
+      },
+      {
+        "id": 2,
+        "name": "P2",
+        "price": 25000,
+        "currency": "RUB",
+        "stock": 100
+      },
+      {
+        "id": 3,
+        "name": "P3",
+        "price": 3000,
+        "currency": "RUB",
+        "stock": 100
+      },
+      {
+        "id": 4,
+        "name": "P4",
+        "price": 300000,
+        "currency": "RUB",
+        "stock": 100
+      },
+      {
+        "id": 5,
+        "name": "U1",
+        "price": 1000,
+        "currency": "USD",
+        "stock": 100
+      }
+    ]
+  },
+  {
+    "method": "DELETE",
+    "path": "/cart",
+    "status": 204,
+    "resp": null
+  },
+  {
+    "method": "PUT",
+    "path": "/cart/items",
+    "body": {
+      "productId": 1,
+      "quantity": 99
+    },
+    "status": 204,
+    "resp": null
+  },
+  {
+    "method": "POST",
+    "path": "/orders",
+    "body": {},
+    "status": 409,
+    "resp": {
+      "error": "Недостаточно товара на складе: P1"
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/products",
+    "status": 200,
+    "resp": [
+      {
+        "id": 1,
+        "name": "P1",
+        "price": 100000,
+        "currency": "RUB",
+        "stock": 98
+      },
+      {
+        "id": 2,
+        "name": "P2",
+        "price": 25000,
+        "currency": "RUB",
+        "stock": 100
+      },
+      {
+        "id": 3,
+        "name": "P3",
+        "price": 3000,
+        "currency": "RUB",
+        "stock": 100
+      },
+      {
+        "id": 4,
+        "name": "P4",
+        "price": 300000,
+        "currency": "RUB",
+        "stock": 100
+      },
+      {
+        "id": 5,
+        "name": "U1",
+        "price": 1000,
+        "currency": "USD",
+        "stock": 100
+      }
+    ]
+  },
+  {
+    "method": "DELETE",
+    "path": "/cart",
+    "status": 204,
+    "resp": null
+  },
+  {
+    "method": "POST",
+    "path": "/orders/1/pay",
+    "body": {
+      "method": "card",
+      "cardNumber": "4111111111111111"
+    },
+    "status": 200,
+    "resp": {
+      "id": 1,
+      "user_id": 4,
+      "status": "paid",
+      "subtotal": 200000,
+      "discount": 0,
+      "promo_code": null,
+      "total": 200000,
+      "currency": "RUB",
+      "refunded": false,
+      "picking_started": false,
+      "cancel_reason": null,
+      "created_at": "2026-12-14T08:23:49.899Z",
+      "paid": 200000,
+      "remaining": 0
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/orders/1",
+    "status": 200,
+    "resp": {
+      "id": 1,
+      "user_id": 4,
+      "status": "paid",
+      "subtotal": 200000,
+      "discount": 0,
+      "promo_code": null,
+      "total": 200000,
+      "currency": "RUB",
+      "refunded": false,
+      "picking_started": false,
+      "cancel_reason": null,
+      "created_at": "2026-12-14T08:23:49.899Z",
+      "items": [
+        {
+          "product_id": 1,
+          "name": "P1",
+          "quantity": 2,
+          "price": 100000
+        }
+      ],
+      "payments": [
+        {
+          "id": 1,
+          "method": "card",
+          "amount": 200000,
+          "status": "succeeded",
+          "created_at": "2026-12-14T08:23:49.912Z"
+        }
+      ]
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/products",
+    "status": 200,
+    "resp": [
+      {
+        "id": 1,
+        "name": "P1",
+        "price": 100000,
+        "currency": "RUB",
+        "stock": 98
+      },
+      {
+        "id": 2,
+        "name": "P2",
+        "price": 25000,
+        "currency": "RUB",
+        "stock": 100
+      },
+      {
+        "id": 3,
+        "name": "P3",
+        "price": 3000,
+        "currency": "RUB",
+        "stock": 100
+      },
+      {
+        "id": 4,
+        "name": "P4",
+        "price": 300000,
+        "currency": "RUB",
+        "stock": 100
+      },
+      {
+        "id": 5,
+        "name": "U1",
+        "price": 1000,
+        "currency": "USD",
+        "stock": 100
+      }
+    ]
+  },
+  {
+    "method": "DELETE",
+    "path": "/cart",
+    "status": 204,
+    "resp": null
+  },
+  {
+    "method": "PUT",
+    "path": "/cart/items",
+    "body": {
+      "productId": 2,
+      "quantity": 1
+    },
+    "status": 204,
+    "resp": null
+  },
+  {
+    "method": "POST",
+    "path": "/orders",
+    "body": {},
+    "status": 201,
+    "resp": {
+      "id": 2,
+      "user_id": 4,
+      "status": "new",
+      "subtotal": 25000,
+      "discount": 0,
+      "promo_code": null,
+      "total": 25000,
+      "currency": "RUB",
+      "refunded": false,
+      "picking_started": false,
+      "cancel_reason": null,
+      "created_at": "2026-12-14T08:23:49.921Z"
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/products",
+    "status": 200,
+    "resp": [
+      {
+        "id": 1,
+        "name": "P1",
+        "price": 100000,
+        "currency": "RUB",
+        "stock": 98
+      },
+      {
+        "id": 2,
+        "name": "P2",
+        "price": 25000,
+        "currency": "RUB",
+        "stock": 99
+      },
+      {
+        "id": 3,
+        "name": "P3",
+        "price": 3000,
+        "currency": "RUB",
+        "stock": 100
+      },
+      {
+        "id": 4,
+        "name": "P4",
+        "price": 300000,
+        "currency": "RUB",
+        "stock": 100
+      },
+      {
+        "id": 5,
+        "name": "U1",
+        "price": 1000,
+        "currency": "USD",
+        "stock": 100
+      }
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/orders/2/cancel",
+    "body": {
+      "reason": "не нужно"
+    },
+    "status": 200,
+    "resp": {
+      "id": 2,
+      "user_id": 4,
+      "status": "cancelled",
+      "subtotal": 25000,
+      "discount": 0,
+      "promo_code": null,
+      "total": 25000,
+      "currency": "RUB",
+      "refunded": false,
+      "picking_started": false,
+      "cancel_reason": "не нужно",
+      "created_at": "2026-12-14T08:23:49.921Z"
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/products",
+    "status": 200,
+    "resp": [
+      {
+        "id": 1,
+        "name": "P1",
+        "price": 100000,
+        "currency": "RUB",
+        "stock": 98
+      },
+      {
+        "id": 2,
+        "name": "P2",
+        "price": 25000,
+        "currency": "RUB",
+        "stock": 100
+      },
+      {
+        "id": 3,
+        "name": "P3",
+        "price": 3000,
+        "currency": "RUB",
+        "stock": 100
+      },
+      {
+        "id": 4,
+        "name": "P4",
+        "price": 300000,
+        "currency": "RUB",
+        "stock": 100
+      },
+      {
+        "id": 5,
+        "name": "U1",
+        "price": 1000,
+        "currency": "USD",
+        "stock": 100
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/orders",
+    "status": 200,
+    "resp": []
+  },
+  {
+    "method": "GET",
+    "path": "/orders/1",
+    "status": 404,
+    "resp": {
+      "error": "Заказ не найден"
+    }
+  },
+  {
+    "method": "DELETE",
+    "path": "/cart",
+    "status": 204,
+    "resp": null
+  },
+  {
+    "method": "PUT",
+    "path": "/cart/items",
+    "body": {
+      "productId": 1,
+      "quantity": 1
+    },
+    "status": 204,
+    "resp": null
+  },
+  {
+    "method": "POST",
+    "path": "/orders",
+    "body": {},
+    "status": 201,
+    "resp": {
+      "id": 3,
+      "user_id": 4,
+      "status": "new",
+      "subtotal": 100000,
+      "discount": 0,
+      "promo_code": null,
+      "total": 100000,
+      "currency": "RUB",
+      "refunded": false,
+      "picking_started": false,
+      "cancel_reason": null,
+      "created_at": "2026-12-14T08:23:49.935Z"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/orders/3/pay",
+    "body": {
+      "method": "paypal",
+      "paypalAccount": "buyer@paypal.test"
+    },
+    "status": 200,
+    "resp": {
+      "id": 3,
+      "user_id": 4,
+      "status": "paid",
+      "subtotal": 100000,
+      "discount": 0,
+      "promo_code": null,
+      "total": 100000,
+      "currency": "RUB",
+      "refunded": false,
+      "picking_started": false,
+      "cancel_reason": null,
+      "created_at": "2026-12-14T08:23:49.935Z",
+      "paid": 100000,
+      "remaining": 0
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/orders/3",
+    "status": 200,
+    "resp": {
+      "id": 3,
+      "user_id": 4,
+      "status": "paid",
+      "subtotal": 100000,
+      "discount": 0,
+      "promo_code": null,
+      "total": 100000,
+      "currency": "RUB",
+      "refunded": false,
+      "picking_started": false,
+      "cancel_reason": null,
+      "created_at": "2026-12-14T08:23:49.935Z",
+      "items": [
+        {
+          "product_id": 1,
+          "name": "P1",
+          "quantity": 1,
+          "price": 100000
+        }
+      ],
+      "payments": [
+        {
+          "id": 2,
+          "method": "paypal",
+          "amount": 100000,
+          "status": "succeeded",
+          "created_at": "2026-12-14T08:23:49.938Z"
+        }
+      ]
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/products",
+    "status": 200,
+    "resp": [
+      {
+        "id": 1,
+        "name": "P1",
+        "price": 100000,
+        "currency": "RUB",
+        "stock": 97
+      },
+      {
+        "id": 2,
+        "name": "P2",
+        "price": 25000,
+        "currency": "RUB",
+        "stock": 100
+      },
+      {
+        "id": 3,
+        "name": "P3",
+        "price": 3000,
+        "currency": "RUB",
+        "stock": 100
+      },
+      {
+        "id": 4,
+        "name": "P4",
+        "price": 300000,
+        "currency": "RUB",
+        "stock": 100
+      },
+      {
+        "id": 5,
+        "name": "U1",
+        "price": 1000,
+        "currency": "USD",
+        "stock": 100
+      }
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/orders/1/cancel",
+    "body": {
+      "reason": "передумал"
+    },
+    "status": 200,
+    "resp": {
+      "id": 1,
+      "user_id": 4,
+      "status": "cancelled",
+      "subtotal": 200000,
+      "discount": 0,
+      "promo_code": null,
+      "total": 200000,
+      "currency": "RUB",
+      "refunded": true,
+      "picking_started": false,
+      "cancel_reason": "передумал",
+      "created_at": "2026-12-14T08:23:49.899Z"
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/products",
+    "status": 200,
+    "resp": [
+      {
+        "id": 1,
+        "name": "P1",
+        "price": 100000,
+        "currency": "RUB",
+        "stock": 99
+      },
+      {
+        "id": 2,
+        "name": "P2",
+        "price": 25000,
+        "currency": "RUB",
+        "stock": 100
+      },
+      {
+        "id": 3,
+        "name": "P3",
+        "price": 3000,
+        "currency": "RUB",
+        "stock": 100
+      },
+      {
+        "id": 4,
+        "name": "P4",
+        "price": 300000,
+        "currency": "RUB",
+        "stock": 100
+      },
+      {
+        "id": 5,
+        "name": "U1",
+        "price": 1000,
+        "currency": "USD",
+        "stock": 100
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/orders/1",
+    "status": 200,
+    "resp": {
+      "id": 1,
+      "user_id": 4,
+      "status": "cancelled",
+      "subtotal": 200000,
+      "discount": 0,
+      "promo_code": null,
+      "total": 200000,
+      "currency": "RUB",
+      "refunded": true,
+      "picking_started": false,
+      "cancel_reason": "передумал",
+      "created_at": "2026-12-14T08:23:49.899Z",
+      "items": [
+        {
+          "product_id": 1,
+          "name": "P1",
+          "quantity": 2,
+          "price": 100000
+        }
+      ],
+      "payments": [
+        {
+          "id": 1,
+          "method": "card",
+          "amount": 200000,
+          "status": "refunded",
+          "created_at": "2026-12-14T08:23:49.912Z"
+        }
+      ]
+    }
+  },
+  {
+    "method": "DELETE",
+    "path": "/cart",
+    "status": 204,
+    "resp": null
+  },
+  {
+    "method": "PUT",
+    "path": "/cart/items",
+    "body": {
+      "productId": 2,
+      "quantity": 1
+    },
+    "status": 204,
+    "resp": null
+  },
+  {
+    "method": "POST",
+    "path": "/orders",
+    "body": {},
+    "status": 201,
+    "resp": {
+      "id": 4,
+      "user_id": 4,
+      "status": "new",
+      "subtotal": 25000,
+      "discount": 0,
+      "promo_code": null,
+      "total": 25000,
+      "currency": "RUB",
+      "refunded": false,
+      "picking_started": false,
+      "cancel_reason": null,
+      "created_at": "2026-12-14T08:23:49.955Z"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/orders/4/pay",
+    "body": {
+      "method": "card",
+      "cardNumber": "4111111111111111"
+    },
+    "status": 200,
+    "resp": {
+      "id": 4,
+      "user_id": 4,
+      "status": "paid",
+      "subtotal": 25000,
+      "discount": 0,
+      "promo_code": null,
+      "total": 25000,
+      "currency": "RUB",
+      "refunded": false,
+      "picking_started": false,
+      "cancel_reason": null,
+      "created_at": "2026-12-14T08:23:49.955Z",
+      "paid": 25000,
+      "remaining": 0
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/orders/4/deliver",
+    "status": 200,
+    "resp": {
+      "id": 4,
+      "user_id": 4,
+      "status": "delivered",
+      "subtotal": 25000,
+      "discount": 0,
+      "promo_code": null,
+      "total": 25000,
+      "currency": "RUB",
+      "refunded": false,
+      "picking_started": false,
+      "cancel_reason": null,
+      "created_at": "2026-12-14T08:23:49.955Z"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/orders/4/cancel",
+    "body": {
+      "reason": "передумал"
+    },
+    "status": 409,
+    "resp": {
+      "error": "Заказ в статусе delivered, отмена невозможна"
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/orders/4",
+    "status": 200,
+    "resp": {
+      "id": 4,
+      "user_id": 4,
+      "status": "delivered",
+      "subtotal": 25000,
+      "discount": 0,
+      "promo_code": null,
+      "total": 25000,
+      "currency": "RUB",
+      "refunded": false,
+      "picking_started": false,
+      "cancel_reason": null,
+      "created_at": "2026-12-14T08:23:49.955Z",
+      "items": [
+        {
+          "product_id": 2,
+          "name": "P2",
+          "quantity": 1,
+          "price": 25000
+        }
+      ],
+      "payments": [
+        {
+          "id": 3,
+          "method": "card",
+          "amount": 25000,
+          "status": "succeeded",
+          "created_at": "2026-12-14T08:23:49.958Z"
+        }
+      ]
+    }
+  },
+  {
+    "method": "DELETE",
+    "path": "/cart",
+    "status": 204,
+    "resp": null
+  },
+  {
+    "method": "PUT",
+    "path": "/cart/items",
+    "body": {
+      "productId": 1,
+      "quantity": 1
+    },
+    "status": 204,
+    "resp": null
+  },
+  {
+    "method": "PUT",
+    "path": "/cart/items",
+    "body": {
+      "productId": 5,
+      "quantity": 1
+    },
+    "status": 409,
+    "resp": {
+      "error": "В корзине уже есть товары в другой валюте"
+    }
+  },
+  {
+    "method": "DELETE",
+    "path": "/cart",
+    "status": 204,
+    "resp": null
+  },
+  {
+    "method": "DELETE",
+    "path": "/cart",
+    "status": 204,
+    "resp": null
+  },
+  {
+    "method": "PUT",
+    "path": "/cart/items",
+    "body": {
+      "productId": 5,
+      "quantity": 1
+    },
+    "status": 204,
+    "resp": null
+  },
+  {
+    "method": "POST",
+    "path": "/orders",
+    "body": {},
+    "status": 201,
+    "resp": {
+      "id": 5,
+      "user_id": 4,
+      "status": "new",
+      "subtotal": 1000,
+      "discount": 0,
+      "promo_code": null,
+      "total": 1000,
+      "currency": "USD",
+      "refunded": false,
+      "picking_started": false,
+      "cancel_reason": null,
+      "created_at": "2026-12-14T08:23:49.974Z"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/orders/5/pay",
+    "body": {
+      "method": "card",
+      "cardNumber": "4111111111111111"
+    },
+    "status": 200,
+    "resp": {
+      "id": 5,
+      "user_id": 4,
+      "status": "paid",
+      "subtotal": 1000,
+      "discount": 0,
+      "promo_code": null,
+      "total": 1000,
+      "currency": "USD",
+      "refunded": false,
+      "picking_started": false,
+      "cancel_reason": null,
+      "created_at": "2026-12-14T08:23:49.974Z",
+      "paid": 1000,
+      "remaining": 0
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/payments",
+    "status": 200,
+    "resp": [
+      {
+        "id": 4,
+        "order_id": 5,
+        "user_id": 4,
+        "method": "card",
+        "amount": 1000,
+        "currency": "USD",
+        "ref": "card-5-1797236629977",
+        "status": "succeeded",
+        "created_at": "2026-12-14T08:23:49.977Z"
+      },
+      {
+        "id": 3,
+        "order_id": 4,
+        "user_id": 4,
+        "method": "card",
+        "amount": 25000,
+        "currency": "RUB",
+        "ref": "card-4-1797236629958",
+        "status": "succeeded",
+        "created_at": "2026-12-14T08:23:49.958Z"
+      },
+      {
+        "id": 2,
+        "order_id": 3,
+        "user_id": 4,
+        "method": "paypal",
+        "amount": 100000,
+        "currency": "RUB",
+        "ref": "paypal-3-1797236629939",
+        "status": "succeeded",
+        "created_at": "2026-12-14T08:23:49.938Z"
+      },
+      {
+        "id": 1,
+        "order_id": 1,
+        "user_id": 4,
+        "method": "card",
+        "amount": 200000,
+        "currency": "RUB",
+        "ref": "card-1-1797236629913",
+        "status": "refunded",
+        "created_at": "2026-12-14T08:23:49.912Z"
+      }
+    ]
+  },
+  {
+    "method": "DELETE",
+    "path": "/cart",
+    "status": 204,
+    "resp": null
+  },
+  {
+    "method": "PUT",
+    "path": "/cart/items",
+    "body": {
+      "productId": 2,
+      "quantity": 1
+    },
+    "status": 204,
+    "resp": null
+  },
+  {
+    "method": "POST",
+    "path": "/orders",
+    "body": {},
+    "status": 201,
+    "resp": {
+      "id": 6,
+      "user_id": 4,
+      "status": "new",
+      "subtotal": 25000,
+      "discount": 0,
+      "promo_code": null,
+      "total": 25000,
+      "currency": "RUB",
+      "refunded": false,
+      "picking_started": false,
+      "cancel_reason": null,
+      "created_at": "2026-12-14T08:23:49.983Z"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/orders/6/pay",
+    "body": {
+      "method": "card",
+      "cardNumber": "4111111111111111"
+    },
+    "status": 200,
+    "resp": {
+      "id": 6,
+      "user_id": 4,
+      "status": "paid",
+      "subtotal": 25000,
+      "discount": 0,
+      "promo_code": null,
+      "total": 25000,
+      "currency": "RUB",
+      "refunded": false,
+      "picking_started": false,
+      "cancel_reason": null,
+      "created_at": "2026-12-14T08:23:49.983Z",
+      "paid": 25000,
+      "remaining": 0
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/orders/6",
+    "status": 200,
+    "resp": {
+      "id": 6,
+      "user_id": 4,
+      "status": "paid",
+      "subtotal": 25000,
+      "discount": 0,
+      "promo_code": null,
+      "total": 25000,
+      "currency": "RUB",
+      "refunded": false,
+      "picking_started": false,
+      "cancel_reason": null,
+      "created_at": "2026-12-14T08:23:49.983Z",
+      "items": [
+        {
+          "product_id": 2,
+          "name": "P2",
+          "quantity": 1,
+          "price": 25000
+        }
+      ],
+      "payments": [
+        {
+          "id": 5,
+          "method": "card",
+          "amount": 25000,
+          "status": "succeeded",
+          "created_at": "2026-12-14T08:23:49.985Z"
+        }
+      ]
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/orders",
+    "status": 200,
+    "resp": [
+      {
+        "id": 6,
+        "user_id": 4,
+        "status": "paid",
+        "subtotal": 25000,
+        "discount": 0,
+        "promo_code": null,
+        "total": 25000,
+        "currency": "RUB",
+        "refunded": false,
+        "picking_started": false,
+        "cancel_reason": null,
+        "created_at": "2026-12-14T08:23:49.983Z"
+      },
+      {
+        "id": 5,
+        "user_id": 4,
+        "status": "paid",
+        "subtotal": 1000,
+        "discount": 0,
+        "promo_code": null,
+        "total": 1000,
+        "currency": "USD",
+        "refunded": false,
+        "picking_started": false,
+        "cancel_reason": null,
+        "created_at": "2026-12-14T08:23:49.974Z"
+      },
+      {
+        "id": 4,
+        "user_id": 4,
+        "status": "delivered",
+        "subtotal": 25000,
+        "discount": 0,
+        "promo_code": null,
+        "total": 25000,
+        "currency": "RUB",
+        "refunded": false,
+        "picking_started": false,
+        "cancel_reason": null,
+        "created_at": "2026-12-14T08:23:49.955Z"
+      },
+      {
+        "id": 3,
+        "user_id": 4,
+        "status": "paid",
+        "subtotal": 100000,
+        "discount": 0,
+        "promo_code": null,
+        "total": 100000,
+        "currency": "RUB",
+        "refunded": false,
+        "picking_started": false,
+        "cancel_reason": null,
+        "created_at": "2026-12-14T08:23:49.935Z"
+      },
+      {
+        "id": 2,
+        "user_id": 4,
+        "status": "cancelled",
+        "subtotal": 25000,
+        "discount": 0,
+        "promo_code": null,
+        "total": 25000,
+        "currency": "RUB",
+        "refunded": false,
+        "picking_started": false,
+        "cancel_reason": "не нужно",
+        "created_at": "2026-12-14T08:23:49.921Z"
+      },
+      {
+        "id": 1,
+        "user_id": 4,
+        "status": "cancelled",
+        "subtotal": 200000,
+        "discount": 0,
+        "promo_code": null,
+        "total": 200000,
+        "currency": "RUB",
+        "refunded": true,
+        "picking_started": false,
+        "cancel_reason": "передумал",
+        "created_at": "2026-12-14T08:23:49.899Z"
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/payments",
+    "status": 200,
+    "resp": [
+      {
+        "id": 5,
+        "order_id": 6,
+        "user_id": 4,
+        "method": "card",
+        "amount": 25000,
+        "currency": "RUB",
+        "ref": "card-6-1797236629985",
+        "status": "succeeded",
+        "created_at": "2026-12-14T08:23:49.985Z"
+      },
+      {
+        "id": 4,
+        "order_id": 5,
+        "user_id": 4,
+        "method": "card",
+        "amount": 1000,
+        "currency": "USD",
+        "ref": "card-5-1797236629977",
+        "status": "succeeded",
+        "created_at": "2026-12-14T08:23:49.977Z"
+      },
+      {
+        "id": 3,
+        "order_id": 4,
+        "user_id": 4,
+        "method": "card",
+        "amount": 25000,
+        "currency": "RUB",
+        "ref": "card-4-1797236629958",
+        "status": "succeeded",
+        "created_at": "2026-12-14T08:23:49.958Z"
+      },
+      {
+        "id": 2,
+        "order_id": 3,
+        "user_id": 4,
+        "method": "paypal",
+        "amount": 100000,
+        "currency": "RUB",
+        "ref": "paypal-3-1797236629939",
+        "status": "succeeded",
+        "created_at": "2026-12-14T08:23:49.938Z"
+      },
+      {
+        "id": 1,
+        "order_id": 1,
+        "user_id": 4,
+        "method": "card",
+        "amount": 200000,
+        "currency": "RUB",
+        "ref": "card-1-1797236629913",
+        "status": "refunded",
+        "created_at": "2026-12-14T08:23:49.912Z"
+      }
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/orders/6/cancel",
+    "body": {
+      "reason": "test"
+    },
+    "status": 404,
+    "resp": {
+      "error": "Заказ не найден"
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/orders/6",
+    "status": 200,
+    "resp": {
+      "id": 6,
+      "user_id": 4,
+      "status": "paid",
+      "subtotal": 25000,
+      "discount": 0,
+      "promo_code": null,
+      "total": 25000,
+      "currency": "RUB",
+      "refunded": false,
+      "picking_started": false,
+      "cancel_reason": null,
+      "created_at": "2026-12-14T08:23:49.983Z",
+      "items": [
+        {
+          "product_id": 2,
+          "name": "P2",
+          "quantity": 1,
+          "price": 25000
+        }
+      ],
+      "payments": [
+        {
+          "id": 5,
+          "method": "card",
+          "amount": 25000,
+          "status": "succeeded",
+          "created_at": "2026-12-14T08:23:49.985Z"
+        }
+      ]
+    }
+  },
+  {
+    "method": "DELETE",
+    "path": "/cart",
+    "status": 204,
+    "resp": null
+  },
+  {
+    "method": "PUT",
+    "path": "/cart/items",
+    "body": {
+      "productId": 3,
+      "quantity": 1
+    },
+    "status": 204,
+    "resp": null
+  },
+  {
+    "method": "POST",
+    "path": "/orders",
+    "body": {},
+    "status": 201,
+    "resp": {
+      "id": 7,
+      "user_id": 4,
+      "status": "new",
+      "subtotal": 3000,
+      "discount": 0,
+      "promo_code": null,
+      "total": 3000,
+      "currency": "RUB",
+      "refunded": false,
+      "picking_started": false,
+      "cancel_reason": null,
+      "created_at": "2026-12-14T08:23:49.997Z"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/orders/7/pay",
+    "body": {
+      "method": "card",
+      "cardNumber": "4111111111111111"
+    },
+    "status": 400,
+    "resp": {
+      "error": "Минимальная сумма оплаты: 100 RUB"
+    }
+  },
+  {
+    "method": "DELETE",
+    "path": "/cart",
+    "status": 204,
+    "resp": null
+  },
+  {
+    "method": "PUT",
+    "path": "/cart/items",
+    "body": {
+      "productId": 3,
+      "quantity": 4
+    },
+    "status": 204,
+    "resp": null
+  },
+  {
+    "method": "POST",
+    "path": "/orders",
+    "body": {},
+    "status": 201,
+    "resp": {
+      "id": 8,
+      "user_id": 4,
+      "status": "new",
+      "subtotal": 12000,
+      "discount": 0,
+      "promo_code": null,
+      "total": 12000,
+      "currency": "RUB",
+      "refunded": false,
+      "picking_started": false,
+      "cancel_reason": null,
+      "created_at": "2026-12-14T08:23:50.003Z"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/orders/8/pay",
+    "body": {
+      "method": "card",
+      "cardNumber": "4111111111111111"
+    },
+    "status": 200,
+    "resp": {
+      "id": 8,
+      "user_id": 4,
+      "status": "paid",
+      "subtotal": 12000,
+      "discount": 0,
+      "promo_code": null,
+      "total": 12000,
+      "currency": "RUB",
+      "refunded": false,
+      "picking_started": false,
+      "cancel_reason": null,
+      "created_at": "2026-12-14T08:23:50.003Z",
+      "paid": 12000,
+      "remaining": 0
+    }
+  },
+  {
+    "method": "DELETE",
+    "path": "/cart",
+    "status": 204,
+    "resp": null
+  },
+  {
+    "method": "PUT",
+    "path": "/cart/items",
+    "body": {
+      "productId": 2,
+      "quantity": 1
+    },
+    "status": 204,
+    "resp": null
+  },
+  {
+    "method": "POST",
+    "path": "/orders",
+    "body": {},
+    "status": 201,
+    "resp": {
+      "id": 9,
+      "user_id": 4,
+      "status": "new",
+      "subtotal": 25000,
+      "discount": 0,
+      "promo_code": null,
+      "total": 25000,
+      "currency": "RUB",
+      "refunded": false,
+      "picking_started": false,
+      "cancel_reason": null,
+      "created_at": "2026-12-14T08:23:50.010Z"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/orders/9/pay",
+    "body": {
+      "method": "card",
+      "cardNumber": "4111111111111111"
+    },
+    "status": 200,
+    "resp": {
+      "id": 9,
+      "user_id": 4,
+      "status": "paid",
+      "subtotal": 25000,
+      "discount": 0,
+      "promo_code": null,
+      "total": 25000,
+      "currency": "RUB",
+      "refunded": false,
+      "picking_started": false,
+      "cancel_reason": null,
+      "created_at": "2026-12-14T08:23:50.010Z",
+      "paid": 25000,
+      "remaining": 0
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/orders/9/start-picking",
+    "status": 200,
+    "resp": {
+      "id": 9,
+      "user_id": 4,
+      "status": "paid",
+      "subtotal": 25000,
+      "discount": 0,
+      "promo_code": null,
+      "total": 25000,
+      "currency": "RUB",
+      "refunded": false,
+      "picking_started": true,
+      "cancel_reason": null,
+      "created_at": "2026-12-14T08:23:50.010Z"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/orders/9/cancel",
+    "body": {
+      "reason": "передумал"
+    },
+    "status": 409,
+    "resp": {
+      "error": "Сборка заказа начата, отмена невозможна"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/orders/9/cancel",
+    "body": {
+      "reason": "передумал"
+    },
+    "status": 409,
+    "resp": {
+      "error": "Сборка заказа начата, отмена невозможна"
+    }
+  },
+  {
+    "method": "DELETE",
+    "path": "/cart",
+    "status": 204,
+    "resp": null
+  },
+  {
+    "method": "PUT",
+    "path": "/cart/items",
+    "body": {
+      "productId": 2,
+      "quantity": 1
+    },
+    "status": 204,
+    "resp": null
+  },
+  {
+    "method": "POST",
+    "path": "/orders",
+    "body": {},
+    "status": 201,
+    "resp": {
+      "id": 10,
+      "user_id": 4,
+      "status": "new",
+      "subtotal": 25000,
+      "discount": 0,
+      "promo_code": null,
+      "total": 25000,
+      "currency": "RUB",
+      "refunded": false,
+      "picking_started": false,
+      "cancel_reason": null,
+      "created_at": "2026-12-14T08:23:50.021Z"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/orders/10/start-picking",
+    "status": 200,
+    "resp": {
+      "id": 10,
+      "user_id": 4,
+      "status": "new",
+      "subtotal": 25000,
+      "discount": 0,
+      "promo_code": null,
+      "total": 25000,
+      "currency": "RUB",
+      "refunded": false,
+      "picking_started": true,
+      "cancel_reason": null,
+      "created_at": "2026-12-14T08:23:50.021Z"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/orders/10/cancel",
+    "body": {
+      "reason": "передумал"
+    },
+    "status": 409,
+    "resp": {
+      "error": "Сборка заказа начата, отмена невозможна"
+    }
+  },
+  {
+    "method": "DELETE",
+    "path": "/cart",
+    "status": 204,
+    "resp": null
+  },
+  {
+    "method": "PUT",
+    "path": "/cart/items",
+    "body": {
+      "productId": 2,
+      "quantity": 1
+    },
+    "status": 204,
+    "resp": null
+  },
+  {
+    "method": "POST",
+    "path": "/orders",
+    "body": {},
+    "status": 201,
+    "resp": {
+      "id": 11,
+      "user_id": 4,
+      "status": "new",
+      "subtotal": 25000,
+      "discount": 0,
+      "promo_code": null,
+      "total": 25000,
+      "currency": "RUB",
+      "refunded": false,
+      "picking_started": false,
+      "cancel_reason": null,
+      "created_at": "2026-12-14T08:23:50.028Z"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/orders/11/pay",
+    "body": {
+      "method": "card",
+      "cardNumber": "4111111111111111"
+    },
+    "status": 200,
+    "resp": {
+      "id": 11,
+      "user_id": 4,
+      "status": "paid",
+      "subtotal": 25000,
+      "discount": 0,
+      "promo_code": null,
+      "total": 25000,
+      "currency": "RUB",
+      "refunded": false,
+      "picking_started": false,
+      "cancel_reason": null,
+      "created_at": "2026-12-14T08:23:50.028Z",
+      "paid": 25000,
+      "remaining": 0
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/orders/11/cancel",
+    "body": {},
+    "status": 400,
+    "resp": {
+      "error": "Нужна причина отмены (reason)"
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/orders/11",
+    "status": 200,
+    "resp": {
+      "id": 11,
+      "user_id": 4,
+      "status": "paid",
+      "subtotal": 25000,
+      "discount": 0,
+      "promo_code": null,
+      "total": 25000,
+      "currency": "RUB",
+      "refunded": false,
+      "picking_started": false,
+      "cancel_reason": null,
+      "created_at": "2026-12-14T08:23:50.028Z",
+      "items": [
+        {
+          "product_id": 2,
+          "name": "P2",
+          "quantity": 1,
+          "price": 25000
+        }
+      ],
+      "payments": [
+        {
+          "id": 8,
+          "method": "card",
+          "amount": 25000,
+          "status": "succeeded",
+          "created_at": "2026-12-14T08:23:50.031Z"
+        }
+      ]
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/orders/11/cancel",
+    "body": {
+      "reason": "передумал"
+    },
+    "status": 200,
+    "resp": {
+      "id": 11,
+      "user_id": 4,
+      "status": "cancelled",
+      "subtotal": 25000,
+      "discount": 0,
+      "promo_code": null,
+      "total": 25000,
+      "currency": "RUB",
+      "refunded": true,
+      "picking_started": false,
+      "cancel_reason": "передумал",
+      "created_at": "2026-12-14T08:23:50.028Z"
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/orders/11",
+    "status": 200,
+    "resp": {
+      "id": 11,
+      "user_id": 4,
+      "status": "cancelled",
+      "subtotal": 25000,
+      "discount": 0,
+      "promo_code": null,
+      "total": 25000,
+      "currency": "RUB",
+      "refunded": true,
+      "picking_started": false,
+      "cancel_reason": "передумал",
+      "created_at": "2026-12-14T08:23:50.028Z",
+      "items": [
+        {
+          "product_id": 2,
+          "name": "P2",
+          "quantity": 1,
+          "price": 25000
+        }
+      ],
+      "payments": [
+        {
+          "id": 8,
+          "method": "card",
+          "amount": 25000,
+          "status": "refunded",
+          "created_at": "2026-12-14T08:23:50.031Z"
+        }
+      ]
+    }
+  },
+  {
+    "method": "DELETE",
+    "path": "/cart",
+    "status": 204,
+    "resp": null
+  },
+  {
+    "method": "PUT",
+    "path": "/cart/items",
+    "body": {
+      "productId": 4,
+      "quantity": 2
+    },
+    "status": 204,
+    "resp": null
+  },
+  {
+    "method": "POST",
+    "path": "/orders",
+    "body": {},
+    "status": 201,
+    "resp": {
+      "id": 12,
+      "user_id": 4,
+      "status": "new",
+      "subtotal": 600000,
+      "discount": 60000,
+      "promo_code": null,
+      "total": 540000,
+      "currency": "RUB",
+      "refunded": false,
+      "picking_started": false,
+      "cancel_reason": null,
+      "created_at": "2026-12-14T08:23:50.042Z"
+    }
+  },
+  {
+    "method": "DELETE",
+    "path": "/cart",
+    "status": 204,
+    "resp": null
+  },
+  {
+    "method": "PUT",
+    "path": "/cart/items",
+    "body": {
+      "productId": 1,
+      "quantity": 1
+    },
+    "status": 204,
+    "resp": null
+  },
+  {
+    "method": "POST",
+    "path": "/orders",
+    "body": {
+      "promoCode": "SALE20"
+    },
+    "status": 201,
+    "resp": {
+      "id": 13,
+      "user_id": 4,
+      "status": "new",
+      "subtotal": 100000,
+      "discount": 20000,
+      "promo_code": "SALE20",
+      "total": 80000,
+      "currency": "RUB",
+      "refunded": false,
+      "picking_started": false,
+      "cancel_reason": null,
+      "created_at": "2026-12-14T08:23:50.046Z"
+    }
+  },
+  {
+    "method": "DELETE",
+    "path": "/cart",
+    "status": 204,
+    "resp": null
+  },
+  {
+    "method": "PUT",
+    "path": "/cart/items",
+    "body": {
+      "productId": 4,
+      "quantity": 2
+    },
+    "status": 204,
+    "resp": null
+  },
+  {
+    "method": "POST",
+    "path": "/orders",
+    "body": {
+      "promoCode": "SALE20"
+    },
+    "status": 201,
+    "resp": {
+      "id": 14,
+      "user_id": 4,
+      "status": "new",
+      "subtotal": 600000,
+      "discount": 120000,
+      "promo_code": "SALE20",
+      "total": 480000,
+      "currency": "RUB",
+      "refunded": false,
+      "picking_started": false,
+      "cancel_reason": null,
+      "created_at": "2026-12-14T08:23:50.051Z"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/orders/12/pay",
+    "body": {
+      "method": "card",
+      "cardNumber": "4111111111111111",
+      "amount": 600000
+    },
+    "status": 400,
+    "resp": {
+      "error": "Переплата запрещена, осталось оплатить: 540000"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/orders/12/pay",
+    "body": {
+      "method": "card",
+      "cardNumber": "4111111111111111",
+      "amount": 540000
+    },
+    "status": 200,
+    "resp": {
+      "id": 12,
+      "user_id": 4,
+      "status": "paid",
+      "subtotal": 600000,
+      "discount": 60000,
+      "promo_code": null,
+      "total": 540000,
+      "currency": "RUB",
+      "refunded": false,
+      "picking_started": false,
+      "cancel_reason": null,
+      "created_at": "2026-12-14T08:23:50.042Z",
+      "paid": 540000,
+      "remaining": 0
+    }
+  },
+  {
+    "method": "DELETE",
+    "path": "/cart",
+    "status": 204,
+    "resp": null
+  },
+  {
+    "method": "PUT",
+    "path": "/cart/items",
+    "body": {
+      "productId": 1,
+      "quantity": 1
+    },
+    "status": 204,
+    "resp": null
+  },
+  {
+    "method": "POST",
+    "path": "/orders",
+    "body": {},
+    "status": 201,
+    "resp": {
+      "id": 15,
+      "user_id": 4,
+      "status": "new",
+      "subtotal": 100000,
+      "discount": 0,
+      "promo_code": null,
+      "total": 100000,
+      "currency": "RUB",
+      "refunded": false,
+      "picking_started": false,
+      "cancel_reason": null,
+      "created_at": "2026-12-14T08:23:50.060Z"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/orders/15/pay",
+    "body": {
+      "method": "card",
+      "cardNumber": "4111111111111111",
+      "amount": 40000
+    },
+    "status": 200,
+    "resp": {
+      "id": 15,
+      "user_id": 4,
+      "status": "new",
+      "subtotal": 100000,
+      "discount": 0,
+      "promo_code": null,
+      "total": 100000,
+      "currency": "RUB",
+      "refunded": false,
+      "picking_started": false,
+      "cancel_reason": null,
+      "created_at": "2026-12-14T08:23:50.060Z",
+      "paid": 40000,
+      "remaining": 60000
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/orders/15",
+    "status": 200,
+    "resp": {
+      "id": 15,
+      "user_id": 4,
+      "status": "new",
+      "subtotal": 100000,
+      "discount": 0,
+      "promo_code": null,
+      "total": 100000,
+      "currency": "RUB",
+      "refunded": false,
+      "picking_started": false,
+      "cancel_reason": null,
+      "created_at": "2026-12-14T08:23:50.060Z",
+      "items": [
+        {
+          "product_id": 1,
+          "name": "P1",
+          "quantity": 1,
+          "price": 100000
+        }
+      ],
+      "payments": [
+        {
+          "id": 10,
+          "method": "card",
+          "amount": 40000,
+          "status": "succeeded",
+          "created_at": "2026-12-14T08:23:50.062Z"
+        }
+      ]
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/orders/15/pay",
+    "body": {
+      "method": "paypal",
+      "paypalAccount": "buyer@paypal.test",
+      "amount": 60000
+    },
+    "status": 200,
+    "resp": {
+      "id": 15,
+      "user_id": 4,
+      "status": "paid",
+      "subtotal": 100000,
+      "discount": 0,
+      "promo_code": null,
+      "total": 100000,
+      "currency": "RUB",
+      "refunded": false,
+      "picking_started": false,
+      "cancel_reason": null,
+      "created_at": "2026-12-14T08:23:50.060Z",
+      "paid": 100000,
+      "remaining": 0
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/orders/15",
+    "status": 200,
+    "resp": {
+      "id": 15,
+      "user_id": 4,
+      "status": "paid",
+      "subtotal": 100000,
+      "discount": 0,
+      "promo_code": null,
+      "total": 100000,
+      "currency": "RUB",
+      "refunded": false,
+      "picking_started": false,
+      "cancel_reason": null,
+      "created_at": "2026-12-14T08:23:50.060Z",
+      "items": [
+        {
+          "product_id": 1,
+          "name": "P1",
+          "quantity": 1,
+          "price": 100000
+        }
+      ],
+      "payments": [
+        {
+          "id": 10,
+          "method": "card",
+          "amount": 40000,
+          "status": "succeeded",
+          "created_at": "2026-12-14T08:23:50.062Z"
+        },
+        {
+          "id": 11,
+          "method": "paypal",
+          "amount": 60000,
+          "status": "succeeded",
+          "created_at": "2026-12-14T08:23:50.065Z"
+        }
+      ]
+    }
+  },
+  {
+    "method": "DELETE",
+    "path": "/cart",
+    "status": 204,
+    "resp": null
+  },
+  {
+    "method": "PUT",
+    "path": "/cart/items",
+    "body": {
+      "productId": 1,
+      "quantity": 1
+    },
+    "status": 204,
+    "resp": null
+  },
+  {
+    "method": "POST",
+    "path": "/orders",
+    "body": {},
+    "status": 201,
+    "resp": {
+      "id": 16,
+      "user_id": 4,
+      "status": "new",
+      "subtotal": 100000,
+      "discount": 0,
+      "promo_code": null,
+      "total": 100000,
+      "currency": "RUB",
+      "refunded": false,
+      "picking_started": false,
+      "cancel_reason": null,
+      "created_at": "2026-12-14T08:23:50.072Z"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/orders/16/pay",
+    "body": {
+      "method": "card",
+      "cardNumber": "4111111111111111",
+      "amount": 70000
+    },
+    "status": 200,
+    "resp": {
+      "id": 16,
+      "user_id": 4,
+      "status": "new",
+      "subtotal": 100000,
+      "discount": 0,
+      "promo_code": null,
+      "total": 100000,
+      "currency": "RUB",
+      "refunded": false,
+      "picking_started": false,
+      "cancel_reason": null,
+      "created_at": "2026-12-14T08:23:50.072Z",
+      "paid": 70000,
+      "remaining": 30000
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/orders/16/pay",
+    "body": {
+      "method": "card",
+      "cardNumber": "4111111111111111",
+      "amount": 40000
+    },
+    "status": 400,
+    "resp": {
+      "error": "Переплата запрещена, осталось оплатить: 30000"
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/orders/16",
+    "status": 200,
+    "resp": {
+      "id": 16,
+      "user_id": 4,
+      "status": "new",
+      "subtotal": 100000,
+      "discount": 0,
+      "promo_code": null,
+      "total": 100000,
+      "currency": "RUB",
+      "refunded": false,
+      "picking_started": false,
+      "cancel_reason": null,
+      "created_at": "2026-12-14T08:23:50.072Z",
+      "items": [
+        {
+          "product_id": 1,
+          "name": "P1",
+          "quantity": 1,
+          "price": 100000
+        }
+      ],
+      "payments": [
+        {
+          "id": 12,
+          "method": "card",
+          "amount": 70000,
+          "status": "succeeded",
+          "created_at": "2026-12-14T08:23:50.074Z"
+        }
+      ]
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/orders/15/cancel",
+    "body": {
+      "reason": "передумал"
+    },
+    "status": 200,
+    "resp": {
+      "id": 15,
+      "user_id": 4,
+      "status": "cancelled",
+      "subtotal": 100000,
+      "discount": 0,
+      "promo_code": null,
+      "total": 100000,
+      "currency": "RUB",
+      "refunded": true,
+      "picking_started": false,
+      "cancel_reason": "передумал",
+      "created_at": "2026-12-14T08:23:50.060Z"
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/orders/15",
+    "status": 200,
+    "resp": {
+      "id": 15,
+      "user_id": 4,
+      "status": "cancelled",
+      "subtotal": 100000,
+      "discount": 0,
+      "promo_code": null,
+      "total": 100000,
+      "currency": "RUB",
+      "refunded": true,
+      "picking_started": false,
+      "cancel_reason": "передумал",
+      "created_at": "2026-12-14T08:23:50.060Z",
+      "items": [
+        {
+          "product_id": 1,
+          "name": "P1",
+          "quantity": 1,
+          "price": 100000
+        }
+      ],
+      "payments": [
+        {
+          "id": 10,
+          "method": "card",
+          "amount": 40000,
+          "status": "refunded",
+          "created_at": "2026-12-14T08:23:50.062Z"
+        },
+        {
+          "id": 11,
+          "method": "paypal",
+          "amount": 60000,
+          "status": "refunded",
+          "created_at": "2026-12-14T08:23:50.065Z"
+        }
+      ]
+    }
+  }
+]

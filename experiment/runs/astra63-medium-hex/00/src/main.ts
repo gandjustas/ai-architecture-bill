@@ -1,0 +1,25 @@
+import { Pool } from 'pg';
+import { Users } from './users/application';
+import { PgUsers, credentials } from './users/infrastructure';
+import { Products } from './catalog/application';
+import { PgProducts } from './catalog/infrastructure';
+import { Shopping } from './orders/application';
+import { PgCarts, PgOrders } from './orders/infrastructure';
+import { CardPayments } from './payments/application';
+import { PgPayments, stubGateway } from './payments/infrastructure';
+import { PgTransaction } from './transaction';
+import { createApp } from './http';
+
+const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+const accounts = new Users(new PgUsers(pool), credentials);
+const catalog = new Products(new PgProducts(pool));
+const transactions = new PgTransaction(pool, client => ({
+  carts: new PgCarts(client),
+  orders: new PgOrders(client),
+  inventory: new Products(new PgProducts(client)),
+  payments: new CardPayments(new PgPayments(client), stubGateway)
+}));
+
+const port = Number(process.env.PORT ?? 3000);
+createApp(accounts, catalog, new Shopping(transactions))
+  .listen(port, () => console.log('HTTP server listening on port', port));

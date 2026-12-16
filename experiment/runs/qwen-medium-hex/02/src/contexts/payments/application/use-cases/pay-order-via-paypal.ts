@@ -1,0 +1,48 @@
+import { ConflictError, ForbiddenError } from '../../../../shared/domain/errors';
+import { assertValidPayPalAccount, Payment } from '../../domain/payment';
+import { PaymentRecorder } from '../payment-recorder';
+import { OrdersPort } from '../ports/orders-port';
+import { PayPalGateway } from '../ports/paypal-gateway';
+
+export interface PayOrderViaPayPalInput {
+  orderId: string;
+  userId: string;
+  payerAccount: string;
+}
+
+export class PayOrderViaPayPal {
+  constructor(
+    private readonly orders: OrdersPort,
+    private readonly paypal: PayPalGateway,
+    private readonly recorder: PaymentRecorder
+  ) {}
+
+  async execute(input: PayOrderViaPayPalInput): Promise<Payment> {
+    assertValidPayPalAccount(input.payerAccount);
+
+    const order = await this.orders.getOrderForPayment(input.orderId);
+    if (order.userId !== input.userId) {
+      throw new ForbiddenError('You can only pay your own orders');
+    }
+    if (order.status !== 'pending_payment') {
+      throw new ConflictError(`Order is already ${order.status}`);
+    }
+
+    const created = await this.paypal.createPayment({
+      amount: (order.totalKopecks / 100).toFixed(2),
+      currency: 'RUB',
+      description: `Order ${order.id}`,
+    });
+    const execution = await this.paypal.executePayment(
+      created.paypalPaymentId,
+      input.payerAccount
+    );
+    return this.recorder.record({
+      orderId: order.id,
+      amountKopecks: order.totalKopecks,
+      method: 'paypal',
+      providerReference: execution.saleId ?? null,
+      approved: execution.approved,
+    });
+  }
+}

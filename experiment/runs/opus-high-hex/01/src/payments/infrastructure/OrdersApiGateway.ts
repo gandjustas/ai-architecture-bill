@@ -1,0 +1,18 @@
+import type { OrdersApi } from '../../orders/api/OrdersApi';
+import type { OrderGateway, PayableOrder } from '../application/ports';
+
+/** Адаптер: порт payments -> опубликованный API контекста orders. */
+export class OrdersApiGateway implements OrderGateway {
+  constructor(private readonly orders: OrdersApi) {}
+
+  async lockForPayment(orderId: string): Promise<PayableOrder | null> {
+    const order = await this.orders.lockOrderForPayment(orderId);
+    if (!order) return null;
+    return {
+      orderId: order.orderId,
+      customerId: order.customerId,
+      amountKopecks: order.amountKopecks,
+      status: order.status,
+    };
+  }
+}

@@ -1,0 +1,434 @@
+import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
+import express, { type ErrorRequestHandler, type RequestHandler } from 'express';
+import type { Pool, PoolClient } from 'pg';
+import { transaction } from './db.js';
+import { isCurrency, type Currency } from './money.js';
+import { approvePayPalOrder, capturePayPalOrder, createPayPalOrder, refundPayPalOrder } from './paypal.js';
+
+type User = { id: number; email: string; role: 'customer' | 'admin' };
+type Price = { priceMinor: number; currency: Currency };
+type Product = Price & { id: number; name: string; stock: number };
+type OrderStatus = 'pending' | 'paid' | 'cancelled' | 'delivered';
+
+declare global {
+  namespace Express {
+    interface Locals {
+      user: User;
+    }
+  }
+}
+
+class HttpError extends Error {
+  constructor(readonly status: number, message: string) {
+    super(message);
+  }
+}
+
+const hashToken = (token: string) => createHash('sha256').update(token).digest('hex');
+const productFields = 'id, name, price_minor AS "priceMinor", currency, stock';
+
+function withLegacyPrice<T extends Price>(item: T) {
+  return item.currency === 'RUB' ? { ...item, priceKopecks: item.priceMinor } : item;
+}
+
+function deriveKey(password: string, salt: string) {
+  return new Promise<Buffer>((resolve, reject) => {
+    scrypt(password, salt, 64, (error, key) => {
+      if (error) reject(error);
+      else resolve(key);
+    });
+  });
+}
+
+function isInteger(value: unknown, min: number): value is number {
+  return typeof value === 'number' && Number.isInteger(value) && value >= min && value <= 2147483647;
+}
+
+function parseId(value: string | string[]) {
+  if (typeof value !== 'string' || !/^\d+$/.test(value)) throw new HttpError(400, 'Invalid ID');
+  const id = Number(value);
+  if (!isInteger(id, 1)) throw new HttpError(400, 'Invalid ID');
+  return id;
+}
+
+function credentials(body: { email?: unknown; password?: unknown } = {}) {
+  const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
+  const { password } = body;
+  if (email.length > 254 || email.includes('\0') || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
+      typeof password !== 'string' || password.length < 8 || password.length > 128) {
+    throw new HttpError(400, 'Valid email and password of 8 to 128 characters required');
+  }
+  return { email, password };
+}
+
+function requireRole(expected: User['role']): RequestHandler {
+  return (_req, res, next) => {
+    if (res.locals.user.role !== expected) throw new HttpError(403, 'Forbidden');
+    next();
+  };
+}
+
+async function readOrders(db: Pool | PoolClient, user: User, id?: number) {
+  const { rows } = await db.query(
+    `SELECT o.id, o.user_id AS "userId", o.status, o.total_minor AS "totalMinor", o.currency,
+            o.created_at AS "createdAt",
+            (SELECT json_agg(json_build_object(
+               'productId', i.product_id, 'name', i.name, 'priceMinor', i.price_minor,
+               'quantity', i.quantity, 'currency', o.currency
+             ) ORDER BY i.product_id)
+             FROM order_items i WHERE i.order_id = o.id) AS items,
+              CASE WHEN r.order_id IS NOT NULL
+                THEN json_build_object('provider', r.provider, 'amountMinor', r.amount_minor, 'currency', r.currency)
+              END AS refund
+     FROM orders o LEFT JOIN refunds r ON r.order_id = o.id
+     WHERE ($1::integer IS NULL OR o.user_id = $1)
+       AND ($2::integer IS NULL OR o.id = $2)
+     ORDER BY o.id DESC`,
+    [user.role === 'admin' ? null : user.id, id ?? null]
+  );
+  return rows.map(({ refund, items, ...row }) => {
+    const totalMinor = Number(row.totalMinor);
+    if (refund?.currency === 'RUB') refund.amountKopecks = refund.amountMinor;
+    return {
+      ...row,
+      totalMinor,
+      items: items?.map(withLegacyPrice) ?? null,
+      ...(row.currency === 'RUB' ? { totalKopecks: totalMinor } : {}),
+      ...(refund ? { refund } : {})
+    };
+  });
+}
+
+async function lockCart(db: PoolClient, userId: number) {
+  await db.query('SELECT id FROM users WHERE id = $1 FOR NO KEY UPDATE', [userId]);
+}
+
+async function lockOrder(db: PoolClient, orderId: number, userId?: number) {
+  const { rows: [order] } = await db.query<{ status: OrderStatus; totalMinor: string; currency: Currency }>(
+    `SELECT status, total_minor AS "totalMinor", currency
+     FROM orders WHERE id = $1 AND ($2::integer IS NULL OR user_id = $2) FOR UPDATE`, [orderId, userId ?? null]
+  );
+  if (!order) throw new HttpError(404, 'Order not found');
+  return order;
+}
+
+async function lockPendingOrder(db: PoolClient, userId: number, orderId: number) {
+  const order = await lockOrder(db, orderId, userId);
+  if (order.status !== 'pending') throw new HttpError(409, 'Order is no longer pending');
+  return order;
+}
+
+async function markOrderPaid(db: PoolClient, user: User, id: number) {
+  await db.query("UPDATE orders SET status = 'paid' WHERE id = $1", [id]);
+  const [paid] = await readOrders(db, user, id);
+  return paid;
+}
+
+function parsePayPalOrderId(value: unknown) {
+  if (typeof value !== 'string' || value.length !== 32 || !/^[0-9a-f]+$/.test(value)) {
+    throw new HttpError(400, 'Valid paypalOrderId required');
+  }
+  return value;
+}
+
+async function chargeTestCard(db: PoolClient, orderId: number, cardNumber: unknown, totalMinor: string, currency: Currency) {
+  if (cardNumber === '4000000000000002') throw new HttpError(402, 'Card declined');
+  if (cardNumber !== '4242424242424242') throw new HttpError(400, 'Use a supported test card number');
+  await db.query('INSERT INTO card_payments (order_id, amount_minor, currency) VALUES ($1, $2, $3)', [
+    orderId, totalMinor, currency
+  ]);
+}
+
+async function refundCardPayment(db: PoolClient, orderId: number) {
+  const { rowCount } = await db.query(
+    `INSERT INTO refunds (order_id, provider, amount_minor, currency)
+     SELECT order_id, 'card', amount_minor, currency FROM card_payments WHERE order_id = $1`,
+    [orderId]
+  );
+  if (!rowCount) throw new Error('Card payment not found');
+}
+
+async function refundPaidOrder(db: PoolClient, orderId: number) {
+  // Only a completed PayPal checkout counts as a payment. Other paid orders used the card stub.
+  const { rows: [payment] } = await db.query<{ paypal_order_id: string }>(
+    "SELECT paypal_order_id FROM paypal_orders WHERE order_id = $1 AND status = 'COMPLETED'", [orderId]
+  );
+  if (payment) await refundPayPalOrder(db, payment.paypal_order_id);
+  else await refundCardPayment(db, orderId);
+}
+
+async function sendCancellationNotice(db: PoolClient, orderId: number, email: string, refunded: boolean) {
+  const message = refunded
+    ? `Заказ №${orderId} отменён. Оплата возвращена.`
+    : `Заказ №${orderId} отменён.`;
+  await db.query(
+    'INSERT INTO cancellation_notifications (order_id, recipient, message) VALUES ($1, $2, $3)',
+    [orderId, email, message]
+  );
+}
+
+export function createApp(pool: Pool) {
+  const app = express();
+  app.use(express.json({ limit: '16kb' }));
+
+  const authenticate: RequestHandler = async (req, res, next) => {
+    const token = req.get('authorization')?.match(/^Bearer ([0-9a-f]{64})$/i)?.[1];
+    if (!token) throw new HttpError(401, 'Authentication required');
+    const { rows: [user] } = await pool.query<User>(
+      `SELECT u.id, u.email, u.role FROM users u JOIN sessions s ON s.user_id = u.id
+       WHERE s.token_hash = $1 AND s.expires_at > now()`,
+      [hashToken(token)]
+    );
+    if (!user) throw new HttpError(401, 'Invalid or expired session');
+    res.locals.user = user;
+    next();
+  };
+  const customer = requireRole('customer');
+  const admin = requireRole('admin');
+
+  app.post('/auth/register', async (req, res) => {
+    const { email, password } = credentials(req.body);
+    const salt = randomBytes(16).toString('hex');
+    const key = await deriveKey(password, salt);
+    const { rows: [user] } = await pool.query<User>(
+      `INSERT INTO users (email, password_hash) VALUES ($1, $2)
+       ON CONFLICT (email) DO NOTHING RETURNING id, email, role`,
+      [email, `${salt}:${key.toString('hex')}`]
+    );
+    if (!user) throw new HttpError(409, 'Email already registered');
+    res.status(201).json(user);
+  });
+
+  app.post('/auth/login', async (req, res) => {
+    const { email, password } = credentials(req.body);
+    const { rows: [row] } = await pool.query<User & { password_hash: string }>(
+      'SELECT id, email, role, password_hash FROM users WHERE email = $1', [email]
+    );
+    const [salt, hash] = row?.password_hash.split(':') ?? ['0'.repeat(32), '0'.repeat(128)];
+    const key = await deriveKey(password, salt);
+    if (!timingSafeEqual(key, Buffer.from(hash, 'hex')) || !row) {
+      throw new HttpError(401, 'Invalid email or password');
+    }
+    const token = randomBytes(32).toString('hex');
+    await pool.query('INSERT INTO sessions (token_hash, user_id) VALUES ($1, $2)', [hashToken(token), row.id]);
+    res.json({ token, user: { id: row.id, email: row.email, role: row.role } });
+  });
+
+  app.get('/products', async (_req, res) => {
+    const { rows } = await pool.query(`SELECT ${productFields} FROM products ORDER BY id`);
+    res.json(rows.map(withLegacyPrice));
+  });
+
+  app.post('/products', authenticate, admin, async (req, res) => {
+    const { name, priceKopecks, priceMinor = priceKopecks, currency = 'RUB', stock } = req.body ?? {};
+    if (typeof name !== 'string' || !name.trim() || name.trim().length > 200 || name.includes('\0') ||
+        !isCurrency(currency) || !isInteger(priceMinor, 0) || !isInteger(stock, 0) ||
+        (priceKopecks !== undefined && (currency !== 'RUB' || priceKopecks !== priceMinor))) {
+      throw new HttpError(400, 'Valid name, currency, integer priceMinor and integer stock required');
+    }
+    const { rows: [product] } = await pool.query(
+      `INSERT INTO products (name, price_minor, currency, stock) VALUES ($1, $2, $3, $4) RETURNING ${productFields}`,
+      [name.trim(), priceMinor, currency, stock]
+    );
+    res.status(201).json(withLegacyPrice(product));
+  });
+
+  app.get('/cart', authenticate, customer, async (_req, res) => {
+    const { rows } = await pool.query(
+      `SELECT p.id AS "productId", p.name, p.price_minor AS "priceMinor", p.currency, p.stock, c.quantity
+       FROM cart_items c JOIN products p ON p.id = c.product_id
+       WHERE c.user_id = $1 ORDER BY p.id`,
+      [res.locals.user.id]
+    );
+    res.json(rows.map(withLegacyPrice));
+  });
+
+  app.put('/cart/items/:productId', authenticate, customer, async (req, res) => {
+    const userId = res.locals.user.id;
+    const productId = parseId(req.params.productId);
+    const { quantity } = req.body ?? {};
+    if (!isInteger(quantity, 1)) throw new HttpError(400, 'Positive integer quantity required');
+    await transaction(pool, async (db) => {
+      await lockCart(db, userId);
+      const { rowCount } = await db.query('SELECT id FROM products WHERE id = $1', [productId]);
+      if (!rowCount) throw new HttpError(404, 'Product not found');
+      await db.query(
+        `INSERT INTO cart_items (user_id, product_id, quantity) VALUES ($1, $2, $3)
+         ON CONFLICT (user_id, product_id) DO UPDATE SET quantity = EXCLUDED.quantity`,
+        [userId, productId, quantity]
+      );
+    });
+    res.json({ productId, quantity });
+  });
+
+  app.delete('/cart/items/:productId', authenticate, customer, async (req, res) => {
+    const userId = res.locals.user.id;
+    const productId = parseId(req.params.productId);
+    await transaction(pool, async (db) => {
+      await lockCart(db, userId);
+      await db.query('DELETE FROM cart_items WHERE user_id = $1 AND product_id = $2', [userId, productId]);
+    });
+    res.sendStatus(204);
+  });
+
+  app.post('/orders', authenticate, customer, async (_req, res) => {
+    const user = res.locals.user;
+    const order = await transaction(pool, async (db) => {
+      await lockCart(db, user.id);
+      const { rows: items } = await db.query<Product & { quantity: number }>(
+        `SELECT p.id, p.name, p.price_minor AS "priceMinor", p.currency, p.stock, c.quantity
+         FROM cart_items c JOIN products p ON p.id = c.product_id
+         WHERE c.user_id = $1 ORDER BY p.id FOR NO KEY UPDATE OF p`,
+        [user.id]
+      );
+      if (!items.length) throw new HttpError(409, 'Cart is empty');
+      const { currency } = items[0];
+      if (items.some((item) => item.currency !== currency)) {
+        throw new HttpError(409, 'All items in an order must have the same currency');
+      }
+      let total = 0n;
+      for (const item of items) {
+        if (item.quantity > item.stock) throw new HttpError(409, `Insufficient stock for product ${item.id}`);
+        total += BigInt(item.priceMinor) * BigInt(item.quantity);
+      }
+      if (total > BigInt(Number.MAX_SAFE_INTEGER)) throw new HttpError(409, 'Order total is too large');
+
+      const { rows: [{ id }] } = await db.query<{ id: number }>(
+        'INSERT INTO orders (user_id, total_minor, currency) VALUES ($1, $2, $3) RETURNING id',
+        [user.id, total.toString(), currency]
+      );
+      await db.query(
+        `INSERT INTO order_items (order_id, product_id, name, price_minor, quantity)
+         SELECT $1, p.id, p.name, p.price_minor, c.quantity
+         FROM cart_items c JOIN products p ON p.id = c.product_id WHERE c.user_id = $2`,
+        [id, user.id]
+      );
+      await db.query(
+        `UPDATE products p SET stock = p.stock - i.quantity
+         FROM order_items i WHERE i.order_id = $1 AND p.id = i.product_id`,
+        [id]
+      );
+      await db.query('DELETE FROM cart_items WHERE user_id = $1', [user.id]);
+      const [created] = await readOrders(db, user, id);
+      return created;
+    });
+    res.status(201).json(order);
+  });
+
+  app.get('/orders', authenticate, async (_req, res) => {
+    res.json(await readOrders(pool, res.locals.user));
+  });
+
+  app.get('/orders/:id', authenticate, async (req, res) => {
+    const [order] = await readOrders(pool, res.locals.user, parseId(req.params.id));
+    if (!order) throw new HttpError(404, 'Order not found');
+    res.json(order);
+  });
+
+  app.post('/orders/:id/pay', authenticate, customer, async (req, res) => {
+    const user = res.locals.user;
+    const id = parseId(req.params.id);
+    const { method = 'card', cardNumber } = req.body ?? {};
+    if (method === 'paypal') {
+      const checkout = await transaction(pool, async (db) => {
+        const order = await lockPendingOrder(db, user.id, id);
+        return createPayPalOrder(db, id, order.totalMinor, order.currency);
+      });
+      res.json(checkout);
+      return;
+    }
+    if (method !== 'card') throw new HttpError(400, 'Payment method must be card or paypal');
+    const order = await transaction(pool, async (db) => {
+      const pending = await lockPendingOrder(db, user.id, id);
+      await chargeTestCard(db, id, cardNumber, pending.totalMinor, pending.currency);
+      return markOrderPaid(db, user, id);
+    });
+    res.json(order);
+  });
+
+  app.post('/orders/:id/pay/paypal/approve', authenticate, customer, async (req, res) => {
+    const user = res.locals.user;
+    const id = parseId(req.params.id);
+    const paypalOrderId = parsePayPalOrderId(req.body?.paypalOrderId);
+    const checkout = await transaction(pool, async (db) => {
+      await lockPendingOrder(db, user.id, id);
+      const approved = await approvePayPalOrder(db, id, paypalOrderId);
+      if (!approved) throw new HttpError(404, 'PayPal order not found');
+      return approved;
+    });
+    res.json(checkout);
+  });
+
+  app.post('/orders/:id/pay/paypal/capture', authenticate, customer, async (req, res) => {
+    const user = res.locals.user;
+    const id = parseId(req.params.id);
+    const paypalOrderId = parsePayPalOrderId(req.body?.paypalOrderId);
+    const order = await transaction(pool, async (db) => {
+      await lockPendingOrder(db, user.id, id);
+      if (!await capturePayPalOrder(db, id, paypalOrderId)) {
+        throw new HttpError(409, 'PayPal order has not been approved for this order');
+      }
+      return markOrderPaid(db, user, id);
+    });
+    res.json(order);
+  });
+
+  app.post('/orders/:id/cancel', authenticate, customer, async (req, res) => {
+    const user = res.locals.user;
+    const id = parseId(req.params.id);
+    const order = await transaction(pool, async (db) => {
+      const current = await lockOrder(db, id, user.id);
+      if (current.status === 'delivered' || current.status === 'cancelled') {
+        throw new HttpError(409, 'Order cannot be cancelled');
+      }
+      const refunded = current.status === 'paid';
+      if (refunded) await refundPaidOrder(db, id);
+      await db.query(
+        `SELECT p.id FROM products p JOIN order_items i ON i.product_id = p.id
+         WHERE i.order_id = $1 ORDER BY p.id FOR NO KEY UPDATE OF p`,
+        [id]
+      );
+      await db.query(
+        `UPDATE products p SET stock = p.stock + i.quantity
+         FROM order_items i WHERE i.order_id = $1 AND p.id = i.product_id`,
+        [id]
+      );
+      await db.query("UPDATE orders SET status = 'cancelled' WHERE id = $1", [id]);
+      await sendCancellationNotice(db, id, user.email, refunded);
+      const [cancelled] = await readOrders(db, user, id);
+      return cancelled;
+    });
+    res.json(order);
+  });
+
+  app.post('/orders/:id/deliver', authenticate, admin, async (req, res) => {
+    const user = res.locals.user;
+    const id = parseId(req.params.id);
+    const order = await transaction(pool, async (db) => {
+      const current = await lockOrder(db, id);
+      if (current.status !== 'paid') throw new HttpError(409, 'Only paid orders can be delivered');
+      await db.query("UPDATE orders SET status = 'delivered' WHERE id = $1", [id]);
+      const [delivered] = await readOrders(db, user, id);
+      return delivered;
+    });
+    res.json(order);
+  });
+
+  app.use((_req, res) => res.status(404).json({ error: 'Not found' }));
+  const handleError: ErrorRequestHandler = (error, _req, res, _next) => {
+    if (error instanceof HttpError) {
+      res.status(error.status).json({ error: error.message });
+    } else if (error.type === 'entity.parse.failed') {
+      res.status(400).json({ error: 'Invalid JSON body' });
+    } else if (error.type === 'entity.too.large') {
+      res.status(413).json({ error: 'Request body is too large' });
+    } else if (Number.isInteger(error.status) && error.status >= 400 && error.status < 500) {
+      res.status(error.status).json({ error: 'Invalid request' });
+    } else {
+      console.error(error);
+      res.status(500).json({ error: 'Internal server error' });
+    }
+  };
+  app.use(handleError);
+  return app;
+}

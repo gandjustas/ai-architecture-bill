@@ -1,0 +1,51 @@
+import { Router } from 'express';
+import { AuthController } from './controllers/authController';
+import { CatalogController } from './controllers/catalogController';
+import { CartController } from './controllers/cartController';
+import { OrderController } from './controllers/orderController';
+import { PaymentController } from './controllers/paymentController';
+import { authenticate, requireRole } from './authMiddleware';
+import { AuthTokenService } from '../../application/users/ports/authToken';
+
+export interface HttpDeps {
+  readonly authController: AuthController;
+  readonly catalogController: CatalogController;
+  readonly cartController: CartController;
+  readonly orderController: OrderController;
+  readonly paymentController: PaymentController;
+  readonly tokenService: AuthTokenService;
+}
+
+export function buildRouter(deps: HttpDeps): Router {
+  const router = Router();
+  const auth = authenticate(deps.tokenService);
+  const admin = requireRole('admin');
+
+  // Auth
+  router.post('/auth/register', deps.authController.register);
+  router.post('/auth/login', deps.authController.login);
+
+  // Catalog (public read)
+  router.get('/products', deps.catalogController.list);
+  router.post('/products', auth, admin, deps.catalogController.create);
+  router.post('/products/:id/stock', auth, admin, deps.catalogController.adjustStock);
+
+  // Cart
+  router.get('/cart', auth, deps.cartController.get);
+  router.post('/cart', auth, deps.cartController.add);
+  router.delete('/cart/:productId', auth, deps.cartController.remove);
+
+  // Orders
+  router.post('/orders', auth, deps.orderController.checkout);
+  router.get('/orders', auth, deps.orderController.listMine);
+  router.get('/orders/:id', auth, deps.orderController.get);
+  router.post('/orders/:id/cancel', auth, deps.orderController.cancel);
+
+  // Payments
+  router.post('/orders/:orderId/pay', auth, deps.paymentController.pay);
+
+  // Admin-only listing
+  router.get('/admin/orders', auth, admin, deps.orderController.listAll);
+
+  return router;
+}

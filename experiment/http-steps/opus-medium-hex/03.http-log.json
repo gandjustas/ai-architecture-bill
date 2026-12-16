@@ -1,0 +1,1343 @@
+[
+  {
+    "method": "POST",
+    "path": "/auth/login",
+    "status": 200,
+    "body": {
+      "token": "eyJzdWIiOiJmZDg1ZjEyYy0xZTExLTQ0MDUtOWNiOS00MzllYTYyYmNiZDMiLCJyb2xlIjoiYWRtaW4iLCJleHAiOjE3OTczMjI4NjB9.qxa0BKoJ-m6VqnA7zo2MngIhCzkq79w59MF4U8BgGV0",
+      "user": {
+        "id": "fd85f12c-1e11-4405-9cb9-439ea62bcbd3",
+        "email": "admina@test.local",
+        "role": "admin",
+        "createdAt": "2026-12-14T08:21:00.208Z"
+      }
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/auth/register",
+    "status": 201,
+    "body": {
+      "id": "7e22e00c-aed9-4e08-9bc2-a0f678ab36a6",
+      "email": "c1@test.local",
+      "role": "customer",
+      "createdAt": "2026-12-14T08:21:00.975Z"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/auth/register",
+    "status": 201,
+    "body": {
+      "id": "73f8fb6a-6b2f-4577-bf12-b7aac45da871",
+      "email": "c2@test.local",
+      "role": "customer",
+      "createdAt": "2026-12-14T08:21:01.043Z"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/auth/login",
+    "status": 200,
+    "body": {
+      "token": "eyJzdWIiOiI3ZTIyZTAwYy1hZWQ5LTRlMDgtOWJjMi1hMGY2NzhhYjM2YTYiLCJyb2xlIjoiY3VzdG9tZXIiLCJleHAiOjE3OTczMjI4NjF9.ZxpGNSmKyE2Wm7kV2mhtqI-YyXm40yXbiFxMBlp3o3A",
+      "user": {
+        "id": "7e22e00c-aed9-4e08-9bc2-a0f678ab36a6",
+        "email": "c1@test.local",
+        "role": "customer",
+        "createdAt": "2026-12-14T08:21:00.975Z"
+      }
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/auth/login",
+    "status": 200,
+    "body": {
+      "token": "eyJzdWIiOiI3M2Y4ZmI2YS02YjJmLTQ1NzctYmYxMi1iN2FhYzQ1ZGE4NzEiLCJyb2xlIjoiY3VzdG9tZXIiLCJleHAiOjE3OTczMjI4NjF9.DHWrW8hl67rmOtSkxGvyMvSIqk_-LKJ31ZdHmtxONSA",
+      "user": {
+        "id": "73f8fb6a-6b2f-4577-bf12-b7aac45da871",
+        "email": "c2@test.local",
+        "role": "customer",
+        "createdAt": "2026-12-14T08:21:01.043Z"
+      }
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/auth/me",
+    "status": 200,
+    "body": {
+      "id": "7e22e00c-aed9-4e08-9bc2-a0f678ab36a6",
+      "email": "c1@test.local",
+      "role": "customer",
+      "createdAt": "2026-12-14T08:21:00.975Z"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/products",
+    "status": 201,
+    "body": {
+      "id": "06346a9e-39e4-4c48-90b9-3e17b2454db0",
+      "name": "P1",
+      "description": "",
+      "price": {
+        "amountMinor": 100000,
+        "currency": "RUB"
+      },
+      "stock": 100
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/products",
+    "status": 201,
+    "body": {
+      "id": "1b7860ca-5a22-4717-a2b1-42c1b4144959",
+      "name": "P2",
+      "description": "",
+      "price": {
+        "amountMinor": 25000,
+        "currency": "RUB"
+      },
+      "stock": 100
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/products",
+    "status": 201,
+    "body": {
+      "id": "59defa65-d957-4222-82ec-e70586df2a71",
+      "name": "P3",
+      "description": "",
+      "price": {
+        "amountMinor": 3000,
+        "currency": "RUB"
+      },
+      "stock": 100
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/products",
+    "status": 201,
+    "body": {
+      "id": "23c36377-ac2b-40b3-aae6-efb2f955ef45",
+      "name": "P4",
+      "description": "",
+      "price": {
+        "amountMinor": 300000,
+        "currency": "RUB"
+      },
+      "stock": 100
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/products",
+    "status": 201,
+    "body": {
+      "id": "3ef00c4d-c01d-41e2-b4c8-a15ead4b73d7",
+      "name": "U1",
+      "description": "",
+      "price": {
+        "amountMinor": 1000,
+        "currency": "USD"
+      },
+      "stock": 100
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/products",
+    "status": 403,
+    "body": {
+      "error": {
+        "code": "FORBIDDEN",
+        "message": "Операция доступна только администратору"
+      }
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/products/06346a9e-39e4-4c48-90b9-3e17b2454db0",
+    "status": 200,
+    "body": {
+      "id": "06346a9e-39e4-4c48-90b9-3e17b2454db0",
+      "name": "P1",
+      "description": "",
+      "price": {
+        "amountMinor": 100000,
+        "currency": "RUB"
+      },
+      "stock": 100
+    }
+  },
+  {
+    "method": "DELETE",
+    "path": "/cart",
+    "status": 204,
+    "body": null
+  },
+  {
+    "method": "POST",
+    "path": "/cart/items",
+    "status": 200,
+    "body": {
+      "items": [
+        {
+          "productId": "06346a9e-39e4-4c48-90b9-3e17b2454db0",
+          "name": "P1",
+          "unitPrice": {
+            "amountMinor": 100000,
+            "currency": "RUB"
+          },
+          "quantity": 2,
+          "lineTotal": {
+            "amountMinor": 200000,
+            "currency": "RUB"
+          },
+          "available": true
+        }
+      ],
+      "currency": "RUB",
+      "total": {
+        "amountMinor": 200000,
+        "currency": "RUB"
+      },
+      "mixedCurrencies": false
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/orders",
+    "status": 201,
+    "body": {
+      "id": "2adbbef8-5474-4f41-aa96-2075fb60f43c",
+      "customerId": "7e22e00c-aed9-4e08-9bc2-a0f678ab36a6",
+      "status": "PENDING_PAYMENT",
+      "currency": "RUB",
+      "total": {
+        "amountMinor": 200000,
+        "currency": "RUB"
+      },
+      "lines": [
+        {
+          "productId": "06346a9e-39e4-4c48-90b9-3e17b2454db0",
+          "productName": "P1",
+          "unitPrice": {
+            "amountMinor": 100000,
+            "currency": "RUB"
+          },
+          "quantity": 2,
+          "lineTotal": {
+            "amountMinor": 200000,
+            "currency": "RUB"
+          }
+        }
+      ],
+      "paymentId": null,
+      "createdAt": "2026-12-14T08:21:01.261Z",
+      "paidAt": null,
+      "deliveredAt": null,
+      "cancelledAt": null
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/products/06346a9e-39e4-4c48-90b9-3e17b2454db0",
+    "status": 200,
+    "body": {
+      "id": "06346a9e-39e4-4c48-90b9-3e17b2454db0",
+      "name": "P1",
+      "description": "",
+      "price": {
+        "amountMinor": 100000,
+        "currency": "RUB"
+      },
+      "stock": 98
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/products/06346a9e-39e4-4c48-90b9-3e17b2454db0",
+    "status": 200,
+    "body": {
+      "id": "06346a9e-39e4-4c48-90b9-3e17b2454db0",
+      "name": "P1",
+      "description": "",
+      "price": {
+        "amountMinor": 100000,
+        "currency": "RUB"
+      },
+      "stock": 98
+    }
+  },
+  {
+    "method": "DELETE",
+    "path": "/cart",
+    "status": 204,
+    "body": null
+  },
+  {
+    "method": "POST",
+    "path": "/cart/items",
+    "status": 409,
+    "body": {
+      "error": {
+        "code": "INSUFFICIENT_STOCK",
+        "message": "Недостаточно товара «P1» на складе: доступно 98"
+      }
+    }
+  },
+  {
+    "method": "DELETE",
+    "path": "/cart",
+    "status": 204,
+    "body": null
+  },
+  {
+    "method": "POST",
+    "path": "/cart/items",
+    "status": 200,
+    "body": {
+      "items": [
+        {
+          "productId": "06346a9e-39e4-4c48-90b9-3e17b2454db0",
+          "name": "P1",
+          "unitPrice": {
+            "amountMinor": 100000,
+            "currency": "RUB"
+          },
+          "quantity": 98,
+          "lineTotal": {
+            "amountMinor": 9800000,
+            "currency": "RUB"
+          },
+          "available": true
+        }
+      ],
+      "currency": "RUB",
+      "total": {
+        "amountMinor": 9800000,
+        "currency": "RUB"
+      },
+      "mixedCurrencies": false
+    }
+  },
+  {
+    "method": "DELETE",
+    "path": "/cart",
+    "status": 204,
+    "body": null
+  },
+  {
+    "method": "POST",
+    "path": "/cart/items",
+    "status": 200,
+    "body": {
+      "items": [
+        {
+          "productId": "06346a9e-39e4-4c48-90b9-3e17b2454db0",
+          "name": "P1",
+          "unitPrice": {
+            "amountMinor": 100000,
+            "currency": "RUB"
+          },
+          "quantity": 1,
+          "lineTotal": {
+            "amountMinor": 100000,
+            "currency": "RUB"
+          },
+          "available": true
+        }
+      ],
+      "currency": "RUB",
+      "total": {
+        "amountMinor": 100000,
+        "currency": "RUB"
+      },
+      "mixedCurrencies": false
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/orders",
+    "status": 201,
+    "body": {
+      "id": "c44cbb78-08f1-49bb-a161-8c8c947d4f08",
+      "customerId": "73f8fb6a-6b2f-4577-bf12-b7aac45da871",
+      "status": "PENDING_PAYMENT",
+      "currency": "RUB",
+      "total": {
+        "amountMinor": 100000,
+        "currency": "RUB"
+      },
+      "lines": [
+        {
+          "productId": "06346a9e-39e4-4c48-90b9-3e17b2454db0",
+          "productName": "P1",
+          "unitPrice": {
+            "amountMinor": 100000,
+            "currency": "RUB"
+          },
+          "quantity": 1,
+          "lineTotal": {
+            "amountMinor": 100000,
+            "currency": "RUB"
+          }
+        }
+      ],
+      "paymentId": null,
+      "createdAt": "2026-12-14T08:21:01.312Z",
+      "paidAt": null,
+      "deliveredAt": null,
+      "cancelledAt": null
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/products/06346a9e-39e4-4c48-90b9-3e17b2454db0",
+    "status": 200,
+    "body": {
+      "id": "06346a9e-39e4-4c48-90b9-3e17b2454db0",
+      "name": "P1",
+      "description": "",
+      "price": {
+        "amountMinor": 100000,
+        "currency": "RUB"
+      },
+      "stock": 97
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/orders",
+    "status": 409,
+    "body": {
+      "error": {
+        "code": "INSUFFICIENT_STOCK",
+        "message": "Недостаточно товара «P1» на складе: доступно 97, запрошено 98"
+      }
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/products/06346a9e-39e4-4c48-90b9-3e17b2454db0",
+    "status": 200,
+    "body": {
+      "id": "06346a9e-39e4-4c48-90b9-3e17b2454db0",
+      "name": "P1",
+      "description": "",
+      "price": {
+        "amountMinor": 100000,
+        "currency": "RUB"
+      },
+      "stock": 97
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/orders/c44cbb78-08f1-49bb-a161-8c8c947d4f08/cancel",
+    "status": 200,
+    "body": {
+      "id": "c44cbb78-08f1-49bb-a161-8c8c947d4f08",
+      "customerId": "73f8fb6a-6b2f-4577-bf12-b7aac45da871",
+      "status": "CANCELLED",
+      "currency": "RUB",
+      "total": {
+        "amountMinor": 100000,
+        "currency": "RUB"
+      },
+      "lines": [
+        {
+          "productId": "06346a9e-39e4-4c48-90b9-3e17b2454db0",
+          "productName": "P1",
+          "unitPrice": {
+            "amountMinor": 100000,
+            "currency": "RUB"
+          },
+          "quantity": 1,
+          "lineTotal": {
+            "amountMinor": 100000,
+            "currency": "RUB"
+          }
+        }
+      ],
+      "paymentId": null,
+      "createdAt": "2026-12-14T08:21:01.312Z",
+      "paidAt": null,
+      "deliveredAt": null,
+      "cancelledAt": "2026-12-14T08:21:01.335Z"
+    }
+  },
+  {
+    "method": "DELETE",
+    "path": "/cart",
+    "status": 204,
+    "body": null
+  },
+  {
+    "method": "GET",
+    "path": "/products/06346a9e-39e4-4c48-90b9-3e17b2454db0",
+    "status": 200,
+    "body": {
+      "id": "06346a9e-39e4-4c48-90b9-3e17b2454db0",
+      "name": "P1",
+      "description": "",
+      "price": {
+        "amountMinor": 100000,
+        "currency": "RUB"
+      },
+      "stock": 98
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/orders/2adbbef8-5474-4f41-aa96-2075fb60f43c/payment",
+    "status": 201,
+    "body": {
+      "id": "b7dc7c71-8a9a-4958-be59-4c96bcef186c",
+      "orderId": "2adbbef8-5474-4f41-aa96-2075fb60f43c",
+      "method": "CARD",
+      "amount": {
+        "amountMinor": 200000,
+        "currency": "RUB"
+      },
+      "status": "SUCCEEDED",
+      "cardLast4": "4242",
+      "approvalUrl": null,
+      "failureReason": null,
+      "createdAt": "2026-12-14T08:21:01.356Z"
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/orders/2adbbef8-5474-4f41-aa96-2075fb60f43c",
+    "status": 200,
+    "body": {
+      "id": "2adbbef8-5474-4f41-aa96-2075fb60f43c",
+      "customerId": "7e22e00c-aed9-4e08-9bc2-a0f678ab36a6",
+      "status": "PAID",
+      "currency": "RUB",
+      "total": {
+        "amountMinor": 200000,
+        "currency": "RUB"
+      },
+      "lines": [
+        {
+          "productId": "06346a9e-39e4-4c48-90b9-3e17b2454db0",
+          "productName": "P1",
+          "unitPrice": {
+            "amountMinor": 100000,
+            "currency": "RUB"
+          },
+          "quantity": 2,
+          "lineTotal": {
+            "amountMinor": 200000,
+            "currency": "RUB"
+          }
+        }
+      ],
+      "paymentId": "b7dc7c71-8a9a-4958-be59-4c96bcef186c",
+      "createdAt": "2026-12-14T08:21:01.261Z",
+      "paidAt": "2026-12-14T08:21:01.361Z",
+      "deliveredAt": null,
+      "cancelledAt": null
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/products/1b7860ca-5a22-4717-a2b1-42c1b4144959",
+    "status": 200,
+    "body": {
+      "id": "1b7860ca-5a22-4717-a2b1-42c1b4144959",
+      "name": "P2",
+      "description": "",
+      "price": {
+        "amountMinor": 25000,
+        "currency": "RUB"
+      },
+      "stock": 100
+    }
+  },
+  {
+    "method": "DELETE",
+    "path": "/cart",
+    "status": 204,
+    "body": null
+  },
+  {
+    "method": "POST",
+    "path": "/cart/items",
+    "status": 200,
+    "body": {
+      "items": [
+        {
+          "productId": "1b7860ca-5a22-4717-a2b1-42c1b4144959",
+          "name": "P2",
+          "unitPrice": {
+            "amountMinor": 25000,
+            "currency": "RUB"
+          },
+          "quantity": 1,
+          "lineTotal": {
+            "amountMinor": 25000,
+            "currency": "RUB"
+          },
+          "available": true
+        }
+      ],
+      "currency": "RUB",
+      "total": {
+        "amountMinor": 25000,
+        "currency": "RUB"
+      },
+      "mixedCurrencies": false
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/orders",
+    "status": 201,
+    "body": {
+      "id": "cd2f810c-efda-4e55-8107-72a3b9704d63",
+      "customerId": "7e22e00c-aed9-4e08-9bc2-a0f678ab36a6",
+      "status": "PENDING_PAYMENT",
+      "currency": "RUB",
+      "total": {
+        "amountMinor": 25000,
+        "currency": "RUB"
+      },
+      "lines": [
+        {
+          "productId": "1b7860ca-5a22-4717-a2b1-42c1b4144959",
+          "productName": "P2",
+          "unitPrice": {
+            "amountMinor": 25000,
+            "currency": "RUB"
+          },
+          "quantity": 1,
+          "lineTotal": {
+            "amountMinor": 25000,
+            "currency": "RUB"
+          }
+        }
+      ],
+      "paymentId": null,
+      "createdAt": "2026-12-14T08:21:01.387Z",
+      "paidAt": null,
+      "deliveredAt": null,
+      "cancelledAt": null
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/products/1b7860ca-5a22-4717-a2b1-42c1b4144959",
+    "status": 200,
+    "body": {
+      "id": "1b7860ca-5a22-4717-a2b1-42c1b4144959",
+      "name": "P2",
+      "description": "",
+      "price": {
+        "amountMinor": 25000,
+        "currency": "RUB"
+      },
+      "stock": 99
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/orders/cd2f810c-efda-4e55-8107-72a3b9704d63/cancel",
+    "status": 200,
+    "body": {
+      "id": "cd2f810c-efda-4e55-8107-72a3b9704d63",
+      "customerId": "7e22e00c-aed9-4e08-9bc2-a0f678ab36a6",
+      "status": "CANCELLED",
+      "currency": "RUB",
+      "total": {
+        "amountMinor": 25000,
+        "currency": "RUB"
+      },
+      "lines": [
+        {
+          "productId": "1b7860ca-5a22-4717-a2b1-42c1b4144959",
+          "productName": "P2",
+          "unitPrice": {
+            "amountMinor": 25000,
+            "currency": "RUB"
+          },
+          "quantity": 1,
+          "lineTotal": {
+            "amountMinor": 25000,
+            "currency": "RUB"
+          }
+        }
+      ],
+      "paymentId": null,
+      "createdAt": "2026-12-14T08:21:01.387Z",
+      "paidAt": null,
+      "deliveredAt": null,
+      "cancelledAt": "2026-12-14T08:21:01.397Z"
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/products/1b7860ca-5a22-4717-a2b1-42c1b4144959",
+    "status": 200,
+    "body": {
+      "id": "1b7860ca-5a22-4717-a2b1-42c1b4144959",
+      "name": "P2",
+      "description": "",
+      "price": {
+        "amountMinor": 25000,
+        "currency": "RUB"
+      },
+      "stock": 100
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/orders",
+    "status": 200,
+    "body": [
+      {
+        "id": "c44cbb78-08f1-49bb-a161-8c8c947d4f08",
+        "customerId": "73f8fb6a-6b2f-4577-bf12-b7aac45da871",
+        "status": "CANCELLED",
+        "currency": "RUB",
+        "total": {
+          "amountMinor": 100000,
+          "currency": "RUB"
+        },
+        "lines": [
+          {
+            "productId": "06346a9e-39e4-4c48-90b9-3e17b2454db0",
+            "productName": "P1",
+            "unitPrice": {
+              "amountMinor": 100000,
+              "currency": "RUB"
+            },
+            "quantity": 1,
+            "lineTotal": {
+              "amountMinor": 100000,
+              "currency": "RUB"
+            }
+          }
+        ],
+        "paymentId": null,
+        "createdAt": "2026-12-14T08:21:01.312Z",
+        "paidAt": null,
+        "deliveredAt": null,
+        "cancelledAt": "2026-12-14T08:21:01.335Z"
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/orders/2adbbef8-5474-4f41-aa96-2075fb60f43c",
+    "status": 404,
+    "body": {
+      "error": {
+        "code": "ORDER_NOT_FOUND",
+        "message": "Заказ не найден"
+      }
+    }
+  },
+  {
+    "method": "DELETE",
+    "path": "/cart",
+    "status": 204,
+    "body": null
+  },
+  {
+    "method": "POST",
+    "path": "/cart/items",
+    "status": 200,
+    "body": {
+      "items": [
+        {
+          "productId": "06346a9e-39e4-4c48-90b9-3e17b2454db0",
+          "name": "P1",
+          "unitPrice": {
+            "amountMinor": 100000,
+            "currency": "RUB"
+          },
+          "quantity": 1,
+          "lineTotal": {
+            "amountMinor": 100000,
+            "currency": "RUB"
+          },
+          "available": true
+        }
+      ],
+      "currency": "RUB",
+      "total": {
+        "amountMinor": 100000,
+        "currency": "RUB"
+      },
+      "mixedCurrencies": false
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/orders",
+    "status": 201,
+    "body": {
+      "id": "e79516c6-10a1-427b-a970-1b4618f9dcd9",
+      "customerId": "7e22e00c-aed9-4e08-9bc2-a0f678ab36a6",
+      "status": "PENDING_PAYMENT",
+      "currency": "RUB",
+      "total": {
+        "amountMinor": 100000,
+        "currency": "RUB"
+      },
+      "lines": [
+        {
+          "productId": "06346a9e-39e4-4c48-90b9-3e17b2454db0",
+          "productName": "P1",
+          "unitPrice": {
+            "amountMinor": 100000,
+            "currency": "RUB"
+          },
+          "quantity": 1,
+          "lineTotal": {
+            "amountMinor": 100000,
+            "currency": "RUB"
+          }
+        }
+      ],
+      "paymentId": null,
+      "createdAt": "2026-12-14T08:21:01.432Z",
+      "paidAt": null,
+      "deliveredAt": null,
+      "cancelledAt": null
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/orders/e79516c6-10a1-427b-a970-1b4618f9dcd9/payment",
+    "status": 201,
+    "body": {
+      "id": "298775d6-655f-4388-a759-f6cb91cb45f2",
+      "orderId": "e79516c6-10a1-427b-a970-1b4618f9dcd9",
+      "method": "PAYPAL",
+      "amount": {
+        "amountMinor": 100000,
+        "currency": "RUB"
+      },
+      "status": "PENDING",
+      "cardLast4": null,
+      "approvalUrl": "https://www.sandbox.paypal.example/checkoutnow?token=F81809B8E8644D90B",
+      "failureReason": null,
+      "createdAt": "2026-12-14T08:21:01.440Z"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/payments/298775d6-655f-4388-a759-f6cb91cb45f2/paypal/capture",
+    "status": 200,
+    "body": {
+      "id": "298775d6-655f-4388-a759-f6cb91cb45f2",
+      "orderId": "e79516c6-10a1-427b-a970-1b4618f9dcd9",
+      "method": "PAYPAL",
+      "amount": {
+        "amountMinor": 100000,
+        "currency": "RUB"
+      },
+      "status": "SUCCEEDED",
+      "cardLast4": null,
+      "approvalUrl": null,
+      "failureReason": null,
+      "createdAt": "2026-12-14T08:21:01.440Z"
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/orders/e79516c6-10a1-427b-a970-1b4618f9dcd9",
+    "status": 200,
+    "body": {
+      "id": "e79516c6-10a1-427b-a970-1b4618f9dcd9",
+      "customerId": "7e22e00c-aed9-4e08-9bc2-a0f678ab36a6",
+      "status": "PAID",
+      "currency": "RUB",
+      "total": {
+        "amountMinor": 100000,
+        "currency": "RUB"
+      },
+      "lines": [
+        {
+          "productId": "06346a9e-39e4-4c48-90b9-3e17b2454db0",
+          "productName": "P1",
+          "unitPrice": {
+            "amountMinor": 100000,
+            "currency": "RUB"
+          },
+          "quantity": 1,
+          "lineTotal": {
+            "amountMinor": 100000,
+            "currency": "RUB"
+          }
+        }
+      ],
+      "paymentId": "298775d6-655f-4388-a759-f6cb91cb45f2",
+      "createdAt": "2026-12-14T08:21:01.432Z",
+      "paidAt": "2026-12-14T08:21:01.451Z",
+      "deliveredAt": null,
+      "cancelledAt": null
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/orders/e79516c6-10a1-427b-a970-1b4618f9dcd9/payments",
+    "status": 200,
+    "body": [
+      {
+        "id": "298775d6-655f-4388-a759-f6cb91cb45f2",
+        "orderId": "e79516c6-10a1-427b-a970-1b4618f9dcd9",
+        "method": "PAYPAL",
+        "amount": {
+          "amountMinor": 100000,
+          "currency": "RUB"
+        },
+        "status": "SUCCEEDED",
+        "cardLast4": null,
+        "approvalUrl": null,
+        "failureReason": null,
+        "createdAt": "2026-12-14T08:21:01.440Z"
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/products/06346a9e-39e4-4c48-90b9-3e17b2454db0",
+    "status": 200,
+    "body": {
+      "id": "06346a9e-39e4-4c48-90b9-3e17b2454db0",
+      "name": "P1",
+      "description": "",
+      "price": {
+        "amountMinor": 100000,
+        "currency": "RUB"
+      },
+      "stock": 97
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/orders/2adbbef8-5474-4f41-aa96-2075fb60f43c/cancel",
+    "status": 200,
+    "body": {
+      "id": "2adbbef8-5474-4f41-aa96-2075fb60f43c",
+      "customerId": "7e22e00c-aed9-4e08-9bc2-a0f678ab36a6",
+      "status": "CANCELLED",
+      "currency": "RUB",
+      "total": {
+        "amountMinor": 200000,
+        "currency": "RUB"
+      },
+      "lines": [
+        {
+          "productId": "06346a9e-39e4-4c48-90b9-3e17b2454db0",
+          "productName": "P1",
+          "unitPrice": {
+            "amountMinor": 100000,
+            "currency": "RUB"
+          },
+          "quantity": 2,
+          "lineTotal": {
+            "amountMinor": 200000,
+            "currency": "RUB"
+          }
+        }
+      ],
+      "paymentId": "b7dc7c71-8a9a-4958-be59-4c96bcef186c",
+      "createdAt": "2026-12-14T08:21:01.261Z",
+      "paidAt": "2026-12-14T08:21:01.361Z",
+      "deliveredAt": null,
+      "cancelledAt": "2026-12-14T08:21:01.471Z"
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/orders/2adbbef8-5474-4f41-aa96-2075fb60f43c/refunds",
+    "status": 200,
+    "body": [
+      {
+        "id": "b11eafdf-73bc-4068-9ee3-5bb59fad089d",
+        "paymentId": "b7dc7c71-8a9a-4958-be59-4c96bcef186c",
+        "orderId": "2adbbef8-5474-4f41-aa96-2075fb60f43c",
+        "method": "CARD",
+        "amount": {
+          "amountMinor": 200000,
+          "currency": "RUB"
+        },
+        "reason": "Отмена заказа 2adbbef8-5474-4f41-aa96-2075fb60f43c",
+        "createdAt": "2026-12-14T08:21:01.475Z"
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/products/06346a9e-39e4-4c48-90b9-3e17b2454db0",
+    "status": 200,
+    "body": {
+      "id": "06346a9e-39e4-4c48-90b9-3e17b2454db0",
+      "name": "P1",
+      "description": "",
+      "price": {
+        "amountMinor": 100000,
+        "currency": "RUB"
+      },
+      "stock": 99
+    }
+  },
+  {
+    "method": "DELETE",
+    "path": "/cart",
+    "status": 204,
+    "body": null
+  },
+  {
+    "method": "POST",
+    "path": "/cart/items",
+    "status": 200,
+    "body": {
+      "items": [
+        {
+          "productId": "06346a9e-39e4-4c48-90b9-3e17b2454db0",
+          "name": "P1",
+          "unitPrice": {
+            "amountMinor": 100000,
+            "currency": "RUB"
+          },
+          "quantity": 1,
+          "lineTotal": {
+            "amountMinor": 100000,
+            "currency": "RUB"
+          },
+          "available": true
+        }
+      ],
+      "currency": "RUB",
+      "total": {
+        "amountMinor": 100000,
+        "currency": "RUB"
+      },
+      "mixedCurrencies": false
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/orders",
+    "status": 201,
+    "body": {
+      "id": "49a30692-9188-4474-ab1d-55d0f9e043de",
+      "customerId": "7e22e00c-aed9-4e08-9bc2-a0f678ab36a6",
+      "status": "PENDING_PAYMENT",
+      "currency": "RUB",
+      "total": {
+        "amountMinor": 100000,
+        "currency": "RUB"
+      },
+      "lines": [
+        {
+          "productId": "06346a9e-39e4-4c48-90b9-3e17b2454db0",
+          "productName": "P1",
+          "unitPrice": {
+            "amountMinor": 100000,
+            "currency": "RUB"
+          },
+          "quantity": 1,
+          "lineTotal": {
+            "amountMinor": 100000,
+            "currency": "RUB"
+          }
+        }
+      ],
+      "paymentId": null,
+      "createdAt": "2026-12-14T08:21:01.512Z",
+      "paidAt": null,
+      "deliveredAt": null,
+      "cancelledAt": null
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/orders/49a30692-9188-4474-ab1d-55d0f9e043de/payment",
+    "status": 201,
+    "body": {
+      "id": "8e0645eb-22d8-4472-9a36-512cdf8d9081",
+      "orderId": "49a30692-9188-4474-ab1d-55d0f9e043de",
+      "method": "CARD",
+      "amount": {
+        "amountMinor": 100000,
+        "currency": "RUB"
+      },
+      "status": "SUCCEEDED",
+      "cardLast4": "4242",
+      "approvalUrl": null,
+      "failureReason": null,
+      "createdAt": "2026-12-14T08:21:01.521Z"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/orders/49a30692-9188-4474-ab1d-55d0f9e043de/deliver",
+    "status": 200,
+    "body": {
+      "id": "49a30692-9188-4474-ab1d-55d0f9e043de",
+      "customerId": "7e22e00c-aed9-4e08-9bc2-a0f678ab36a6",
+      "status": "DELIVERED",
+      "currency": "RUB",
+      "total": {
+        "amountMinor": 100000,
+        "currency": "RUB"
+      },
+      "lines": [
+        {
+          "productId": "06346a9e-39e4-4c48-90b9-3e17b2454db0",
+          "productName": "P1",
+          "unitPrice": {
+            "amountMinor": 100000,
+            "currency": "RUB"
+          },
+          "quantity": 1,
+          "lineTotal": {
+            "amountMinor": 100000,
+            "currency": "RUB"
+          }
+        }
+      ],
+      "paymentId": "8e0645eb-22d8-4472-9a36-512cdf8d9081",
+      "createdAt": "2026-12-14T08:21:01.512Z",
+      "paidAt": "2026-12-14T08:21:01.522Z",
+      "deliveredAt": "2026-12-14T08:21:01.529Z",
+      "cancelledAt": null
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/orders/49a30692-9188-4474-ab1d-55d0f9e043de/cancel",
+    "status": 409,
+    "body": {
+      "error": {
+        "code": "ORDER_ALREADY_DELIVERED",
+        "message": "Доставленный заказ нельзя отменить"
+      }
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/orders/49a30692-9188-4474-ab1d-55d0f9e043de",
+    "status": 200,
+    "body": {
+      "id": "49a30692-9188-4474-ab1d-55d0f9e043de",
+      "customerId": "7e22e00c-aed9-4e08-9bc2-a0f678ab36a6",
+      "status": "DELIVERED",
+      "currency": "RUB",
+      "total": {
+        "amountMinor": 100000,
+        "currency": "RUB"
+      },
+      "lines": [
+        {
+          "productId": "06346a9e-39e4-4c48-90b9-3e17b2454db0",
+          "productName": "P1",
+          "unitPrice": {
+            "amountMinor": 100000,
+            "currency": "RUB"
+          },
+          "quantity": 1,
+          "lineTotal": {
+            "amountMinor": 100000,
+            "currency": "RUB"
+          }
+        }
+      ],
+      "paymentId": "8e0645eb-22d8-4472-9a36-512cdf8d9081",
+      "createdAt": "2026-12-14T08:21:01.512Z",
+      "paidAt": "2026-12-14T08:21:01.522Z",
+      "deliveredAt": "2026-12-14T08:21:01.529Z",
+      "cancelledAt": null
+    }
+  },
+  {
+    "method": "DELETE",
+    "path": "/cart",
+    "status": 204,
+    "body": null
+  },
+  {
+    "method": "POST",
+    "path": "/cart/items",
+    "status": 200,
+    "body": {
+      "items": [
+        {
+          "productId": "06346a9e-39e4-4c48-90b9-3e17b2454db0",
+          "name": "P1",
+          "unitPrice": {
+            "amountMinor": 100000,
+            "currency": "RUB"
+          },
+          "quantity": 1,
+          "lineTotal": {
+            "amountMinor": 100000,
+            "currency": "RUB"
+          },
+          "available": true
+        }
+      ],
+      "currency": "RUB",
+      "total": {
+        "amountMinor": 100000,
+        "currency": "RUB"
+      },
+      "mixedCurrencies": false
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/cart/items",
+    "status": 409,
+    "body": {
+      "error": {
+        "code": "MIXED_CURRENCIES",
+        "message": "В одном заказе нельзя смешивать товары в разных валютах (RUB, USD)"
+      }
+    }
+  },
+  {
+    "method": "DELETE",
+    "path": "/cart",
+    "status": 204,
+    "body": null
+  },
+  {
+    "method": "DELETE",
+    "path": "/cart",
+    "status": 204,
+    "body": null
+  },
+  {
+    "method": "POST",
+    "path": "/cart/items",
+    "status": 200,
+    "body": {
+      "items": [
+        {
+          "productId": "3ef00c4d-c01d-41e2-b4c8-a15ead4b73d7",
+          "name": "U1",
+          "unitPrice": {
+            "amountMinor": 1000,
+            "currency": "USD"
+          },
+          "quantity": 1,
+          "lineTotal": {
+            "amountMinor": 1000,
+            "currency": "USD"
+          },
+          "available": true
+        }
+      ],
+      "currency": "USD",
+      "total": {
+        "amountMinor": 1000,
+        "currency": "USD"
+      },
+      "mixedCurrencies": false
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/orders",
+    "status": 201,
+    "body": {
+      "id": "d9cef747-7bdc-41b5-bc4c-aa72a3d8f7d3",
+      "customerId": "7e22e00c-aed9-4e08-9bc2-a0f678ab36a6",
+      "status": "PENDING_PAYMENT",
+      "currency": "USD",
+      "total": {
+        "amountMinor": 1000,
+        "currency": "USD"
+      },
+      "lines": [
+        {
+          "productId": "3ef00c4d-c01d-41e2-b4c8-a15ead4b73d7",
+          "productName": "U1",
+          "unitPrice": {
+            "amountMinor": 1000,
+            "currency": "USD"
+          },
+          "quantity": 1,
+          "lineTotal": {
+            "amountMinor": 1000,
+            "currency": "USD"
+          }
+        }
+      ],
+      "paymentId": null,
+      "createdAt": "2026-12-14T08:21:01.580Z",
+      "paidAt": null,
+      "deliveredAt": null,
+      "cancelledAt": null
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/orders/d9cef747-7bdc-41b5-bc4c-aa72a3d8f7d3/payment",
+    "status": 201,
+    "body": {
+      "id": "6ed6d084-9582-4dc6-8833-5d484aac24ff",
+      "orderId": "d9cef747-7bdc-41b5-bc4c-aa72a3d8f7d3",
+      "method": "CARD",
+      "amount": {
+        "amountMinor": 1000,
+        "currency": "USD"
+      },
+      "status": "SUCCEEDED",
+      "cardLast4": "4242",
+      "approvalUrl": null,
+      "failureReason": null,
+      "createdAt": "2026-12-14T08:21:01.590Z"
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/orders/d9cef747-7bdc-41b5-bc4c-aa72a3d8f7d3",
+    "status": 200,
+    "body": {
+      "id": "d9cef747-7bdc-41b5-bc4c-aa72a3d8f7d3",
+      "customerId": "7e22e00c-aed9-4e08-9bc2-a0f678ab36a6",
+      "status": "PAID",
+      "currency": "USD",
+      "total": {
+        "amountMinor": 1000,
+        "currency": "USD"
+      },
+      "lines": [
+        {
+          "productId": "3ef00c4d-c01d-41e2-b4c8-a15ead4b73d7",
+          "productName": "U1",
+          "unitPrice": {
+            "amountMinor": 1000,
+            "currency": "USD"
+          },
+          "quantity": 1,
+          "lineTotal": {
+            "amountMinor": 1000,
+            "currency": "USD"
+          }
+        }
+      ],
+      "paymentId": "6ed6d084-9582-4dc6-8833-5d484aac24ff",
+      "createdAt": "2026-12-14T08:21:01.580Z",
+      "paidAt": "2026-12-14T08:21:01.592Z",
+      "deliveredAt": null,
+      "cancelledAt": null
+    }
+  }
+]

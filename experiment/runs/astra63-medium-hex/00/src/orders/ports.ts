@@ -1,0 +1,34 @@
+import type { Actor } from '../users/api';
+import type { Inventory } from '../catalog/api';
+import type { Payments } from '../payments/api';
+import type { Item, Draft, Order, Status } from './domain';
+
+export interface Orders {
+  cart(actor: Actor): Promise<Item[]>;
+  change(actor: Actor, item: Item): Promise<void>;
+  checkout(actor: Actor): Promise<Order>;
+  list(actor: Actor): Promise<Order[]>;
+  pay(actor: Actor, id: string, cardToken: string): Promise<Order>;
+  cancel(actor: Actor, id: string): Promise<Order>;
+}
+export interface CartRepository {
+  lock(buyer: string): Promise<void>;
+  items(buyer: string): Promise<Item[]>;
+  set(buyer: string, item: Item): Promise<void>;
+  clear(buyer: string): Promise<void>;
+}
+export interface OrderRepository {
+  insert(draft: Draft): Promise<Order>;
+  list(buyer?: string): Promise<Order[]>;
+  lock(id: string, buyer: string): Promise<Order | undefined>;
+  update(id: string, status: Status): Promise<void>;
+}
+export interface Scope {
+  carts: CartRepository;
+  orders: OrderRepository;
+  inventory: Inventory;
+  payments: Payments;
+}
+export interface UnitOfWork {
+  run<T>(work: (scope: Scope) => Promise<T>): Promise<T>;
+}

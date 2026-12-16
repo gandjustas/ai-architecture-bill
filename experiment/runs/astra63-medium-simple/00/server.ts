@@ -1,0 +1,221 @@
+import express, { type ErrorRequestHandler } from "express";
+import { createHash, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
+import { promisify } from "node:util";
+import { Pool, type PoolClient } from "pg";
+
+const app = express();
+const db = new Pool({ connectionString: process.env.DATABASE_URL });
+const hashPassword = promisify(scrypt);
+app.use(express.json());
+
+function fail(status: number, message: string): never {
+  throw Object.assign(new Error(message), { status });
+}
+
+function positiveInt(value: number) {
+  if (!Number.isInteger(value) || value < 1 || value > 2147483647) {
+    fail(400, "Ожидается положительное целое число в пределах integer");
+  }
+  return value;
+}
+
+async function transaction<T>(work: (client: PoolClient) => Promise<T>) {
+  const client = await db.connect();
+  try {
+    await client.query("BEGIN");
+    const result = await work(client);
+    await client.query("COMMIT");
+    return result;
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
+function tokenHash(token: string) {
+  return createHash("sha256").update(token).digest("hex");
+}
+
+app.post("/register", async (req, res) => {
+  const { email, password } = req.body ?? {};
+  if (typeof email !== "string" || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
+      || typeof password !== "string" || password.length < 8) {
+    fail(400, "Укажите email и пароль длиной от 8 символов");
+  }
+  const salt = randomBytes(16).toString("hex");
+  const hash = await hashPassword(password, salt, 64) as Buffer;
+  const { rows } = await db.query(
+    `INSERT INTO users (email, password_hash) VALUES ($1, $2)
+     ON CONFLICT (email) DO NOTHING RETURNING id, email, role`,
+    [email.toLowerCase(), salt + ":" + hash.toString("hex")]
+  );
+  if (!rows.length) fail(409, "Email уже зарегистрирован");
+  res.status(201).json(rows[0]);
+});
+
+app.post("/login", async (req, res) => {
+  const { email, password } = req.body ?? {};
+  if (typeof email !== "string" || typeof password !== "string") {
+    fail(400, "Укажите email и пароль");
+  }
+  const { rows } = await db.query("SELECT * FROM users WHERE email = $1", [email.toLowerCase()]);
+  const user = rows[0];
+  if (!user) fail(401, "Неверный email или пароль");
+  const [salt, expected] = user.password_hash.split(":");
+  const hash = await hashPassword(password, salt, 64) as Buffer;
+  if (!timingSafeEqual(hash, Buffer.from(expected, "hex"))) {
+    fail(401, "Неверный email или пароль");
+  }
+  const token = randomBytes(32).toString("hex");
+  await db.query("INSERT INTO sessions (token_hash, user_id) VALUES ($1, $2)", [tokenHash(token), user.id]);
+  res.json({ token, role: user.role });
+});
+
+app.get("/products", async (_req, res) => {
+  const { rows } = await db.query("SELECT * FROM products ORDER BY id");
+  res.json(rows);
+});
+
+app.use(async (req, res, next) => {
+  const token = req.headers.authorization?.match(/^Bearer ([a-f0-9]{64})$/i)?.[1];
+  if (!token) fail(401, "Требуется авторизация");
+  const { rows } = await db.query(
+    `SELECT u.id, u.role FROM sessions s JOIN users u ON u.id = s.user_id
+     WHERE s.token_hash = $1 AND s.expires_at > now()`,
+    [tokenHash(token)]
+  );
+  if (!rows.length) fail(401, "Сессия недействительна");
+  res.locals.user = rows[0];
+  next();
+});
+
+app.get("/cart", async (_req, res) => {
+  const { rows } = await db.query(
+    `SELECT p.*, c.quantity FROM cart_items c JOIN products p ON p.id = c.product_id
+     WHERE c.user_id = $1 ORDER BY p.id`,
+    [res.locals.user.id]
+  );
+  res.json(rows);
+});
+
+app.put("/cart/:id", async (req, res) => {
+  const productId = positiveInt(Number(req.params.id));
+  const quantity = req.body?.quantity;
+  if (quantity !== 0) positiveInt(quantity);
+  const userId = res.locals.user.id;
+  await transaction(async client => {
+    // Изменение корзины и оформление заказа одного покупателя выполняются по очереди.
+    await client.query("SELECT id FROM users WHERE id = $1 FOR UPDATE", [userId]);
+    if (quantity === 0) {
+      await client.query("DELETE FROM cart_items WHERE user_id = $1 AND product_id = $2", [userId, productId]);
+      return;
+    }
+    const { rows } = await client.query("SELECT stock FROM products WHERE id = $1", [productId]);
+    if (!rows.length) fail(404, "Товар не найден");
+    if (rows[0].stock < quantity) fail(409, "Недостаточно товара");
+    await client.query(
+      `INSERT INTO cart_items (user_id, product_id, quantity) VALUES ($1, $2, $3)
+       ON CONFLICT (user_id, product_id) DO UPDATE SET quantity = excluded.quantity`,
+      [userId, productId, quantity]
+    );
+  });
+  res.sendStatus(204);
+});
+
+app.post("/orders", async (_req, res) => {
+  const userId = res.locals.user.id;
+  const order = await transaction(async client => {
+    await client.query("SELECT id FROM users WHERE id = $1 FOR UPDATE", [userId]);
+    const { rows: items } = await client.query(
+      "SELECT * FROM cart_items WHERE user_id = $1 ORDER BY product_id", [userId]
+    );
+    if (!items.length) fail(409, "Корзина пуста");
+    const { rows } = await client.query("INSERT INTO orders (user_id) VALUES ($1) RETURNING *", [userId]);
+    const order = rows[0];
+    let total = 0;
+    for (const item of items) {
+      const product = await client.query(
+        `UPDATE products SET stock = stock - $2
+         WHERE id = $1 AND stock >= $2 RETURNING price_kopecks`,
+        [item.product_id, item.quantity]
+      );
+      if (!product.rowCount) fail(409, "Недостаточно товара с ID " + item.product_id);
+      const price = product.rows[0].price_kopecks;
+      total += price * item.quantity;
+      if (!Number.isSafeInteger(total)) fail(400, "Слишком большая сумма заказа");
+      await client.query(
+        "INSERT INTO order_items (order_id, product_id, quantity, price_kopecks) VALUES ($1, $2, $3, $4)",
+        [order.id, item.product_id, item.quantity, price]
+      );
+    }
+    await client.query("DELETE FROM cart_items WHERE user_id = $1", [userId]);
+    return { ...order, total_kopecks: total };
+  });
+  res.status(201).json(order);
+});
+
+app.get("/orders", async (_req, res) => {
+  const user = res.locals.user;
+  const { rows } = await db.query(
+    `SELECT o.*, sum(i.price_kopecks::bigint * i.quantity) AS total_kopecks,
+            json_agg(i ORDER BY i.product_id) AS items
+     FROM orders o JOIN order_items i ON i.order_id = o.id
+     WHERE o.user_id = $1 OR $2::boolean
+     GROUP BY o.id ORDER BY o.id DESC`,
+    [user.id, user.role === "admin"]
+  );
+  for (const order of rows) order.total_kopecks = Number(order.total_kopecks);
+  res.json(rows);
+});
+
+app.post("/orders/:id/pay", async (req, res) => {
+  const id = positiveInt(Number(req.params.id));
+  const card = req.body?.card_token;
+  if (card !== "test_ok" && card !== "test_declined") fail(400, "Укажите тестовый токен карты");
+  const order = await transaction(async client => {
+    const { rows } = await client.query(
+      "SELECT status FROM orders WHERE id = $1 AND user_id = $2 FOR UPDATE",
+      [id, res.locals.user.id]
+    );
+    if (!rows.length) fail(404, "Заказ не найден");
+    if (rows[0].status !== "pending") fail(409, "Оплата невозможна");
+    // Заглушка шлюза имитирует ответ банка по тестовому токену.
+    if (card === "test_declined") fail(402, "Банк отклонил платёж");
+    const result = await client.query("UPDATE orders SET status = 'paid' WHERE id = $1 RETURNING *", [id]);
+    return result.rows[0];
+  });
+  res.json(order);
+});
+
+app.post("/orders/:id/cancel", async (req, res) => {
+  const id = positiveInt(Number(req.params.id));
+  const order = await transaction(async client => {
+    const { rows } = await client.query(
+      `UPDATE orders SET status = 'cancelled'
+       WHERE id = $1 AND user_id = $2 AND status = 'pending' RETURNING *`,
+      [id, res.locals.user.id]
+    );
+    if (!rows.length) fail(409, "Нет такого заказа, ожидающего оплаты");
+    const items = await client.query(
+      "SELECT * FROM order_items WHERE order_id = $1 ORDER BY product_id", [id]
+    );
+    for (const item of items.rows) {
+      await client.query("UPDATE products SET stock = stock + $2 WHERE id = $1", [item.product_id, item.quantity]);
+    }
+    return rows[0];
+  });
+  res.json(order);
+});
+
+const handleError: ErrorRequestHandler = (error, _req, res, _next) => {
+  if (error.status >= 400 && error.status < 500) {
+    res.status(error.status).json({ error: error.message });
+    return;
+  }
+  console.error(error);
+  res.status(500).json({ error: "Внутренняя ошибка сервера" });
+};
+app.use(handleError);
+app.listen(Number(process.env.PORT ?? 3000));

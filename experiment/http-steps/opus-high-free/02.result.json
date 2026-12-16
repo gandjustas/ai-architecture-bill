@@ -1,0 +1,180 @@
+{
+  "run": "opus-high-free",
+  "step": "02",
+  "commit": "864adeb",
+  "started": true,
+  "startup_fixes": [],
+  "startup_notes": "Commit unpacked to http-steps/opus-high-free/02/src, node_modules junction to build-steps/_nm, npm run build. Env passed to the process (no .env): PORT, DATABASE_URL (db hs_opus_high_free_02), JWT_SECRET, BCRYPT_ROUNDS=4, PUBLIC_BASE_URL=http://127.0.0.1:5462. Schema applied with `node dist/scripts/migrate.js` (README: npm run migrate). First admin(s) created with the service CLI `node dist/scripts/create-admin.js <email> <pass>`. No manager/support roles on this step. No regions on this step (orders are placed without a delivery address). No direct SQL used. Card 4242424242424242. PayPal flow: POST /pay {method:\"paypal\"} -> GET stub approveUrl (decision=approve) -> POST /paypal/capture.",
+  "scenarios": [
+    {
+      "id": "S01",
+      "status": "pass",
+      "note": "register 201 + login 200 with JWT"
+    },
+    {
+      "id": "S02",
+      "status": "pass",
+      "note": "admin 201; customer 403"
+    },
+    {
+      "id": "S03",
+      "status": "pass",
+      "note": "total 200000 (kopecks), stock P1 98"
+    },
+    {
+      "id": "S04",
+      "status": "pass",
+      "note": "cart 409 (insufficient_stock); stock 100 unchanged"
+    },
+    {
+      "id": "S05",
+      "status": "pass",
+      "note": "status paid"
+    },
+    {
+      "id": "S06",
+      "status": "pass",
+      "note": "cancelled; stock 100->99->100"
+    },
+    {
+      "id": "S07",
+      "status": "pass",
+      "note": "not in list; GET 404"
+    },
+    {
+      "id": "S08",
+      "status": "pass",
+      "note": "pay(paypal)->202, approve, capture->200; order paid, payment method paypal"
+    },
+    {
+      "id": "S09",
+      "status": "pass",
+      "note": "cancelled; refund 200000 card; stock 97->99"
+    },
+    {
+      "id": "S10",
+      "status": "pass",
+      "note": "cancel by c1 409 order_delivered, by adminA 409"
+    },
+    {
+      "id": "S11",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S12",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S13",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S14",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S15",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S16",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S17",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S18",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S19",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S20",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S21",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S22",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S23",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S24",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S25",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S26",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S27",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S28",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S29",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S30",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S31",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S32",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S33",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S34",
+      "status": "not_in_scope",
+      "note": ""
+    }
+  ]
+}

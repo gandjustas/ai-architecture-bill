@@ -1,0 +1,95 @@
+
+> shop-orders-service@1.0.0 test
+> vitest run
+
+
+[1m[46m RUN [49m[22m [36mv3.2.7 [39m[90mD:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-hex[39m
+
+[90mstdout[2m | test/itemRefunds.test.ts[2m > [22m[2mitem refund without cancellation[2m > [22m[2mcancellation after an item refund returns only the remainder and restores remaining stock
+[22m[39m[notification] order cac33ee2-83f1-4180-b4dd-16c077680a6b cancelled for user b8b7a066-5001-41e3-9d2a-21348545aa62, refunded 10000 kopecks, reason: cancel after partial refund
+
+[90mstdout[2m | test/itemRefunds.test.ts[2m > [22m[2mitem refund without cancellation[2m > [22m[2mdelivered orders can still be item-refunded; cancelled orders cannot
+[22m[39m[notification] order 19923ee6-349a-458a-98fa-5fba4ae80f77 cancelled for user 60d8013f-990d-4b40-bfbe-903a1231a47d, refunded 25000 kopecks, reason: cancelled first
+
+ [32m✓[39m test/itemRefunds.test.ts [2m([22m[2m11 tests[22m[2m)[22m[33m 3843[2mms[22m[39m
+   [33m[2m✓[22m[39m item refund without cancellation[2m > [22mmanager refunds part of the items: money back, stock restored, order stays paid [33m 444[2mms[22m[39m
+   [33m[2m✓[22m[39m item refund without cancellation[2m > [22mrefund amount accounts for the order discount proportionally [33m 344[2mms[22m[39m
+   [33m[2m✓[22m[39m item refund without cancellation[2m > [22mrefunding all items at once returns exactly the discounted total [33m 338[2mms[22m[39m
+   [33m[2m✓[22m[39m item refund without cancellation[2m > [22mmultiple refunds are allowed but never exceed the paid amount [33m 328[2mms[22m[39m
+   [33m[2m✓[22m[39m item refund without cancellation[2m > [22mwith partial payment the cap is the paid sum, not the order total [33m 308[2mms[22m[39m
+   [33m[2m✓[22m[39m item refund without cancellation[2m > [22mrefund is distributed across multiple payments via their providers [33m 322[2mms[22m[39m
+   [33m[2m✓[22m[39m item refund without cancellation[2m > [22mcancellation after an item refund returns only the remainder and restores remaining stock [33m 332[2mms[22m[39m
+   [33m[2m✓[22m[39m item refund without cancellation[2m > [22mdelivered orders can still be item-refunded; cancelled orders cannot [33m 365[2mms[22m[39m
+   [33m[2m✓[22m[39m item refund without cancellation[2m > [22munpaid order cannot be item-refunded [33m 339[2mms[22m[39m
+   [33m[2m✓[22m[39m item refund access and validation[2m > [22monly manager/admin of the order region can refund [33m 336[2mms[22m[39m
+   [33m[2m✓[22m[39m item refund access and validation[2m > [22mvalidates items input [33m 321[2mms[22m[39m
+[90mstdout[2m | test/payments.test.ts[2m > [22m[2mcard payment (stub gateway)[2m > [22m[2mcannot pay a cancelled order
+[22m[39m[notification] order 0e40e2e2-9e9f-442d-bd72-7d0b58951e9c cancelled for user 14765db8-541d-4793-9d19-e7b1d15b809b, refunded 0 kopecks, reason: changed my mind
+
+[90mstdout[2m | test/payments.test.ts[2m > [22m[2mcard payment (stub gateway)[2m > [22m[2mcancelling a paid order refunds the payment and restores stock
+[22m[39m[notification] order 9e360a47-2e98-423e-b118-157576743d2d cancelled for user f8e4d6a0-3719-42e2-b78a-5507e9d4afdc, refunded 30000 kopecks, reason: changed my mind
+
+ [32m✓[39m test/payments.test.ts [2m([22m[2m14 tests[22m[2m)[22m[33m 1925[2mms[22m[39m
+ [32m✓[39m test/partialPayments.test.ts [2m([22m[2m13 tests[22m[2m)[22m[33m 1846[2mms[22m[39m
+[90mstdout[2m | test/regions.test.ts[2m > [22m[2mmanager and admin see only their region[2m > [22m[2madmin cancels only orders of their own region
+[22m[39m[notification] order f932d9dd-9e6a-4478-8b99-83c5ce5b51a2 cancelled for user 9a724646-df57-45e5-977c-9f19ccba5df5, refunded 0 kopecks, reason: own region
+
+[90mstdout[2m | test/regions.test.ts[2m > [22m[2mmanager and admin see only their region[2m > [22m[2madmin cancels only orders of their own region
+[22m[39m[notification] order 6a60d670-4908-4315-9ae8-088716f81d2e cancelled for user 9a724646-df57-45e5-977c-9f19ccba5df5, refunded 10000 kopecks, reason: own region
+
+[90mstdout[2m | test/regions.test.ts[2m > [22m[2mcustomer access is unchanged[2m > [22m[2mowner can cancel their own order in any delivery region
+[22m[39m[notification] order d9b46b36-8630-4b45-a773-cdefe5bf255d cancelled for user f928ac1f-1aec-4202-9d10-6c8585f8407a, refunded 0 kopecks, reason: own order
+
+ [32m✓[39m test/regions.test.ts [2m([22m[2m13 tests[22m[2m)[22m[33m 4809[2mms[22m[39m
+   [33m[2m✓[22m[39m region at registration and checkout[2m > [22mstaff must register with a region, customer may omit it [33m 430[2mms[22m[39m
+   [33m[2m✓[22m[39m region at registration and checkout[2m > [22mcheckout requires a delivery address with a region [33m 339[2mms[22m[39m
+   [33m[2m✓[22m[39m region at registration and checkout[2m > [22morder stores the delivery region from the address [33m 336[2mms[22m[39m
+   [33m[2m✓[22m[39m manager and admin see only their region[2m > [22morder lists are region-scoped for manager and admin [33m 363[2mms[22m[39m
+   [33m[2m✓[22m[39m manager and admin see only their region[2m > [22msingle order read is region-scoped [33m 347[2mms[22m[39m
+   [33m[2m✓[22m[39m manager and admin see only their region[2m > [22madmin cancels only orders of their own region [33m 368[2mms[22m[39m
+   [33m[2m✓[22m[39m manager and admin see only their region[2m > [22madmin delivery and assembly are region-scoped too [33m 372[2mms[22m[39m
+   [33m[2m✓[22m[39m manager and admin see only their region[2m > [22madmin cannot pay an order of another region [33m 363[2mms[22m[39m
+   [33m[2m✓[22m[39m support sees payments only in their region[2m > [22mpayments access is region-scoped for support and admin [33m 398[2mms[22m[39m
+   [33m[2m✓[22m[39m support sees payments only in their region[2m > [22msupport order list is region-scoped [33m 369[2mms[22m[39m
+   [33m[2m✓[22m[39m customer access is unchanged[2m > [22mbuyer sees all of their own orders regardless of delivery region [33m 351[2mms[22m[39m
+   [33m[2m✓[22m[39m customer access is unchanged[2m > [22mforeign customer cannot read or cancel even within the same region [33m 392[2mms[22m[39m
+   [33m[2m✓[22m[39m customer access is unchanged[2m > [22mowner can cancel their own order in any delivery region [33m 343[2mms[22m[39m
+[90mstdout[2m | test/orders.test.ts[2m > [22m[2mcancellation[2m > [22m[2mcancels a pending order and restores stock
+[22m[39m[notification] order 56fd99a8-82e5-4661-8899-58f6074de203 cancelled for user 021b9524-c2f9-48ac-9439-1773a537ddd5, refunded 0 kopecks, reason: changed my mind
+
+ [32m✓[39m test/orders.test.ts [2m([22m[2m11 tests[22m[2m)[22m[33m 1613[2mms[22m[39m
+ [32m✓[39m test/refunds.test.ts [2m([22m[2m9 tests[22m[2m)[22m[33m 1284[2mms[22m[39m
+[90mstdout[2m | test/roles.test.ts[2m > [22m[2mcancellation rights[2m > [22m[2madmin cancels a foreign pending order and stock is restored
+[22m[39m[notification] order 21309aea-b6b0-4355-9a86-fb1f10afe452 cancelled for user 68ed7587-26ff-404b-ad3a-e058b429af97, refunded 0 kopecks, reason: changed my mind
+
+[90mstdout[2m | test/roles.test.ts[2m > [22m[2mcancellation rights[2m > [22m[2madmin cancels a foreign paid order with refund
+[22m[39m[notification] order 737b4bbc-e21d-4105-85fa-f536bb95832a cancelled for user 78aae87a-052d-4b16-9332-4c0ec0b53bf5, refunded 20000 kopecks, reason: changed my mind
+
+ [32m✓[39m test/roles.test.ts [2m([22m[2m12 tests[22m[2m)[22m[33m 3329[2mms[22m[39m
+   [33m[2m✓[22m[39m role registration[2m > [22maccepts manager and support roles [33m 327[2mms[22m[39m
+   [33m[2m✓[22m[39m order visibility by role[2m > [22mcustomer sees only own orders; manager, support and admin see all [33m 304[2mms[22m[39m
+ [32m✓[39m test/assembly.test.ts [2m([22m[2m9 tests[22m[2m)[22m[33m 2100[2mms[22m[39m
+[90mstdout[2m | test/multicurrency.test.ts[2m > [22m[2mpayment and refund in order currency[2m > [22m[2mcard payment and refund carry the USD order currency
+[22m[39m[notification] order 23101f8d-603e-444a-bdd5-1a1c11a9237f cancelled for user afad7d1a-6bc2-4fb6-bfe9-a30753c1fd7f, refunded 3000 kopecks, reason: changed my mind
+
+[90mstdout[2m | test/multicurrency.test.ts[2m > [22m[2mpayment and refund in order currency[2m > [22m[2mpaypal payment and refund carry the EUR order currency
+[22m[39m[notification] order b677fbfd-c9c1-4b96-b394-386b48c8b21d cancelled for user e3de7fa4-81db-431c-8605-7afc9c2da94c, refunded 2750 kopecks, reason: changed my mind
+
+ [32m✓[39m test/multicurrency.test.ts [2m([22m[2m8 tests[22m[2m)[22m[33m 1080[2mms[22m[39m
+[90mstdout[2m | test/discounts.test.ts[2m > [22m[2mpayment, refund and minimum amount use the discounted total[2m > [22m[2mcharges and refunds the discounted amount
+[22m[39m[notification] order 8ed0ceca-a305-4743-a802-3ce2114e01fd cancelled for user e412238e-8479-40eb-a844-4e2cdf1b13b9, refunded 480000 kopecks, reason: changed my mind
+
+ [32m✓[39m test/discounts.test.ts [2m([22m[2m10 tests[22m[2m)[22m[33m 1252[2mms[22m[39m
+[90mstdout[2m | test/minAmount.test.ts[2m > [22m[2mminimum payable amount[2m > [22m[2ma below-minimum order can still be cancelled with stock restored
+[22m[39m[notification] order f609962a-2043-4cc7-b8cd-02cdc561ccba cancelled for user 412df60d-ea38-42a8-ba11-57fffb492136, refunded 0 kopecks, reason: changed my mind
+
+ [32m✓[39m test/minAmount.test.ts [2m([22m[2m14 tests[22m[2m)[22m[33m 1778[2mms[22m[39m
+ [32m✓[39m test/auth.test.ts [2m([22m[2m7 tests[22m[2m)[22m[33m 613[2mms[22m[39m
+ [32m✓[39m test/discountDomain.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+ [32m✓[39m test/catalog.test.ts [2m([22m[2m5 tests[22m[2m)[22m[33m 356[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m14 passed[39m[22m[90m (14)[39m
+[2m      Tests [22m [1m[32m145 passed[39m[22m[90m (145)[39m
+[2m   Start at [22m 09:53:35
+[2m   Duration [22m 32.13s[2m (transform 303ms, setup 0ms, collect 3.32s, tests 25.83s, environment 2ms, prepare 1.10s)[22m
+

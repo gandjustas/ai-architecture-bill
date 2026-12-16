@@ -1,0 +1,84 @@
+import type { Inventory } from '../catalog/application'
+import type { OrderPayment, PaymentChoice } from '../payments/application'
+import type { Actor } from '../users/application'
+import { Failure, identifier, integer } from '../shared/domain'
+import { CartItem, Order, OrderItem, Status, requireTransition, total } from './domain'
+
+export interface OrderRepository {
+  lockCart(userId: string): Promise<void>
+  cart(userId: string): Promise<CartItem[]>
+  setQuantity(userId: string, productId: string, quantity: number): Promise<void>
+  clear(userId: string): Promise<void>
+  create(userId: string, items: OrderItem[], amount: number): Promise<Order>
+  lockOrder(id: string, userId?: string): Promise<Order | undefined>
+  setStatus(id: string, status: Status): Promise<void>
+  list(userId?: string): Promise<Order[]>
+}
+export interface BuyerNotifications {
+  cancelled(userId: string, orderId: string, refundedKopecks: number | null): Promise<void>
+}
+export interface OrderServices {
+  inventory: Inventory
+  payments: OrderPayment
+  notifications: BuyerNotifications
+}
+export interface OrderWork {
+  run<T>(work: (repo: OrderRepository, services: OrderServices) => Promise<T>): Promise<T>
+}
+export class Orders {
+  constructor(private work: OrderWork) {}
+  cart(actor: Actor) { return this.work.run(repo => repo.cart(actor.id)) }
+  setQuantity(actor: Actor, product: unknown, count: unknown) {
+    const id = identifier(product)
+    const quantity = integer(count, 'quantity')
+    return this.work.run(async (repo, {inventory}) => {
+      await repo.lockCart(actor.id)
+      if (!await inventory.exists(id)) throw new Failure('missing','Product not found')
+      await repo.setQuantity(actor.id, id, quantity)
+    })
+  }
+  checkout(actor: Actor) {
+    return this.work.run(async (repo, {inventory}) => {
+      await repo.lockCart(actor.id)
+      const cart = await repo.cart(actor.id)
+      if (!cart.length) throw new Failure('conflict','Cart is empty')
+      const items: OrderItem[] = []
+      for (const line of cart) {
+        const product = await inventory.reserve(line.productId, line.quantity)
+        if (!product) throw new Failure('conflict','Insufficient stock')
+        items.push({...line, name: product.name, priceKopecks: product.priceKopecks})
+      }
+      const order = await repo.create(actor.id, items, total(items))
+      await repo.clear(actor.id)
+      return order
+    })
+  }
+  list(actor: Actor) {
+    return this.work.run(repo => repo.list(actor.role === 'admin' ? undefined : actor.id))
+  }
+  pay(actor: Actor, id: unknown, choice: PaymentChoice) {
+    return this.transition(identifier(id), actor.id, 'paid', (order, {payments}) => payments.pay(order.id, order.totalKopecks, choice))
+  }
+  cancel(actor: Actor, id: unknown) {
+    return this.transition(identifier(id), actor.id, 'cancelled', async (order, {payments, inventory, notifications}) => {
+      if (order.status === 'paid') await payments.refund(order.id)
+      for (const item of order.items) await inventory.release(item.productId, item.quantity)
+      await notifications.cancelled(order.userId, order.id, order.status === 'paid' ? order.totalKopecks : null)
+    })
+  }
+  deliver(actor: Actor, id: unknown) {
+    if (actor.role !== 'admin') throw new Failure('forbidden', 'Administrator required')
+    return this.transition(identifier(id), undefined, 'delivered')
+  }
+  private transition(id: string, owner: string | undefined, status: Exclude<Status, 'pending'>,
+    action?: (order: Order, services: OrderServices) => Promise<void>) {
+    return this.work.run(async (repo, services) => {
+      const order = await repo.lockOrder(id, owner)
+      if (!order) throw new Failure('missing','Order not found')
+      requireTransition(order, status)
+      await action?.(order, services)
+      await repo.setStatus(id, status)
+      return {...order, status}
+    })
+  }
+}

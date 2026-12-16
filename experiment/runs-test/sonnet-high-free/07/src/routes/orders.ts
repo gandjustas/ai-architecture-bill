@@ -1,0 +1,500 @@
+import { Router } from 'express';
+import type { Pool } from 'pg';
+import { authenticate, requireRole } from '../auth.js';
+import type { AuthUser, Role } from '../auth.js';
+import type { TokenService } from '../auth.js';
+import { MIN_PAYABLE_MINOR, formatMoney } from '../currency.js';
+import type { Currency } from '../currency.js';
+import { withTransaction } from '../db.js';
+import { calculatePricing, parsePromoCode } from '../pricing.js';
+import type { DiscountType } from '../pricing.js';
+import type { Queryable, Tx } from '../db.js';
+import { HttpError, badRequest, conflict, forbidden, notFound } from '../errors.js';
+import type { Notifier } from '../notifications.js';
+import { parsePaymentRequest, refundPayment } from '../payment-methods.js';
+import type { PaymentProviders } from '../payment-methods.js';
+import { MAX_PRICE_KOPECKS, asObject, parseId, requireString } from '../validation.js';
+import { parsePaging } from './products.js';
+
+type OrderStatus = 'pending' | 'paid' | 'delivered' | 'cancelled';
+const STATUSES: readonly string[] = ['pending', 'paid', 'delivered', 'cancelled'];
+
+interface OrderRow {
+  id: number;
+  user_id: number;
+  status: OrderStatus;
+  total_kopecks: number;
+  subtotal_kopecks: number | null;
+  discount_kopecks: number;
+  discount_percent: number;
+  discount_type: DiscountType | null;
+  promo_code: string | null;
+  currency: Currency;
+  created_at: Date;
+  paid_at: Date | null;
+  cancelled_at: Date | null;
+  picking_started_at: Date | null;
+  cancel_reason: string | null;
+  cancelled_by: number | null;
+  delivered_at: Date | null;
+}
+interface RefundRow {
+  id: number;
+  order_id: number;
+  payment_id: number;
+  method: 'card' | 'paypal';
+  amount_kopecks: number;
+  currency: Currency;
+  status: 'succeeded' | 'failed';
+  reason: string | null;
+  failure_reason: string | null;
+  created_at: Date;
+}
+interface ItemRow {
+  order_id: number;
+  product_id: number;
+  product_name: string;
+  price_kopecks: number;
+  quantity: number;
+}
+interface PaymentRow {
+  order_id: number;
+  id: number;
+  amount_kopecks: number;
+  currency: Currency;
+  method: 'card' | 'paypal';
+  card_last4: string | null;
+  payer_email: string | null;
+  status: 'succeeded' | 'declined';
+  failure_reason: string | null;
+  created_at: Date;
+}
+
+/** Roles that may read every order. */
+const READ_ALL_ORDERS: readonly Role[] = ['admin', 'manager'];
+
+/**
+ * Managers see all orders but not their payment/refund details (that is the job of support and
+ * admin); everybody else sees the details of the orders they are allowed to read.
+ */
+async function hydrate(q: Queryable, orders: OrderRow[], viewer: AuthUser) {
+  if (orders.length === 0) return [];
+  const ids = orders.map((o) => o.id);
+  const [items, payments, refunds] = await Promise.all([
+    q.query<ItemRow>('SELECT * FROM order_items WHERE order_id = ANY($1) ORDER BY id', [ids]),
+    q.query<PaymentRow>('SELECT * FROM payments WHERE order_id = ANY($1) ORDER BY id', [ids]),
+    q.query<RefundRow>('SELECT * FROM refunds WHERE order_id = ANY($1) ORDER BY id', [ids]),
+  ]);
+  const full = orders.map((o) => ({
+    id: o.id,
+    userId: o.user_id,
+    status: o.status,
+    // subtotal - discount = total; the total is what is paid and refunded
+    subtotalKopecks: o.subtotal_kopecks ?? o.total_kopecks,
+    discountKopecks: o.discount_kopecks,
+    discountPercent: o.discount_percent,
+    discountType: o.discount_type,
+    promoCode: o.promo_code,
+    totalKopecks: o.total_kopecks,
+    currency: o.currency,
+    createdAt: o.created_at,
+    paidAt: o.paid_at,
+    cancelledAt: o.cancelled_at,
+    deliveredAt: o.delivered_at,
+    pickingStartedAt: o.picking_started_at,
+    cancelReason: o.cancel_reason,
+    cancelledBy: o.cancelled_by,
+    items: items.rows
+      .filter((i) => i.order_id === o.id)
+      .map((i) => ({
+        productId: i.product_id,
+        name: i.product_name,
+        priceKopecks: i.price_kopecks,
+        quantity: i.quantity,
+      })),
+    refunds: refunds.rows
+      .filter((f) => f.order_id === o.id)
+      .map((f) => ({
+        id: f.id,
+        paymentId: f.payment_id,
+        method: f.method,
+        amountKopecks: f.amount_kopecks,
+        currency: f.currency,
+        status: f.status,
+        reason: f.reason,
+        failureReason: f.failure_reason,
+        createdAt: f.created_at,
+      })),
+    payments: payments.rows
+      .filter((p) => p.order_id === o.id)
+      .map((p) => ({
+        id: p.id,
+        amountKopecks: p.amount_kopecks,
+        currency: p.currency,
+        method: p.method,
+        cardLast4: p.card_last4,
+        payerEmail: p.payer_email,
+        status: p.status,
+        failureReason: p.failure_reason,
+        createdAt: p.created_at,
+      })),
+  }));
+  return full.map(({ payments: p, refunds: f, ...rest }, i) =>
+    viewer.role === 'manager' && orders[i]!.user_id !== viewer.id ? rest : { ...rest, payments: p, refunds: f },
+  );
+}
+
+/** Returns the stock of a cancelled order's lines to the warehouse (product locks in id order). */
+async function restock(tx: Tx, orderId: number): Promise<void> {
+  const { rows } = await tx.query<{ product_id: number; qty: number }>(
+    `SELECT product_id, SUM(quantity)::int AS qty FROM order_items
+      WHERE order_id = $1 GROUP BY product_id ORDER BY product_id`,
+    [orderId],
+  );
+  for (const row of rows) {
+    await tx.query('UPDATE products SET stock = stock + $1 WHERE id = $2', [row.qty, row.product_id]);
+  }
+}
+
+export function ordersRouter(
+  pool: Pool,
+  tokens: TokenService,
+  providers: PaymentProviders,
+  notifier: Notifier,
+): Router {
+  const r = Router();
+  r.use(authenticate(tokens, pool));
+
+  // Checkout: turn the cart into an order and reserve (deduct) stock atomically.
+  // Optional body: { promoCode }.
+  r.post('/', async (req, res) => {
+    const userId = req.user!.id;
+    const promoCode = parsePromoCode(req.body === undefined ? undefined : asObject(req.body).promoCode);
+    const orderId = await withTransaction(pool, async (tx) => {
+      // Locking the cart lines first serializes concurrent checkouts of the same cart.
+      const { rows: cart } = await tx.query<{ product_id: number; quantity: number }>(
+        'SELECT product_id, quantity FROM cart_items WHERE user_id = $1 ORDER BY product_id FOR UPDATE',
+        [userId],
+      );
+      if (cart.length === 0) throw conflict('cart_empty', 'Cart is empty');
+
+      const { rows: products } = await tx.query<{
+        id: number;
+        name: string;
+        price_kopecks: number;
+        currency: Currency;
+        stock: number;
+        active: boolean;
+      }>('SELECT id, name, price_kopecks, currency, stock, active FROM products WHERE id = ANY($1) ORDER BY id FOR UPDATE', [
+        cart.map((c) => c.product_id),
+      ]);
+      const byId = new Map(products.map((p) => [p.id, p]));
+
+      // One order = one currency. Prices may have been re-denominated since items were added.
+      const currencies = [...new Set(products.map((p) => p.currency))];
+      if (currencies.length > 1) {
+        throw conflict('currency_mismatch', 'An order cannot mix products in different currencies', {
+          currencies,
+        });
+      }
+      const currency: Currency = currencies[0] ?? 'RUB';
+
+      const problems: { productId: number; requested: number; available: number }[] = [];
+      let subtotal = 0;
+      for (const line of cart) {
+        const p = byId.get(line.product_id);
+        const available = p && p.active ? p.stock : 0;
+        if (!p || line.quantity > available) {
+          problems.push({ productId: line.product_id, requested: line.quantity, available });
+          continue;
+        }
+        subtotal += p.price_kopecks * line.quantity;
+      }
+      if (problems.length > 0) {
+        throw conflict('insufficient_stock', 'Not enough stock for some items', { items: problems });
+      }
+      if (!Number.isSafeInteger(subtotal) || subtotal > MAX_PRICE_KOPECKS * 10) {
+        throw badRequest('Order total is too large');
+      }
+      const pricing = calculatePricing(subtotal, currency, promoCode);
+
+      const { rows: created } = await tx.query<{ id: number }>(
+        `INSERT INTO orders (user_id, status, total_kopecks, currency, subtotal_kopecks,
+                              discount_kopecks, discount_percent, discount_type, promo_code)
+         VALUES ($1, 'pending', $2, $3, $4, $5, $6, $7, $8) RETURNING id`,
+        [
+          userId,
+          pricing.totalKopecks,
+          currency,
+          pricing.subtotalKopecks,
+          pricing.discountKopecks,
+          pricing.discountPercent,
+          pricing.discountType,
+          pricing.promoCode,
+        ],
+      );
+      const id = created[0]!.id;
+      for (const line of cart) {
+        const p = byId.get(line.product_id)!;
+        await tx.query('UPDATE products SET stock = stock - $1 WHERE id = $2', [line.quantity, p.id]);
+        await tx.query(
+          `INSERT INTO order_items (order_id, product_id, product_name, price_kopecks, quantity)
+           VALUES ($1, $2, $3, $4, $5)`,
+          [id, p.id, p.name, p.price_kopecks, line.quantity],
+        );
+      }
+      await tx.query('DELETE FROM cart_items WHERE user_id = $1', [userId]);
+      return id;
+    });
+    const { rows } = await pool.query<OrderRow>('SELECT * FROM orders WHERE id = $1', [orderId]);
+    res.status(201).json({ order: (await hydrate(pool, rows, req.user!))[0] });
+  });
+
+  // Customers (and support) see their own orders; managers and admins see all (optionally filtered).
+  r.get('/', async (req, res) => {
+    const { limit, offset } = parsePaging(req.query);
+    const where: string[] = [];
+    const vals: unknown[] = [];
+    if (!READ_ALL_ORDERS.includes(req.user!.role)) {
+      vals.push(req.user!.id);
+      where.push(`user_id = $${vals.length}`);
+    } else if (req.query.userId !== undefined) {
+      vals.push(parseId(req.query.userId, 'userId'));
+      where.push(`user_id = $${vals.length}`);
+    }
+    if (req.query.status !== undefined) {
+      if (typeof req.query.status !== 'string' || !STATUSES.includes(req.query.status)) {
+        throw badRequest('Invalid status filter');
+      }
+      vals.push(req.query.status);
+      where.push(`status = $${vals.length}`);
+    }
+    vals.push(limit, offset);
+    const { rows } = await pool.query<OrderRow>(
+      `SELECT * FROM orders ${where.length ? 'WHERE ' + where.join(' AND ') : ''}
+       ORDER BY id DESC LIMIT $${vals.length - 1} OFFSET $${vals.length}`,
+      vals,
+    );
+    res.json({ orders: await hydrate(pool, rows, req.user!) });
+  });
+
+  r.get('/:id', async (req, res) => {
+    const id = parseId(req.params.id);
+    const { rows } = await pool.query<OrderRow>('SELECT * FROM orders WHERE id = $1', [id]);
+    const order = rows[0];
+    // Other people's orders look like they do not exist.
+    if (!order || (!READ_ALL_ORDERS.includes(req.user!.role) && order.user_id !== req.user!.id)) {
+      throw notFound('Order not found');
+    }
+    res.json({ order: (await hydrate(pool, rows, req.user!))[0] });
+  });
+
+  // Pay with a card or PayPal (only the owner pays). The order row is locked, so double payment is impossible.
+  r.post('/:id/pay', async (req, res) => {
+    const id = parseId(req.params.id);
+    const attempt = parsePaymentRequest(req.body, providers);
+    const outcome = await withTransaction(pool, async (tx) => {
+      const { rows } = await tx.query<OrderRow>('SELECT * FROM orders WHERE id = $1 FOR UPDATE', [id]);
+      const order = rows[0];
+      if (!order || order.user_id !== req.user!.id) throw notFound('Order not found');
+      if (order.status !== 'pending') {
+        throw conflict('order_not_payable', `Order is already ${order.status}`);
+      }
+      // Business rule: tiny orders (under 100 RUB / 2 USD / 2 EUR) cannot be paid, only cancelled.
+      const minimum = MIN_PAYABLE_MINOR[order.currency];
+      if (order.total_kopecks < minimum) {
+        throw conflict(
+          'amount_below_minimum',
+          `Orders below ${formatMoney(minimum, order.currency)} cannot be paid`,
+          { totalKopecks: order.total_kopecks, minimumKopecks: minimum, currency: order.currency },
+        );
+      }
+      let result;
+      try {
+        result = await attempt.charge({ id: order.id, totalKopecks: order.total_kopecks, currency: order.currency });
+      } catch (err) {
+        console.error('payment provider failure', err);
+        throw new HttpError(502, 'gateway_error', 'Payment provider is unavailable');
+      }
+      await tx.query(
+        `INSERT INTO payments (order_id, amount_kopecks, currency, method, card_last4, payer_email, status, gateway_ref, failure_reason)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+        [
+          id,
+          order.total_kopecks,
+          order.currency,
+          attempt.method,
+          attempt.cardLast4,
+          attempt.payerEmail,
+          result.approved ? 'succeeded' : 'declined',
+          result.approved ? result.reference : null,
+          result.approved ? null : result.reason,
+        ],
+      );
+      if (result.approved) {
+        await tx.query(`UPDATE orders SET status = 'paid', paid_at = now() WHERE id = $1`, [id]);
+        return { paid: true as const };
+      }
+      return { paid: false as const, reason: result.reason };
+    });
+    const { rows } = await pool.query<OrderRow>('SELECT * FROM orders WHERE id = $1', [id]);
+    const order = (await hydrate(pool, rows, req.user!))[0];
+    if (!outcome.paid) {
+      res.status(402).json({
+        error: { code: 'payment_declined', message: 'Payment was declined', reason: outcome.reason },
+        order,
+      });
+      return;
+    }
+    res.json({ order });
+  });
+
+  // Admin marks a paid order as delivered. Delivered orders can no longer be cancelled.
+  r.post('/:id/deliver', requireRole('admin'), async (req, res) => {
+    const id = parseId(req.params.id);
+    await withTransaction(pool, async (tx) => {
+      const { rows } = await tx.query<OrderRow>('SELECT * FROM orders WHERE id = $1 FOR UPDATE', [id]);
+      const order = rows[0];
+      if (!order) throw notFound('Order not found');
+      if (order.status !== 'paid') {
+        throw conflict('order_not_deliverable', `Only paid orders can be delivered (order is ${order.status})`);
+      }
+      await tx.query(`UPDATE orders SET status = 'delivered', delivered_at = now() WHERE id = $1`, [id]);
+    });
+    const { rows } = await pool.query<OrderRow>('SELECT * FROM orders WHERE id = $1', [id]);
+    res.json({ order: (await hydrate(pool, rows, req.user!))[0] });
+  });
+
+  // Admin marks that assembly (picking) of the order has started. From then on the order can no
+  // longer be cancelled. Works for paid and still unpaid orders, once.
+  r.post('/:id/start-picking', requireRole('admin'), async (req, res) => {
+    const id = parseId(req.params.id);
+    await withTransaction(pool, async (tx) => {
+      const { rows } = await tx.query<OrderRow>('SELECT * FROM orders WHERE id = $1 FOR UPDATE', [id]);
+      const order = rows[0];
+      if (!order) throw notFound('Order not found');
+      if (order.status !== 'pending' && order.status !== 'paid') {
+        throw conflict('order_not_pickable', `Cannot start picking: order is ${order.status}`);
+      }
+      if (order.picking_started_at) {
+        throw conflict('picking_already_started', 'Picking of this order has already started');
+      }
+      await tx.query('UPDATE orders SET picking_started_at = now() WHERE id = $1', [id]);
+    });
+    const { rows } = await pool.query<OrderRow>('SELECT * FROM orders WHERE id = $1', [id]);
+    res.json({ order: (await hydrate(pool, rows, req.user!))[0] });
+  });
+
+  // Cancel a pending or paid order (owner or admin) while picking has not started. A paid order is refunded through the provider
+  // that took the payment; stock goes back to the warehouse; the customer is notified.
+  // The canceller must state a reason; it is stored, passed to the refund and sent to the customer.
+  r.post('/:id/cancel', async (req, res) => {
+    const id = parseId(req.params.id);
+    const reason = requireString(asObject(req.body), 'reason', { max: 500 });
+    const outcome = await withTransaction(pool, async (tx) => {
+      const { rows } = await tx.query<OrderRow>('SELECT * FROM orders WHERE id = $1 FOR UPDATE', [id]);
+      const order = rows[0];
+      if (!order || (req.user!.role !== 'admin' && order.user_id !== req.user!.id)) {
+        throw notFound('Order not found');
+      }
+      if (order.status !== 'pending' && order.status !== 'paid') {
+        throw conflict('order_not_cancellable', `Order is already ${order.status}`);
+      }
+      if (order.picking_started_at) {
+        throw conflict('order_picking_started', 'Picking has started, the order can no longer be cancelled');
+      }
+
+      let refunded: { amount: number; currency: Currency } | null = null;
+      if (order.status === 'paid') {
+        // Cancelling a paid order issues a refund; support may look at payments but never refund.
+        if (req.user!.role === 'support') throw forbidden('Support cannot issue refunds');
+        const { rows: pays } = await tx.query<{
+          id: number;
+          method: 'card' | 'paypal';
+          gateway_ref: string;
+          amount_kopecks: number;
+          currency: Currency;
+        }>(
+          `SELECT id, method, gateway_ref, amount_kopecks, currency FROM payments
+            WHERE order_id = $1 AND status = 'succeeded' ORDER BY id DESC LIMIT 1`,
+          [id],
+        );
+        const payment = pays[0];
+        if (!payment) throw new HttpError(500, 'internal_error', 'Paid order has no payment record');
+        let result;
+        try {
+          result = await refundPayment(
+            providers,
+            {
+              method: payment.method,
+              gatewayRef: payment.gateway_ref,
+              amountKopecks: payment.amount_kopecks,
+              currency: payment.currency,
+            },
+            id,
+            reason,
+          );
+        } catch (err) {
+          console.error('refund provider failure', err);
+          throw new HttpError(502, 'refund_failed', 'Payment provider is unavailable, order was not cancelled');
+        }
+        await tx.query(
+          `INSERT INTO refunds (order_id, payment_id, method, amount_kopecks, currency, status, reason, gateway_ref, failure_reason)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+          [
+            id,
+            payment.id,
+            payment.method,
+            payment.amount_kopecks,
+            payment.currency,
+            result.approved ? 'succeeded' : 'failed',
+            reason,
+            result.approved ? result.reference : null,
+            result.approved ? null : result.reason,
+          ],
+        );
+        // A declined refund must not cancel the order: keep the failed attempt, change nothing else.
+        if (!result.approved) return { ok: false as const, reason: result.reason };
+        refunded = { amount: payment.amount_kopecks, currency: payment.currency };
+      }
+
+      await restock(tx, id);
+      await tx.query(
+        `UPDATE orders SET status = 'cancelled', cancelled_at = now(), cancel_reason = $2, cancelled_by = $3 WHERE id = $1`,
+        [id, reason, req.user!.id],
+      );
+      return { ok: true as const, userId: order.user_id, total: order.total_kopecks, refunded };
+    });
+
+    if (!outcome.ok) {
+      throw new HttpError(502, 'refund_failed', 'The payment provider declined the refund, order was not cancelled', {
+        reason: outcome.reason,
+      });
+    }
+
+    // Notification is best-effort: a failing mailer must not undo a completed cancellation.
+    try {
+      const { rows: users } = await pool.query<{ email: string }>('SELECT email FROM users WHERE id = $1', [
+        outcome.userId,
+      ]);
+      if (users[0]) {
+        await notifier.send({
+          userId: outcome.userId,
+          email: users[0].email,
+          subject: `Order #${id} cancelled`,
+          body:
+            outcome.refunded === null
+              ? `Your order #${id} was cancelled. Reason: ${reason}`
+              : `Your order #${id} was cancelled. We refunded ${formatMoney(outcome.refunded.amount, outcome.refunded.currency)} to your original payment method. Reason: ${reason}`,
+        });
+      }
+    } catch (err) {
+      console.error('notification failed', err);
+    }
+
+    const { rows } = await pool.query<OrderRow>('SELECT * FROM orders WHERE id = $1', [id]);
+    res.json({ order: (await hydrate(pool, rows, req.user!))[0] });
+  });
+
+  return r;
+}

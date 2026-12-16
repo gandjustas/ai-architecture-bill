@@ -1,0 +1,753 @@
+import { pool, withTransaction } from '../../db/pool';
+import { isStaff, Role } from '../auth/auth.service';
+import { Currency } from '../../lib/currency';
+import { HttpError } from '../../lib/errors';
+import { notifyOrderCancelled } from '../notifications/notification.service';
+import { calculateDiscount } from './pricing.service';
+import {
+  assertMinimumPaymentAmount,
+  CardInput,
+  charge,
+  GatewayResult,
+  PaymentDto,
+  PaymentRecord,
+  toPaymentDto,
+} from '../payments/payment.service';
+import { capturePayment, createPaymentIntent } from '../payments/paypal.service';
+import { RefundDto, RefundRecord, refundByMethod, toRefundDto } from '../payments/refund.service';
+
+export type OrderStatus = 'pending_payment' | 'paid' | 'delivered' | 'cancelled';
+
+/** Действующий субъект: пользователь с его ролью. */
+export interface Actor {
+  id: number;
+  role: Role;
+}
+
+/** Сотрудники (manager, support, admin) видят любые заказы. */
+function canReadAny(actor: Actor): boolean {
+  return isStaff(actor.role);
+}
+
+/** Чужие заказы менять (оплата, отмена/возврат) может только администратор. */
+function canModifyAny(actor: Actor): boolean {
+  return actor.role === 'admin';
+}
+
+export interface OrderRecord {
+  id: number;
+  user_id: number;
+  status: OrderStatus;
+  currency: Currency;
+  total_minor: string;
+  discount_minor: string;
+  discount_percent: number;
+  promo_code: string | null;
+  created_at: Date;
+  paid_at: Date | null;
+  packing_started_at: Date | null;
+  delivered_at: Date | null;
+  cancelled_at: Date | null;
+  cancel_reason: string | null;
+}
+
+export interface OrderItemRecord {
+  id: number;
+  order_id: number;
+  product_id: number;
+  product_name: string;
+  unit_price_minor: string;
+  quantity: number;
+}
+
+export interface OrderItemDto {
+  productId: number;
+  name: string;
+  unitPriceMinor: number;
+  quantity: number;
+  totalMinor: number;
+}
+
+export interface OrderDto {
+  id: number;
+  userId: number;
+  status: OrderStatus;
+  currency: Currency;
+  /** Сумма позиций до скидки (unitPriceMinor × quantity по всем позициям). */
+  subtotalMinor: number;
+  /** Скидка: сумма и процент (0, если скидки не было). */
+  discountMinor: number;
+  discountPercent: number;
+  /** Применённый промокод (null, если не использовался). */
+  promoCode: string | null;
+  /** Сумма к оплате после скидки: subtotalMinor − discountMinor. */
+  totalMinor: number;
+  createdAt: Date;
+  paidAt: Date | null;
+  packingStartedAt: Date | null;
+  deliveredAt: Date | null;
+  cancelledAt: Date | null;
+  cancelReason: string | null;
+  items: OrderItemDto[];
+  refunds: RefundDto[];
+}
+
+export interface OrderPaymentResult {
+  order: OrderDto;
+  payment: PaymentDto;
+}
+
+function toOrderDto(
+  order: OrderRecord,
+  items: OrderItemRecord[],
+  refunds: RefundDto[],
+): OrderDto {
+  const itemDtos = items.map((item) => ({
+    productId: item.product_id,
+    name: item.product_name,
+    unitPriceMinor: Number(item.unit_price_minor),
+    quantity: item.quantity,
+    totalMinor: Number(item.unit_price_minor) * item.quantity,
+  }));
+  return {
+    id: order.id,
+    userId: order.user_id,
+    status: order.status,
+    currency: order.currency,
+    subtotalMinor: itemDtos.reduce((sum, item) => sum + item.totalMinor, 0),
+    totalMinor: Number(order.total_minor),
+    discountMinor: Number(order.discount_minor),
+    discountPercent: order.discount_percent,
+    promoCode: order.promo_code,
+    createdAt: order.created_at,
+    paidAt: order.paid_at,
+    packingStartedAt: order.packing_started_at,
+    deliveredAt: order.delivered_at,
+    cancelledAt: order.cancelled_at,
+    cancelReason: order.cancel_reason,
+    items: itemDtos,
+    refunds,
+  };
+}
+
+async function loadOrder(orderId: number): Promise<OrderDto> {
+  const { rows: orderRows } = await pool.query<OrderRecord>(
+    'SELECT * FROM orders WHERE id = $1',
+    [orderId],
+  );
+  const order = orderRows[0];
+  if (!order) throw new HttpError(404, 'Заказ не найден');
+  const { rows: itemRows } = await pool.query<OrderItemRecord>(
+    'SELECT * FROM order_items WHERE order_id = $1 ORDER BY id',
+    [orderId],
+  );
+  const { rows: refundRows } = await pool.query<RefundRecord>(
+    'SELECT * FROM refunds WHERE order_id = $1 ORDER BY id',
+    [orderId],
+  );
+  return toOrderDto(order, itemRows, refundRows.map(toRefundDto));
+}
+
+/** Оформление заказа из корзины: списание остатков, скидка и очистка корзины атомарно. */
+export async function checkout(
+  userId: number,
+  options: { promoCode?: string | null } = {},
+): Promise<OrderDto> {
+  const orderId = await withTransaction(async (client) => {
+    // Блокируем строки товаров, участвующих в корзине, чтобы параллельные
+    // заказы не списали один и тот же остаток.
+    const { rows: cartRows } = await client.query<{
+      product_id: number;
+      quantity: number;
+      name: string;
+      currency: Currency;
+      price_minor: string;
+      stock: number;
+    }>(
+      `SELECT ci.product_id, ci.quantity, p.name, p.currency, p.price_minor, p.stock
+       FROM cart_items ci
+       JOIN products p ON p.id = ci.product_id
+       WHERE ci.user_id = $1
+       ORDER BY ci.product_id
+       FOR UPDATE OF p`,
+      [userId],
+    );
+
+    if (cartRows.length === 0) {
+      throw new HttpError(400, 'Корзина пуста');
+    }
+
+    // Заказ живёт в одной валюте; корзина это гарантирует, но проверяем
+    // защиту от гонок со сменой валюты товара администратором.
+    const currencies = [...new Set(cartRows.map((row) => row.currency))];
+    if (currencies.length > 1) {
+      throw new HttpError(409, 'В одном заказе нельзя смешивать товары в разных валютах', {
+        currencies,
+      });
+    }
+    const currency = currencies[0];
+
+    const shortages = cartRows.filter((row) => row.quantity > row.stock);
+    if (shortages.length > 0) {
+      throw new HttpError(409, 'Недостаточно товара на складе', {
+        items: shortages.map((row) => ({
+          productId: row.product_id,
+          name: row.name,
+          requested: row.quantity,
+          available: row.stock,
+        })),
+      });
+    }
+
+    const subtotalMinor = cartRows.reduce(
+      (sum, row) => sum + Number(row.price_minor) * row.quantity,
+      0,
+    );
+
+    // Скидка: объёмная (сумма > 5000 ₽ в эквиваленте) и/или промокод;
+    // не складываются, применяется большая, cap 50%. Неизвестный промокод
+    // отклоняет оформление заказа (до создания записи в БД).
+    const discount = calculateDiscount({
+      subtotalMinor,
+      currency,
+      promoCode: options.promoCode ?? null,
+    });
+
+    const { rows: orderRows } = await client.query<OrderRecord>(
+      `INSERT INTO orders (user_id, currency, total_minor, discount_minor, discount_percent, promo_code)
+       VALUES ($1, $2, $3, $4, $5, $6) RETURNING *`,
+      [
+        userId,
+        currency,
+        discount.totalMinor,
+        discount.discountMinor,
+        discount.discountPercent,
+        discount.promoCode,
+      ],
+    );
+    const order = orderRows[0];
+
+    for (const item of cartRows) {
+      await client.query(
+        `INSERT INTO order_items (order_id, product_id, product_name, unit_price_minor, quantity)
+         VALUES ($1, $2, $3, $4, $5)`,
+        [order.id, item.product_id, item.name, item.price_minor, item.quantity],
+      );
+      await client.query('UPDATE products SET stock = stock - $1 WHERE id = $2', [
+        item.quantity,
+        item.product_id,
+      ]);
+    }
+
+    await client.query('DELETE FROM cart_items WHERE user_id = $1', [userId]);
+    return order.id;
+  });
+  // Заказ читаем уже после фиксации транзакции: loadOrder использует общий пул,
+  // которому незакоммиченные данные этого соединения не видны.
+  return loadOrder(orderId);
+}
+
+/**
+ * Оплата через шлюз-заглушку. Строка заказа блокируется FOR UPDATE на время
+ * вызова заглушки, чтобы параллельная отмена не «перехватила» статус между
+ * проведением платежа и записью результата.
+ */
+export async function payOrder(
+  orderId: number,
+  actor: Actor,
+  card: CardInput,
+): Promise<OrderPaymentResult> {
+  const { payment } = await withTransaction(async (client) => {
+    const { rows } = await client.query<OrderRecord>(
+      'SELECT * FROM orders WHERE id = $1 FOR UPDATE',
+      [orderId],
+    );
+    const order = rows[0];
+    if (!order) throw new HttpError(404, 'Заказ не найден');
+    if (!canModifyAny(actor) && order.user_id !== actor.id) {
+      throw new HttpError(403, 'Нет доступа к этому заказу');
+    }
+    if (order.status !== 'pending_payment') {
+      throw new HttpError(409, `Заказ уже в статусе "${order.status}", оплата невозможна`);
+    }
+    // Бизнес-правило: минимальная сумма оплаты (100 ₽ в эквиваленте).
+    assertMinimumPaymentAmount(Number(order.total_minor), order.currency);
+
+    const gatewayResult: GatewayResult = charge(Number(order.total_minor), card);
+
+    const { rows: paymentRows } = await client.query<PaymentRecord>(
+      `INSERT INTO payments (order_id, method, currency, amount_minor, status, card_last4, transaction_id, message)
+       VALUES ($1, 'card', $2, $3, $4, $5, $6, $7) RETURNING *`,
+      [
+        orderId,
+        order.currency,
+        order.total_minor,
+        gatewayResult.status,
+        card.number.replace(/\D/g, '').slice(-4),
+        gatewayResult.transactionId,
+        gatewayResult.message,
+      ],
+    );
+    const payment = toPaymentDto(paymentRows[0]);
+
+    if (gatewayResult.status === 'succeeded') {
+      await client.query(
+        `UPDATE orders SET status = 'paid', paid_at = now() WHERE id = $1`,
+        [orderId],
+      );
+      // Незавершённые сессии PayPal для этого заказа больше не нужны.
+      await client.query(
+        `UPDATE payments
+         SET status = 'cancelled',
+             message = 'Отменён: заказ оплачен другим способом',
+             updated_at = now()
+         WHERE order_id = $1 AND method = 'paypal' AND status IN ('pending', 'approved')`,
+        [orderId],
+      );
+    }
+
+    return { payment };
+  });
+  // Заказ читаем уже после фиксации транзакции (см. комментарий в checkout).
+  return { order: await loadOrder(orderId), payment };
+}
+
+/**
+ * Отмена заказа. Правила:
+ *  - отмена возможна только пока сборка не начата (packing_started_at = null):
+ *      * pending_payment — отмена без денег, остатки возвращаются на склад;
+ *      * paid — отмена с возвратом денег через того же провайдера, которым
+ *        оплачен заказ (refunds), остатки возвращаются на склад;
+ *  - после начала сборки и у доставленных заказов отмена запрещена;
+ *  - отменённый заказ нельзя отменить повторно.
+ * Причина отмены обязательна: сохраняется в заказе, попадает в refund и
+ * в уведомление покупателю (заглушка).
+ */
+export async function cancelOrder(
+  orderId: number,
+  actor: Actor,
+  reason: string,
+): Promise<OrderDto> {
+  const { refund } = await withTransaction(async (client) => {
+    const { rows } = await client.query<OrderRecord>(
+      'SELECT * FROM orders WHERE id = $1 FOR UPDATE',
+      [orderId],
+    );
+    const order = rows[0];
+    if (!order) throw new HttpError(404, 'Заказ не найден');
+    if (!canModifyAny(actor) && order.user_id !== actor.id) {
+      throw new HttpError(403, 'Нет доступа к этому заказу');
+    }
+    if (order.status === 'delivered') {
+      throw new HttpError(409, 'Доставленный заказ нельзя отменить');
+    }
+    if (order.status === 'cancelled') {
+      throw new HttpError(409, 'Заказ уже отменён');
+    }
+    if (order.packing_started_at !== null) {
+      throw new HttpError(
+        409,
+        'Сборка заказа уже начата — отменить его больше нельзя ни покупателю, ни администратору',
+      );
+    }
+
+    let refundDto: RefundDto | null = null;
+    if (order.status === 'paid') {
+      // Возврат денег тем же провайдером, которым был оплачен заказ.
+      const { rows: payRows } = await client.query<PaymentRecord>(
+        `SELECT * FROM payments WHERE order_id = $1 AND status = 'succeeded'
+         ORDER BY id DESC LIMIT 1`,
+        [orderId],
+      );
+      const payment = payRows[0];
+      if (!payment || !payment.transaction_id) {
+        throw new HttpError(500, 'У оплаченного заказа не найден успешный платёж');
+      }
+      const result = refundByMethod(
+        payment.method,
+        payment.transaction_id,
+        Number(order.total_minor),
+      );
+      const { rows: refundRows } = await client.query<RefundRecord>(
+        `INSERT INTO refunds (order_id, payment_id, method, currency, amount_minor, status, transaction_id, message, reason)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING *`,
+        [
+          orderId,
+          payment.id,
+          payment.method,
+          order.currency,
+          order.total_minor,
+          result.status,
+          result.transactionId,
+          result.message,
+          reason,
+        ],
+      );
+      if (result.status === 'failed') {
+        // Полный откат: заказ останется оплаченным, деньги не «потеряются».
+        throw new HttpError(502, `Шлюз отклонил возврат средств: ${result.message}`);
+      }
+      refundDto = toRefundDto(refundRows[0]);
+    }
+
+    await client.query(
+      `UPDATE orders
+       SET status = 'cancelled', cancelled_at = now(), cancel_reason = $2
+       WHERE id = $1`,
+      [orderId, reason],
+    );
+    // Возвращаем зарезервированные остатки на склад одним запросом.
+    await client.query(
+      `UPDATE products p
+       SET stock = p.stock + oi.quantity
+       FROM order_items oi
+       WHERE oi.order_id = $1 AND p.id = oi.product_id`,
+      [orderId],
+    );
+    // Незавершённые сессии PayPal вместе с заказом отменяются.
+    await client.query(
+      `UPDATE payments
+       SET status = 'cancelled',
+           message = 'Отменён вместе с заказом',
+           updated_at = now()
+       WHERE order_id = $1 AND method = 'paypal' AND status IN ('pending', 'approved')`,
+      [orderId],
+    );
+    return { refund: refundDto };
+  });
+
+  const order = await loadOrder(orderId);
+  // Уведомление — после фиксации транзакции; сбой отправки не откатывает отмену.
+  await notifyOrderCancelled({
+    userId: order.userId,
+    orderId,
+    reason,
+    refundAmountMinor: refund?.amountMinor ?? null,
+    refundCurrency: refund?.currency ?? null,
+    refundMethod: refund?.method ?? null,
+  }).catch((error) => console.error('Не удалось отправить уведомление:', error));
+  return order;
+}
+
+/**
+ * Начало сборки заказа (manager или admin). Признак «сборка начата» —
+ * packing_started_at. Разрешено для неоплаченных и оплаченных заказов
+ * (но не для отменённых и доставленных). После начала сборки отменить
+ * заказ нельзя ни покупателю, ни администратору.
+ */
+export async function startPacking(orderId: number, actor: Actor): Promise<OrderDto> {
+  await withTransaction(async (client) => {
+    const { rows } = await client.query<OrderRecord>(
+      'SELECT * FROM orders WHERE id = $1 FOR UPDATE',
+      [orderId],
+    );
+    const order = rows[0];
+    if (!order) throw new HttpError(404, 'Заказ не найден');
+    if (actor.role !== 'manager' && actor.role !== 'admin') {
+      throw new HttpError(403, 'Начать сборку может только менеджер или администратор');
+    }
+    if (order.status === 'cancelled') {
+      throw new HttpError(409, 'Заказ отменён — сборка невозможна');
+    }
+    if (order.status === 'delivered') {
+      throw new HttpError(409, 'Заказ уже доставлен');
+    }
+    if (order.packing_started_at !== null) {
+      throw new HttpError(409, 'Сборка этого заказа уже начата');
+    }
+    await client.query(
+      'UPDATE orders SET packing_started_at = now() WHERE id = $1',
+      [orderId],
+    );
+  });
+  // Заказ читаем уже после фиксации транзакции (см. комментарий в checkout).
+  return loadOrder(orderId);
+}
+
+/** Перевод оплаченного заказа в статус delivered (только администратор). */
+export async function markOrderDelivered(
+  orderId: number,
+  actor: Actor,
+): Promise<OrderDto> {
+  await withTransaction(async (client) => {
+    const { rows } = await client.query<OrderRecord>(
+      'SELECT * FROM orders WHERE id = $1 FOR UPDATE',
+      [orderId],
+    );
+    const order = rows[0];
+    if (!order) throw new HttpError(404, 'Заказ не найден');
+    if (actor.role !== 'admin') {
+      throw new HttpError(403, 'Отметить доставку может только администратор');
+    }
+    if (order.status !== 'paid') {
+      throw new HttpError(
+        409,
+        `Доставить можно только оплаченный заказ (текущий статус: "${order.status}")`,
+      );
+    }
+    await client.query(
+      `UPDATE orders SET status = 'delivered', delivered_at = now() WHERE id = $1`,
+      [orderId],
+    );
+  });
+  // Заказ читаем уже после фиксации транзакции (см. комментарий в checkout).
+  return loadOrder(orderId);
+}
+
+/**
+ * PayPal: шаг 1 (create). Создаёт сессию платежа на «стороне PayPal» и
+ * возвращает ссылку для подтверждения. Деньги пока не списаны, заказ остаётся
+ * в статусе pending_payment до успешного capture.
+ */
+export async function createPaypalPayment(
+  orderId: number,
+  actor: Actor,
+): Promise<{ payment: PaymentDto; approvalUrl: string }> {
+  const intent = await withTransaction(async (client) => {
+    const { rows } = await client.query<OrderRecord>(
+      'SELECT * FROM orders WHERE id = $1 FOR UPDATE',
+      [orderId],
+    );
+    const order = rows[0];
+    if (!order) throw new HttpError(404, 'Заказ не найден');
+    if (!canModifyAny(actor) && order.user_id !== actor.id) {
+      throw new HttpError(403, 'Нет доступа к этому заказу');
+    }
+    if (order.status !== 'pending_payment') {
+      throw new HttpError(409, `Заказ уже в статусе "${order.status}", оплата невозможна`);
+    }
+    // Бизнес-правило: минимальная сумма оплаты (100 ₽ в эквиваленте).
+    assertMinimumPaymentAmount(Number(order.total_minor), order.currency);
+
+    // Новая сессия замещает предыдущие незавершённые (approved-сессию тоже
+    // считаем незавершённой, пока не выполнен capture).
+    await client.query(
+      `UPDATE payments
+       SET status = 'cancelled',
+           message = 'Отменён: создан новый платёж PayPal',
+           updated_at = now()
+       WHERE order_id = $1 AND method = 'paypal' AND status IN ('pending', 'approved')`,
+      [orderId],
+    );
+
+    const created = createPaymentIntent(Number(order.total_minor));
+    const { rows: paymentRows } = await client.query<PaymentRecord>(
+      `INSERT INTO payments
+           (order_id, method, currency, amount_minor, status, transaction_id, approval_token, message)
+       VALUES ($1, 'paypal', $2, $3, 'pending', $4, $5, 'Ожидает подтверждения покупателем на стороне PayPal')
+       RETURNING *`,
+      [orderId, order.currency, order.total_minor, created.paymentId, created.approvalToken],
+    );
+    return { payment: toPaymentDto(paymentRows[0]), approvalToken: created.approvalToken };
+  });
+
+  return {
+    payment: intent.payment,
+    // Относительная ссылка: клиент добавляет хост сам.
+    approvalUrl: `/api/paypal/mock/${intent.approvalToken}`,
+  };
+}
+
+/** PayPal: просмотр платежа по токену (для «страницы PayPal» до решения покупателя). */
+export async function getPaypalPaymentByToken(token: string): Promise<PaymentDto> {
+  const { rows } = await pool.query<PaymentRecord>(
+    `SELECT * FROM payments WHERE approval_token = $1 AND method = 'paypal'`,
+    [token],
+  );
+  if (!rows[0]) throw new HttpError(404, 'Платёж PayPal не найден');
+  return toPaymentDto(rows[0]);
+}
+
+/**
+ * PayPal: шаг 2 (approval). Вызывается «страницей PayPal», когда покупатель
+ * подтвердил или отклонил платёж. Идемпотентна по токену.
+ */
+export async function resolvePaypalApproval(
+  token: string,
+  decision: 'approve' | 'cancel',
+): Promise<PaymentDto> {
+  return withTransaction(async (client) => {
+    const { rows } = await client.query<PaymentRecord>(
+      `SELECT * FROM payments WHERE approval_token = $1 AND method = 'paypal' FOR UPDATE`,
+      [token],
+    );
+    const payment = rows[0];
+    if (!payment) throw new HttpError(404, 'Платёж PayPal не найден');
+
+    // Идемпотентность: повторные решения не меняют уже финальный статус.
+    if (payment.status === 'approved' || payment.status === 'cancelled') {
+      return toPaymentDto(payment);
+    }
+    if (payment.status !== 'pending') {
+      throw new HttpError(409, `Платёж уже в статусе "${payment.status}"`);
+    }
+
+    const { rows: orderRows } = await client.query<{ status: OrderStatus }>(
+      'SELECT status FROM orders WHERE id = $1 FOR UPDATE',
+      [payment.order_id],
+    );
+    const order = orderRows[0];
+    if (!order || order.status !== 'pending_payment') {
+      await client.query(
+        `UPDATE payments
+         SET status = 'cancelled', message = 'Отменён: заказ недоступен для оплаты', updated_at = now()
+         WHERE id = $1`,
+        [payment.id],
+      );
+      throw new HttpError(409, 'Заказ недоступен для оплаты');
+    }
+
+    const newStatus = decision === 'approve' ? 'approved' : 'cancelled';
+    const message =
+      decision === 'approve'
+        ? 'Подтверждён покупателем, ожидает capture'
+        : 'Покупатель отменил платёж на стороне PayPal';
+    const { rows: updatedRows } = await client.query<PaymentRecord>(
+      `UPDATE payments SET status = $2, message = $3, updated_at = now()
+       WHERE id = $1 RETURNING *`,
+      [payment.id, newStatus, message],
+    );
+    return toPaymentDto(updatedRows[0]);
+  });
+}
+
+/**
+ * PayPal: шаг 3 (capture). Завершает подтверждённый платёж: списание у шлюза,
+ * запись результата и перевод заказа в paid.
+ */
+export async function capturePaypalPayment(
+  orderId: number,
+  actor: Actor,
+): Promise<OrderPaymentResult> {
+  const { payment } = await withTransaction(async (client) => {
+    const { rows: orderRows } = await client.query<OrderRecord>(
+      'SELECT * FROM orders WHERE id = $1 FOR UPDATE',
+      [orderId],
+    );
+    const order = orderRows[0];
+    if (!order) throw new HttpError(404, 'Заказ не найден');
+    if (!canModifyAny(actor) && order.user_id !== actor.id) {
+      throw new HttpError(403, 'Нет доступа к этому заказу');
+    }
+    if (order.status !== 'pending_payment') {
+      throw new HttpError(409, `Заказ уже в статусе "${order.status}", оплата невозможна`);
+    }
+    // Бизнес-правило: минимальная сумма оплаты (100 ₽ в эквиваленте).
+    // Защитная проверка: сессии для «маленьких» заказов не создаются,
+    // но capture перепроверяет, чтобы правила шлюза не обходились.
+    assertMinimumPaymentAmount(Number(order.total_minor), order.currency);
+
+    const { rows: sessionRows } = await client.query<PaymentRecord>(
+      `SELECT * FROM payments
+       WHERE order_id = $1 AND method = 'paypal' AND status IN ('pending', 'approved')
+       ORDER BY id DESC FOR UPDATE`,
+      [orderId],
+    );
+    const session = sessionRows[0];
+    if (!session) {
+      throw new HttpError(
+        409,
+        'Активная сессия PayPal не найдена — сначала создайте платёж: POST /api/orders/:id/paypal',
+      );
+    }
+    if (session.status === 'pending') {
+      throw new HttpError(
+        409,
+        'Платёж ещё не подтверждён покупателем на стороне PayPal (шаг approval)',
+      );
+    }
+
+    const capture = capturePayment(Number(order.total_minor));
+    const { rows: updatedRows } = await client.query<PaymentRecord>(
+      `UPDATE payments SET status = $2, message = $3, updated_at = now()
+       WHERE id = $1 RETURNING *`,
+      [session.id, capture.status, capture.message],
+    );
+
+    if (capture.status === 'succeeded') {
+      await client.query(
+        `UPDATE orders SET status = 'paid', paid_at = now() WHERE id = $1`,
+        [orderId],
+      );
+    }
+    return { payment: toPaymentDto(updatedRows[0]) };
+  });
+  // Заказ читаем уже после фиксации транзакции (см. комментарий в checkout).
+  return { order: await loadOrder(orderId), payment };
+}
+
+export async function listOrders(opts: {
+  /** null — все заказы (сотрудники), иначе только заказы конкретного пользователя. */
+  userId: number | null;
+  status?: OrderStatus;
+  limit: number;
+  offset: number;
+}): Promise<{ items: OrderDto[]; total: number }> {
+  const conditions: string[] = [];
+  const params: unknown[] = [];
+  if (opts.userId !== null) {
+    params.push(opts.userId);
+    conditions.push(`o.user_id = $${params.length}`);
+  }
+  if (opts.status) {
+    params.push(opts.status);
+    conditions.push(`o.status = $${params.length}`);
+  }
+  const where = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
+  params.push(opts.limit, opts.offset);
+
+  const { rows: orderRows } = await pool.query<OrderRecord>(
+    `SELECT o.* FROM orders o ${where} ORDER BY o.id DESC
+     LIMIT $${params.length - 1} OFFSET $${params.length}`,
+    params,
+  );
+  const { rows: countRows } = await pool.query<{ total: string }>(
+    `SELECT count(*)::text AS total FROM orders o ${where}`,
+    params.slice(0, params.length - 2),
+  );
+
+  const ids = orderRows.map((row) => row.id);
+  const { rows: itemRows } = await pool.query<OrderItemRecord>(
+    `SELECT * FROM order_items WHERE order_id = ANY($1::bigint[]) ORDER BY id`,
+    [ids],
+  );
+  const { rows: refundRows } = await pool.query<RefundRecord>(
+    `SELECT * FROM refunds WHERE order_id = ANY($1::bigint[]) ORDER BY id`,
+    [ids],
+  );
+
+  const itemsByOrder = new Map<number, OrderItemRecord[]>();
+  for (const item of itemRows) {
+    const list = itemsByOrder.get(item.order_id) ?? [];
+    list.push(item);
+    itemsByOrder.set(item.order_id, list);
+  }
+  const refundsByOrder = new Map<number, RefundDto[]>();
+  for (const refund of refundRows) {
+    const list = refundsByOrder.get(refund.order_id) ?? [];
+    list.push(toRefundDto(refund));
+    refundsByOrder.set(refund.order_id, list);
+  }
+
+  return {
+    items: orderRows.map((order) =>
+      toOrderDto(
+        order,
+        itemsByOrder.get(order.id) ?? [],
+        refundsByOrder.get(order.id) ?? [],
+      ),
+    ),
+    total: Number(countRows[0].total),
+  };
+}
+
+export async function getOrderForActor(
+  orderId: number,
+  actor: Actor,
+): Promise<OrderDto> {
+  const order = await loadOrder(orderId);
+  if (!canReadAny(actor) && order.userId !== actor.id) {
+    throw new HttpError(403, 'Нет доступа к этому заказу');
+  }
+  return order;
+}

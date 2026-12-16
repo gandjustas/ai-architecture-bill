@@ -1,0 +1,135 @@
+const { before, after, test } = require('node:test')
+const assert = require('node:assert/strict')
+const { once } = require('node:events')
+const { randomUUID } = require('node:crypto')
+const { Pool } = require('pg')
+const { createApp } = require('../dist/app')
+const { PgUsers } = require('../dist/users/infrastructure/postgres')
+
+const schema = 'shop_test_' + randomUUID().replaceAll('-', '')
+const root = new Pool({connectionString: process.env.DATABASE_URL})
+const pool = new Pool({connectionString: process.env.DATABASE_URL, options: '-c search_path=' + schema})
+let server, url, admin
+const password = 'Example-password'
+
+async function request(method, path, token, body) {
+  const headers = {}
+  if (token) headers.Authorization = 'Bearer ' + token
+  if (body) headers['Content-Type'] = 'application/json'
+  const response = await fetch(url + path, { method, headers, body: JSON.stringify(body) })
+  return {status: response.status, data: response.status === 204 ? undefined : await response.json()}
+}
+async function account() {
+  const email = randomUUID() + '@example.com'
+  const result = await request('POST', '/auth/register', null, {email,password,role:'admin'})
+  assert.equal(result.status,201)
+  assert.equal(result.data.role,'buyer')
+  assert.deepEqual(Object.keys(result.data).sort(), ['email','id','role'])
+  const login = await request('POST','/auth/login',null,{email,password})
+  assert.equal(login.status,200)
+  return {email, token: login.data.token, id: result.data.id}
+}
+async function product(stock, priceKopecks = 1099) {
+  const result = await request('POST','/products',admin,{name:'Чай', priceKopecks, stock})
+  assert.equal(result.status,201)
+  return result.data
+}
+async function quantity(token, id, n) {
+  return request('PUT','/cart/items/' + id,token,{quantity:n})
+}
+async function stock(id) {
+  const {data} = await request('GET','/products')
+  return data.find(p => p.id === id).stock
+}
+before(async () => {
+  await root.query('CREATE SCHEMA ' + schema)
+  const app = await createApp(pool)
+  server = app.listen(Number(process.env.PORT), '127.0.0.1')
+  await once(server,'listening')
+  url = 'http://127.0.0.1:' + server.address().port
+  const operator = await account()
+  await new PgUsers(pool).promote(operator.email)
+  admin = operator.token
+})
+after(async () => {
+  try {
+    if (server?.listening) await new Promise(resolve => server.close(resolve))
+    await pool.end()
+    await root.query('DROP SCHEMA IF EXISTS ' + schema + ' CASCADE')
+  } finally { await root.end() }
+})
+
+test('регистрация, проверка пароля, защита корзины и управление каталогом', async () => {
+  const {email,token} = await account()
+  assert.equal((await request('POST','/auth/register',null,{email:email.toUpperCase(),password})).status,409)
+  assert.equal((await request('POST','/auth/login',null,{email,password:'incorrect'})).status,401)
+  assert.equal((await request('GET','/cart')).status,401)
+  assert.equal((await request('POST','/products',token,{name:'A',stock:1,priceKopecks:10})).status,403)
+  assert.equal((await request('POST','/products',admin,{name:'A',stock:1,priceKopecks:1.5})).status,400)
+  const item = await product(5)
+  assert.equal((await quantity(token,item.id,-1)).status,400)
+  await quantity(token,item.id,2)
+  await quantity(token,item.id,3)
+  assert.deepEqual((await request('GET','/cart',token)).data,[{productId:item.id,quantity:3}])
+  await quantity(token,item.id,0)
+  assert.equal((await request('POST','/orders',token)).status,409)
+})
+
+test('оформление, изоляция покупателей, отклонение и успешная оплата', async () => {
+  const buyer = await account()
+  const other = await account()
+  const item = await product(5)
+  await quantity(buyer.token,item.id,2)
+  const checkout = await request('POST','/orders',buyer.token)
+  assert.equal(checkout.status,201)
+  const order = checkout.data
+  assert.equal(order.status,'pending')
+  assert.equal(order.totalKopecks,2198)
+  assert.deepEqual(order.items,[{productId:item.id,quantity:2,name:item.name,priceKopecks:1099}])
+  assert.equal(await stock(item.id),3)
+  assert.deepEqual((await request('GET','/cart',buyer.token)).data,[])
+  assert.deepEqual((await request('GET','/orders',other.token)).data,[])
+  assert.deepEqual((await request('GET','/orders',buyer.token)).data,[order])
+  assert.ok((await request('GET','/orders',admin)).data.some(o => o.id === order.id))
+  const path = '/orders/' + order.id
+  assert.equal((await request('POST',path+'/pay',other.token,{cardToken:'card_success'})).status,404)
+  assert.equal((await request('POST',path+'/cancel',other.token)).status,404)
+  assert.equal((await request('POST',path+'/pay',buyer.token,{cardToken:'card_declined'})).status,402)
+  assert.equal((await request('POST',path+'/pay',buyer.token,{cardToken:'card_success'})).data.status,'paid')
+  assert.equal((await request('POST',path+'/pay',buyer.token,{cardToken:'card_success'})).status,409)
+  assert.equal((await request('POST',path+'/cancel',buyer.token)).status,409)
+  assert.equal(await stock(item.id),3)
+})
+
+test('нехватка второго товара откатывает оформление, отмена возвращает оба остатка один раз', async () => {
+  const {token} = await account()
+  const [a,b] = (await Promise.all([product(3),product(3)])).sort((a,b) => a.id.localeCompare(b.id))
+  await quantity(token,a.id,2)
+  await quantity(token,b.id,4)
+  assert.equal((await request('POST','/orders',token)).status,409)
+  assert.equal(await stock(a.id),3)
+  assert.equal(await stock(b.id),3)
+  assert.equal((await request('GET','/cart',token)).data.length,2)
+  assert.deepEqual((await request('GET','/orders',token)).data,[])
+  await quantity(token,b.id,1)
+  const {data} = await request('POST','/orders',token)
+  const path = '/orders/'+data.id
+  const cancel = () => request('POST',path+'/cancel',token)
+  const results = await Promise.all([cancel(),cancel()])
+  assert.deepEqual(results.map(r=>r.status).sort(),[200,409])
+  assert.equal(results.find(r=>r.status===200).data.status,'cancelled')
+  assert.equal((await request('POST',path+'/pay',token,{cardToken:'card_success'})).status,409)
+  assert.equal(await stock(a.id),3)
+  assert.equal(await stock(b.id),3)
+})
+
+test('при одновременной покупке последней единицы оформляется только один заказ', async () => {
+  const buyers = await Promise.all([account(),account()])
+  const item = await product(1)
+  await Promise.all(buyers.map(b => quantity(b.token,item.id,1)))
+  const results = await Promise.all(buyers.map(b => request('POST','/orders',b.token)))
+  assert.deepEqual(results.map(r=>r.status).sort(),[201,409])
+  assert.equal(await stock(item.id),0)
+  const loser = buyers[results.findIndex(r=>r.status===409)]
+  assert.deepEqual((await request('GET','/cart',loser.token)).data,[{productId:item.id,quantity:1}])
+})

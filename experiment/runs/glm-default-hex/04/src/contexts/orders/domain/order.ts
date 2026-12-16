@@ -1,0 +1,146 @@
+import { ValidationError } from '../../../shared/domain/errors';
+import {
+  Currency,
+  MinorUnits,
+  assertCurrency,
+  assertMinorUnits,
+} from '../../../shared/domain/money';
+import { EmptyOrderError, InvalidOrderTransitionError } from './errors';
+
+export type OrderStatus = 'pending_payment' | 'paid' | 'delivered' | 'canceled';
+
+export const ORDER_STATUSES: readonly OrderStatus[] = [
+  'pending_payment',
+  'paid',
+  'delivered',
+  'canceled',
+];
+
+export class OrderItem {
+  constructor(
+    public readonly productId: string,
+    public readonly title: string,
+    /** Price per unit in the ORDER's currency. */
+    public readonly unitPriceMinor: MinorUnits,
+    public readonly quantity: number,
+  ) {}
+
+  get subtotalMinor(): MinorUnits {
+    return this.unitPriceMinor * this.quantity;
+  }
+}
+
+export interface OrderItemInput {
+  productId: string;
+  title: string;
+  unitPriceMinor: MinorUnits;
+  quantity: number;
+}
+
+export interface OrderState {
+  id: string;
+  userId: string;
+  status: OrderStatus;
+  currency: Currency;
+  items: readonly OrderItem[];
+  totalMinor: MinorUnits;
+  createdAt: Date;
+}
+
+/**
+ * Aggregate root. Owns status transitions and total calculation.
+ * An order lives in a single currency: all item prices and the total are
+ * expressed in it. Mixing currencies is rejected at checkout (PlaceOrder
+ * use case validates the catalog snapshots before Order.place is called).
+ */
+export class Order {
+  private constructor(
+    public readonly id: string,
+    public readonly userId: string,
+    public readonly currency: Currency,
+    public readonly items: readonly OrderItem[],
+    public readonly totalMinor: MinorUnits,
+    private statusValue: OrderStatus,
+    public readonly createdAt: Date,
+  ) {}
+
+  get status(): OrderStatus {
+    return this.statusValue;
+  }
+
+  static place(input: {
+    id: string;
+    userId: string;
+    currency: Currency;
+    items: readonly OrderItemInput[];
+    createdAt: Date;
+  }): Order {
+    assertCurrency(input.currency);
+    if (!Array.isArray(input.items) || input.items.length === 0) {
+      throw new EmptyOrderError('An order must contain at least one item');
+    }
+    const items = input.items.map((item) => {
+      if (!Number.isInteger(item.quantity) || item.quantity <= 0) {
+        throw new ValidationError('Order item quantity must be a positive integer');
+      }
+      assertMinorUnits(item.unitPriceMinor, 'unitPriceMinor');
+      if (!Number.isSafeInteger(item.unitPriceMinor * item.quantity)) {
+        throw new ValidationError('Order item subtotal exceeds the allowed maximum');
+      }
+      const title = item.title.trim();
+      if (title.length === 0) {
+        throw new ValidationError('Order item title is required');
+      }
+      return new OrderItem(item.productId, title, item.unitPriceMinor, item.quantity);
+    });
+    const total = items.reduce((sum, item) => sum + item.subtotalMinor, 0);
+    if (!Number.isSafeInteger(total)) {
+      throw new ValidationError('Order total exceeds the allowed maximum');
+    }
+    return new Order(input.id, input.userId, input.currency, items, total, 'pending_payment', input.createdAt);
+  }
+
+  static rehydrate(state: OrderState): Order {
+    if (!ORDER_STATUSES.includes(state.status)) {
+      throw new ValidationError(`Unknown order status: ${String(state.status)}`);
+    }
+    assertCurrency(state.currency);
+    return new Order(
+      state.id,
+      state.userId,
+      state.currency,
+      state.items,
+      state.totalMinor,
+      state.status,
+      state.createdAt,
+    );
+  }
+
+  markPaid(): void {
+    if (this.statusValue !== 'pending_payment') {
+      throw new InvalidOrderTransitionError(
+        `Order ${this.id} cannot be marked as paid from status "${this.statusValue}"`,
+      );
+    }
+    this.statusValue = 'paid';
+  }
+
+  cancel(): void {
+    if (this.statusValue !== 'pending_payment' && this.statusValue !== 'paid') {
+      throw new InvalidOrderTransitionError(
+        `Only orders awaiting payment or paid (and not yet delivered) can be canceled ` +
+          `(order ${this.id} is "${this.statusValue}")`,
+      );
+    }
+    this.statusValue = 'canceled';
+  }
+
+  markDelivered(): void {
+    if (this.statusValue !== 'paid') {
+      throw new InvalidOrderTransitionError(
+        `Only paid orders can be marked as delivered (order ${this.id} is "${this.statusValue}")`,
+      );
+    }
+    this.statusValue = 'delivered';
+  }
+}

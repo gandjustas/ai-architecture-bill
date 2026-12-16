@@ -1,0 +1,101 @@
+import { Router } from 'express';
+import { asyncHandler } from '../../lib/asyncHandler';
+import { HttpError } from '../../lib/errors';
+import { parseId, parseQueryInt, requireBody, getString } from '../../lib/validate';
+import {
+  cancelOrder,
+  checkout,
+  getOrderForActor,
+  listOrders,
+  OrderStatus,
+  payOrder,
+} from './order.service';
+
+const ORDER_STATUSES: OrderStatus[] = ['pending_payment', 'paid', 'cancelled'];
+
+export const orderRouter = Router();
+
+function parseStatus(raw: unknown): OrderStatus | undefined {
+  if (raw === undefined) return undefined;
+  if (typeof raw !== 'string' || !ORDER_STATUSES.includes(raw as OrderStatus)) {
+    throw new HttpError(
+      400,
+      `Параметр "status" должен быть одним из: ${ORDER_STATUSES.join(', ')}`,
+    );
+  }
+  return raw as OrderStatus;
+}
+
+function actor(req: { user?: { id: number; role: 'customer' | 'admin' } }) {
+  return { id: req.user!.id, role: req.user!.role };
+}
+
+/** Оформление заказа из корзины (списание остатков). */
+orderRouter.post(
+  '/',
+  asyncHandler(async (req, res) => {
+    res.status(201).json(await checkout(actor(req)));
+  }),
+);
+
+/** Список заказов: покупатель видит свои, администратор — все (опционально с фильтрами). */
+orderRouter.get(
+  '/',
+  asyncHandler(async (req, res) => {
+    const status = parseStatus(req.query.status);
+    const limit = parseQueryInt(req.query.limit, 'limit', { min: 1, max: 100, default: 20 });
+    const offset = parseQueryInt(req.query.offset, 'offset', { min: 0, default: 0 });
+
+    let userId: number | null;
+    if (req.user!.role === 'admin') {
+      userId = req.query.userId === undefined ? null : parseId(req.query.userId, 'userId');
+    } else {
+      if (req.query.userId !== undefined && Number(req.query.userId) !== req.user!.id) {
+        throw new HttpError(403, 'Покупатель может просматривать только свои заказы');
+      }
+      userId = req.user!.id;
+    }
+
+    res.json(await listOrders({ userId, status, limit, offset }));
+  }),
+);
+
+function orderId(req: { params: Record<string, string> }): number {
+  return parseId(req.params.id, 'id заказа');
+}
+
+orderRouter.get(
+  '/:id',
+  asyncHandler(async (req, res) => {
+    res.json(await getOrderForActor(orderId(req), actor(req)));
+  }),
+);
+
+/** Оплата картой через шлюз-заглушку. */
+orderRouter.post(
+  '/:id/pay',
+  asyncHandler(async (req, res) => {
+    const body = requireBody(req.body);
+    const card = {
+      number: getString(body, 'number', { min: 12, max: 25 }),
+      holder: getString(body, 'holder', { min: 2, max: 100 }),
+      expiry: getString(body, 'expiry', { min: 5, max: 5 }),
+      cvc: getString(body, 'cvc', { min: 3, max: 4 }),
+    };
+    const result = await payOrder(orderId(req), actor(req), card);
+    // 402 Payment Required — шлюз отклонил платёж; заказ остаётся неоплаченным.
+    if (result.payment.status === 'failed') {
+      res.status(402).json(result);
+      return;
+    }
+    res.json(result);
+  }),
+);
+
+/** Отмена неоплаченного заказа с возвратом остатков на склад. */
+orderRouter.post(
+  '/:id/cancel',
+  asyncHandler(async (req, res) => {
+    res.json(await cancelOrder(orderId(req), actor(req)));
+  }),
+);

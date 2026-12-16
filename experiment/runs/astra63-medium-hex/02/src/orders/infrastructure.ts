@@ -1,0 +1,80 @@
+import type { PoolClient } from 'pg';
+import type { BuyerNotifications, CartRepository, OrderRepository } from './ports';
+import type { Draft, Item, Order, Status } from './domain';
+
+export class PgCarts implements CartRepository {
+  constructor(private db: PoolClient) {}
+  async lock(owner: string) {
+    await this.db.query('INSERT INTO carts(buyer_id) VALUES ($1) ON CONFLICT DO NOTHING', [owner]);
+    await this.db.query('SELECT buyer_id FROM carts WHERE buyer_id=$1 FOR UPDATE', [owner]);
+  }
+  async items(owner: string) {
+    return (await this.db.query<Item>(
+      'SELECT product_id AS "productId",quantity FROM cart_items WHERE buyer_id=$1 ORDER BY product_id',
+      [owner])).rows;
+  }
+  async set(owner: string, item: Item) {
+    if (item.quantity === 0) {
+      await this.db.query('DELETE FROM cart_items WHERE buyer_id=$1 AND product_id=$2', [owner,item.productId]);
+      return;
+    }
+    await this.db.query(`
+      INSERT INTO cart_items(buyer_id,product_id,quantity) VALUES ($1,$2,$3)
+      ON CONFLICT (buyer_id,product_id) DO UPDATE SET quantity=excluded.quantity`,
+      [owner,item.productId,item.quantity]);
+  }
+  async clear(owner: string) {
+    await this.db.query('DELETE FROM cart_items WHERE buyer_id=$1', [owner]);
+  }
+}
+
+// The database constrains total to the safe integer range. pg returns bigint as text.
+type Row = Omit<Order, 'total'> & { total: string };
+const selectOrder = `
+  SELECT o.id,o.buyer_id AS "buyerId",o.total,o.status,o.created_at AS "createdAt",
+    (SELECT json_agg(json_build_object('productId',i.product_id,'quantity',i.quantity,
+          'price',i.price,'name',i.name) ORDER BY i.product_id)
+     FROM order_items i WHERE i.order_id=o.id) AS items
+  FROM orders o`;
+
+function decode(row: Row): Order {
+  return { ...row, total: Number(row.total) };
+}
+
+export class PgOrders implements OrderRepository {
+  constructor(private db: PoolClient) {}
+  async insert(draft: Draft) {
+    const { rows } = await this.db.query<Pick<Order,'id' | 'createdAt'>>(`
+      INSERT INTO orders(buyer_id,total,status) VALUES ($1,$2,$3)
+      RETURNING id,created_at AS "createdAt"`, [draft.buyerId,draft.total,draft.status]);
+    for (const item of draft.items) {
+      await this.db.query(`
+        INSERT INTO order_items(order_id,product_id,name,price,quantity) VALUES ($1,$2,$3,$4,$5)`,
+        [rows[0].id,item.productId,item.name,item.price,item.quantity]);
+    }
+    return { ...draft, ...rows[0] };
+  }
+  async list(owner?: string) {
+    const filter = owner === undefined ? '' : ' WHERE o.buyer_id=$1';
+    const result = await this.db.query<Row>(selectOrder + filter + ' ORDER BY o.created_at DESC,o.id',
+      owner === undefined ? [] : [owner]);
+    return result.rows.map(decode);
+  }
+  async lock(id: string, owner?: string) {
+    const filter = owner === undefined ? '' : ' AND o.buyer_id=$2';
+    const result = await this.db.query<Row>(
+      selectOrder + ' WHERE o.id=$1' + filter + ' FOR UPDATE OF o',
+      owner === undefined ? [id] : [id,owner]);
+    return result.rows[0] && decode(result.rows[0]);
+  }
+  async update(id: string, status: Status) {
+    await this.db.query('UPDATE orders SET status=$2 WHERE id=$1', [id,status]);
+  }
+}
+
+export const notificationStub: BuyerNotifications = {
+  async cancelled(buyerId, orderId, refundedAmount) {
+    const refund = refundedAmount ? ' Возвращено ' + refundedAmount + ' коп.' : '';
+    console.info({ recipient: buyerId, message: 'Заказ ' + orderId + ' отменён.' + refund });
+  }
+};

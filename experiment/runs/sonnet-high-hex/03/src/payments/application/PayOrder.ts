@@ -1,0 +1,121 @@
+import { NotFoundError, ValidationError } from '../../shared/kernel/errors';
+import { Clock, EventBus, IdGenerator } from '../../shared/kernel/ports';
+import { Currency } from '../../shared/kernel/money';
+import { Principal } from '../../shared/kernel/principal';
+import { Payment, PaymentStatus } from '../domain/Payment';
+import { PaymentMethod, PaymentMethodInput, createInstrument } from '../domain/PaymentInstrument';
+import { PAYMENT_FAILED, PAYMENT_SUCCEEDED, PaymentFailed, PaymentSucceeded } from '../public-events';
+import { ChargeResult, OrderPaymentPort, PaymentProcessor, PaymentRepository } from './ports';
+
+export interface PaymentView {
+  id: string;
+  orderId: string;
+  amountKopecks: number;
+  currency: Currency;
+  method: PaymentMethod;
+  payerReference: string;
+  status: PaymentStatus;
+  failureReason: string | null;
+}
+
+export function toPaymentView(payment: Payment): PaymentView {
+  return {
+    id: payment.id,
+    orderId: payment.orderId,
+    amountKopecks: payment.amountKopecks,
+    currency: payment.currency,
+    method: payment.method,
+    payerReference: payment.payerReference,
+    status: payment.status,
+    failureReason: payment.failureReason,
+  };
+}
+
+/**
+ * Оплата заказа выбранным покупателем способом (карта или PayPal).
+ * 1) валидируем данные способа оплаты; 2) просим orders заблокировать заказ под оплату;
+ * 3) проводим платёж через процессор выбранного способа; 4) сохраняем платёж и публикуем событие,
+ * по которому orders переведёт заказ в PAID (или вернёт в ожидание оплаты).
+ */
+export class PayOrder {
+  private readonly processors: Map<PaymentMethod, PaymentProcessor>;
+
+  constructor(
+    private readonly payments: PaymentRepository,
+    private readonly orders: OrderPaymentPort,
+    processors: PaymentProcessor[],
+    private readonly events: EventBus,
+    private readonly ids: IdGenerator,
+    private readonly clock: Clock,
+  ) {
+    this.processors = new Map(processors.map((p) => [p.method, p] as const));
+  }
+
+  async execute(principal: Principal, input: { orderId: string } & PaymentMethodInput): Promise<PaymentView> {
+    const processor = this.processors.get(input.method);
+    if (!processor) throw new ValidationError(`payment method "${input.method}" is not supported`);
+
+    const instrument = createInstrument(input, this.clock.now());
+    // Сумма и валюта берутся из заказа, покупатель их не задаёт
+    const { amountKopecks, currency } = await this.orders.beginPayment(input.orderId, principal.userId);
+
+    const payment = Payment.initiate({
+      id: this.ids.next(),
+      orderId: input.orderId,
+      customerId: principal.userId,
+      amountKopecks,
+      currency,
+      method: instrument.method,
+      payerReference: instrument.reference,
+      createdAt: this.clock.now(),
+    });
+    await this.payments.save(payment);
+
+    let result: ChargeResult;
+    try {
+      result = await processor.process({ paymentId: payment.id, amountKopecks, currency, instrument });
+    } catch {
+      result = { approved: false, reason: 'Payment provider is unavailable' };
+    }
+
+    const now = this.clock.now();
+    if (result.approved) {
+      payment.succeed(result.transactionId, now);
+      await this.payments.save(payment);
+      const event: PaymentSucceeded = {
+        type: PAYMENT_SUCCEEDED,
+        occurredAt: now,
+        paymentId: payment.id,
+        orderId: payment.orderId,
+        amountKopecks,
+        currency,
+      };
+      await this.events.publish(event);
+    } else {
+      payment.fail(result.reason, now);
+      await this.payments.save(payment);
+      const event: PaymentFailed = {
+        type: PAYMENT_FAILED,
+        occurredAt: now,
+        paymentId: payment.id,
+        orderId: payment.orderId,
+        reason: result.reason,
+      };
+      await this.events.publish(event);
+    }
+    return toPaymentView(payment);
+  }
+}
+
+export class GetPayment {
+  constructor(private readonly payments: PaymentRepository) {}
+
+  async execute(principal: Principal, paymentId: string): Promise<PaymentView> {
+    const payment = await this.payments.findById(paymentId);
+    // Чужой платёж не раскрываем: для всех, кроме администратора, он «не найден»
+    if (!payment || (principal.role !== 'admin' && payment.customerId !== principal.userId)) {
+      throw new NotFoundError('Payment not found');
+    }
+    return toPaymentView(payment);
+  }
+}

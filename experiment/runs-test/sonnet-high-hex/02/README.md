@@ -1,0 +1,55 @@
+# Shop orders service
+
+Order management for an online shop. Node.js + TypeScript + Express + PostgreSQL, hexagonal architecture.
+All prices are integers in kopecks.
+
+## Run
+
+```
+DATABASE_URL=postgres://... npm run dev          # or: npm run build && npm start
+npm test                                         # needs DATABASE_URL (tests truncate the tables!)
+```
+
+Environment: `DATABASE_URL` (required), `PORT` (default 3000), `TOKEN_SECRET` (required when `NODE_ENV=production`),
+`ADMIN_EMAIL` + `ADMIN_PASSWORD` (optionally provision an administrator at startup). The schema is created at startup.
+
+## API
+
+| Method & path | Who | Notes |
+|---|---|---|
+| `POST /auth/register` `{email,password}` | anyone | always creates a customer |
+| `POST /auth/login` `{email,password}` | anyone | returns `{token,user}`; send `Authorization: Bearer <token>` |
+| `GET /products`, `GET /products/:id` | anyone | `priceKopecks`, `stock` |
+| `POST /products`, `PATCH /products/:id` | admin | `{name,description?,priceKopecks,stock}` |
+| `GET /cart`, `POST /cart/items {productId,quantity}`, `PUT /cart/items/:productId {quantity}`, `DELETE /cart/items/:productId`, `DELETE /cart` | customer | |
+| `POST /orders` | customer | checkout: creates a pending order, writes off stock, empties the cart |
+| `GET /orders`, `GET /orders/:id` | customer (own) / admin (all) | |
+| `POST /orders/:id/pay` | customer (owner) | `{"method":"card","card":{number,expMonth,expYear,cvc}}` (`method` optional for cards) or `{"method":"paypal","paypal":{"email"}}`; 200 paid, 402 declined (order stays pending) |
+| `POST /orders/:id/cancel` | owner / admin | pending or paid orders (not delivered); a paid order is refunded through the provider it was paid with (502 `refund_failed` if the provider refuses, the order stays paid); stock is returned; the customer is notified |
+| `POST /orders/:id/deliver` | admin | paid -> delivered; a delivered order can no longer be cancelled |
+
+Gateway stubs: every valid card is approved except `4000000000000002` and `4000000000009995`; PayPal (two-step create order + capture) approves every payer except e-mails starting with `declined`.
+`payments` picks a strategy per method (`payments/application/payment-methods.ts`); a new method = new strategy + gateway port.
+
+## Architecture
+
+```
+src/
+  shared/kernel/        errors, Principal, ports (Clock, IdGenerator, TransactionManager) - no dependencies
+  <context>/            users | catalog | orders | payments | notifications
+    domain/             entities and rules, no framework/DB imports
+    application/        use cases + outbound ports (repositories, gateways)
+    infrastructure/     adapters: pg-* repositories, HTTP routers (infrastructure/http), gateway adapters
+    index.ts            public API of the context (catalog, payments) - the only thing others may import
+  infrastructure/       PostgreSQL wiring (pool, transactions, schema), HTTP support
+  composition-root.ts   wires concrete adapters to use cases
+```
+
+* `orders` talks to `catalog` and `payments` only through its own ports (`CatalogGateway`, `PaymentGateway`);
+  anti-corruption adapters in `orders/infrastructure` call the public APIs (`CatalogApi`, `PaymentsApi`).
+* Contexts also talk through events: `orders` publishes `OrderCancelled` after commit (in-memory bus); `notifications` subscribes and
+  looks the recipient up through the users public API. Notification sending is a stub (log).
+* Tables of different contexts have no foreign keys between them.
+* Checkout and cancellation run in one DB transaction (stock rows are locked in id order; the order row is locked
+  with `FOR UPDATE`), so stock never goes negative and pay/cancel races are serialized.
+* `tests/architecture.test.ts` enforces the dependency rules.

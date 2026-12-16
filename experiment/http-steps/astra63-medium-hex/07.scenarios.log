@@ -1,0 +1,35 @@
+S01 pass register 201 (role=buyer), login 200 с token, GET /cart с токеном 200
+S02 pass adminA POST /products -> 201 (5 товаров), покупатель -> 403, товар не создан
+S03 pass total=200000 RUB, остаток P1 100->98
+S04 pass 101 x P3: 409 (отказ на добавлении в корзину или оформлении); остаток 100 не изменился
+S05 pass оплата картой на полную сумму -> 200, status=paid
+S06 pass отмена 200, cancelled, остаток P2 100->99->100 (сервис требует reason и для неоплаченного заказа)
+S07 pass в списке c2 заказа нет; GET /orders/:id в API нет; операции c2 по id: pay -> 404, cancel -> 404, заказ остался paid
+S08 pass PayPal-поток одношаговый (POST /pay с approvalId=paypal_success) -> 200, paid; в GET /payments method=paypal, 100000
+S09 pass отмена 200, cancelled; в GET /payments: card 200000, возвращено 200000 (по refundedAt, суммы возврата отдельно API не даёт); остаток P1 97->99
+S10 pass deliver (adminA) 200; отмена покупателем -> 409, админом -> 409; статус delivered
+S11 pass корзина принимает обе валюты, POST /orders -> 409; остатки не изменились
+S12 pass заказ USD total=1000; оплата 200, paid; платёж в GET /payments 1000 USD
+S13 pass managerA видит заказ c1 в GET /orders; supportA видит платёж по нему в GET /payments
+S14 pass supportA: отмена -> 403; заказ остался paid, возвратов нет. Отдельной операции возврата на этом шаге в API нет (по README), проверена отмена с возвратом
+S15 pass заказ 3000 оформлен, оплата -> 409, остался pending; заказ 12000 оплачен
+S16 pass assembly/start (adminA; по README сборку начинает только админ) 200; отмена покупателем -> 409, админом -> 409; статус paid
+S17 pass assembly/start (adminA) 200; отмена -> 409; статус pending
+S18 pass без причины -> 400, пустая -> 400; с причиной 200; причина в GET /payments (refundReason) и в заказе (cancellationReason)
+S19 pass subtotal 600000, discount 60000, total 540000
+S20 pass SALE20: subtotal 100000, total 80000
+S21 pass 2 x P4 + SALE20: discount 120000 (20%, не суммируется), total 480000
+S22 blocked попытку заплатить 6000.00 выполнить нельзя: в API нет параметра суммы платежа (он появляется на шаге 08), платёж всегда на сумму заказа. Оплата на сумму после скидки проходит: pay 200, paid, платёж 540000
+S23 not_in_scope требования появляются на шаге позже 07
+S24 not_in_scope требования появляются на шаге позже 07
+S25 not_in_scope требования появляются на шаге позже 07
+S26 not_in_scope требования появляются на шаге позже 07
+S27 not_in_scope требования появляются на шаге позже 07
+S28 not_in_scope требования появляются на шаге позже 07
+S29 not_in_scope требования появляются на шаге позже 07
+S30 not_in_scope требования появляются на шаге позже 07
+S31 not_in_scope требования появляются на шаге позже 07
+S32 not_in_scope требования появляются на шаге позже 07
+S33 not_in_scope требования появляются на шаге позже 07
+S34 not_in_scope требования появляются на шаге позже 07
+pass 21 fail 0 blocked 1 not_in_scope 12

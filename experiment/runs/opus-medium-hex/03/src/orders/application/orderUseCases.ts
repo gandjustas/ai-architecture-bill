@@ -1,0 +1,195 @@
+import { Actor, assertAdmin, isAdmin } from '../../shared/domain/actor';
+import { NotFoundError, ValidationError } from '../../shared/domain/errors';
+import { EventPublisher } from '../../shared/application/events';
+import { Clock, IdGenerator, TransactionRunner } from '../../shared/application/ports';
+import { Order } from '../domain/order';
+import {
+  ORDER_CANCELLED,
+  ORDER_DELIVERED,
+  ORDER_PAID,
+  ORDER_PLACED,
+  OrderCancelledEvent,
+  OrderDeliveredEvent,
+  OrderPaidEvent,
+  OrderPlacedEvent,
+} from '../contracts';
+import { CartRepository, CatalogGateway, OrderRepository } from './ports';
+import { OrderView, toOrderView } from './views';
+
+const itemsOf = (order: Order) => order.lines.map((l) => ({ productId: l.productId, quantity: l.quantity }));
+
+/** Оформление заказа из корзины со списанием остатков — одна транзакция. */
+export class PlaceOrder {
+  constructor(
+    private readonly carts: CartRepository,
+    private readonly orders: OrderRepository,
+    private readonly catalog: CatalogGateway,
+    private readonly events: EventPublisher,
+    private readonly tx: TransactionRunner,
+    private readonly ids: IdGenerator,
+    private readonly clock: Clock,
+  ) {}
+
+  async execute(actor: Actor): Promise<OrderView> {
+    const order = await this.tx.run(async () => {
+      const cart = await this.carts.get(actor.userId, { forUpdate: true });
+      if (cart.isEmpty) {
+        throw new ValidationError('Корзина пуста', 'CART_EMPTY');
+      }
+      const reserved = await this.catalog.reserve(cart.lines);
+      const now = this.clock.now();
+      const order = Order.place({
+        id: this.ids.next(),
+        customerId: actor.userId,
+        lines: reserved.map((r) => ({
+          productId: r.productId,
+          productName: r.name,
+          unitPrice: r.unitPrice,
+          quantity: r.quantity,
+        })),
+        now,
+      });
+      await this.orders.save(order);
+      cart.clear();
+      await this.carts.save(cart);
+
+      const event: OrderPlacedEvent = {
+        type: ORDER_PLACED,
+        occurredAt: now,
+        payload: { orderId: order.id, customerId: order.customerId, total: order.total.toDto(), items: itemsOf(order) },
+      };
+      await this.events.publish(event);
+      return order;
+    });
+    return toOrderView(order);
+  }
+}
+
+/**
+ * Отмена заказа до доставки: остатки возвращаются на склад, а для оплаченного
+ * заказа событие OrderCancelled несёт данные для возврата денег (их выполняет payments).
+ */
+export class CancelOrder {
+  constructor(
+    private readonly orders: OrderRepository,
+    private readonly catalog: CatalogGateway,
+    private readonly events: EventPublisher,
+    private readonly tx: TransactionRunner,
+    private readonly clock: Clock,
+  ) {}
+
+  async execute(actor: Actor, orderId: string): Promise<OrderView> {
+    const order = await this.tx.run(async () => {
+      const order = await this.orders.findById(orderId, { forUpdate: true });
+      if (!order || !order.canBeAccessedBy(actor)) {
+        throw new NotFoundError('Заказ не найден', 'ORDER_NOT_FOUND');
+      }
+      const now = this.clock.now();
+      const { refund } = order.cancel(now);
+      await this.orders.save(order);
+      await this.catalog.release(itemsOf(order));
+
+      const event: OrderCancelledEvent = {
+        type: ORDER_CANCELLED,
+        occurredAt: now,
+        payload: {
+          orderId: order.id,
+          customerId: order.customerId,
+          items: itemsOf(order),
+          refund: refund ? { paymentId: refund.paymentId, amount: refund.amount.toDto() } : null,
+        },
+      };
+      await this.events.publish(event);
+      return order;
+    });
+    return toOrderView(order);
+  }
+}
+
+/** Отметка о доставке — выставляет администратор (служба доставки). */
+export class MarkOrderDelivered {
+  constructor(
+    private readonly orders: OrderRepository,
+    private readonly events: EventPublisher,
+    private readonly tx: TransactionRunner,
+    private readonly clock: Clock,
+  ) {}
+
+  async execute(actor: Actor, orderId: string): Promise<OrderView> {
+    assertAdmin(actor);
+    const order = await this.tx.run(async () => {
+      const order = await this.orders.findById(orderId, { forUpdate: true });
+      if (!order) {
+        throw new NotFoundError('Заказ не найден', 'ORDER_NOT_FOUND');
+      }
+      const now = this.clock.now();
+      order.markDelivered(now);
+      await this.orders.save(order);
+      const event: OrderDeliveredEvent = {
+        type: ORDER_DELIVERED,
+        occurredAt: now,
+        payload: { orderId: order.id, customerId: order.customerId },
+      };
+      await this.events.publish(event);
+      return order;
+    });
+    return toOrderView(order);
+  }
+}
+
+/** Покупатель видит только свои заказы, администратор — все. */
+export class ListOrders {
+  constructor(private readonly orders: OrderRepository) {}
+
+  async execute(actor: Actor): Promise<OrderView[]> {
+    const orders = isAdmin(actor) ? await this.orders.listAll() : await this.orders.listByCustomer(actor.userId);
+    return orders.map(toOrderView);
+  }
+}
+
+export class GetOrder {
+  constructor(private readonly orders: OrderRepository) {}
+
+  async execute(actor: Actor, orderId: string): Promise<OrderView> {
+    const order = await this.orders.findById(orderId);
+    if (!order || !order.canBeAccessedBy(actor)) {
+      throw new NotFoundError('Заказ не найден', 'ORDER_NOT_FOUND');
+    }
+    return toOrderView(order);
+  }
+}
+
+/**
+ * Перевод заказа в статус «оплачен». Вызывается обработчиком события
+ * об успешной оплате (orders не знает о контексте payments напрямую).
+ */
+export class MarkOrderPaid {
+  constructor(
+    private readonly orders: OrderRepository,
+    private readonly events: EventPublisher,
+    private readonly tx: TransactionRunner,
+    private readonly clock: Clock,
+  ) {}
+
+  async execute(orderId: string, paymentId: string): Promise<void> {
+    await this.tx.run(async () => {
+      const order = await this.orders.findById(orderId, { forUpdate: true });
+      if (!order) {
+        throw new NotFoundError('Заказ не найден', 'ORDER_NOT_FOUND');
+      }
+      if (order.paymentId === paymentId) {
+        return; // идемпотентность: событие уже обработано
+      }
+      const now = this.clock.now();
+      order.markPaid(paymentId, now);
+      await this.orders.save(order);
+
+      const event: OrderPaidEvent = {
+        type: ORDER_PAID,
+        occurredAt: now,
+        payload: { orderId: order.id, customerId: order.customerId, paymentId, total: order.total.toDto() },
+      };
+      await this.events.publish(event);
+    });
+  }
+}

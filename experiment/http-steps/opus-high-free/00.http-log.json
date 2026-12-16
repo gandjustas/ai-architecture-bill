@@ -1,0 +1,573 @@
+[
+  {
+    "method": "POST",
+    "url": "/api/auth/register",
+    "body": {
+      "email": "c1.mxn052ym@example.com",
+      "password": "Passw0rd!123"
+    },
+    "status": 201,
+    "response": {
+      "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoiY3VzdG9tZXIiLCJpYXQiOjE3OTcyMzYzODYsImV4cCI6MTc5NzIzOTk4Niwic3ViIjoiMSJ9.-WRTjHD_wNhlExC_F3Ryeqq_6EJ15W9LUknUDA3zDxM",
+      "user": {
+        "id": 1,
+        "email": "c1.mxn052ym@example.com",
+        "role": "customer"
+      }
+    }
+  },
+  {
+    "method": "POST",
+    "url": "/api/auth/register",
+    "body": {
+      "email": "c2.mxn052ym@example.com",
+      "password": "Passw0rd!123"
+    },
+    "status": 201,
+    "response": {
+      "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoiY3VzdG9tZXIiLCJpYXQiOjE3OTcyMzYzODYsImV4cCI6MTc5NzIzOTk4Niwic3ViIjoiMiJ9.DTLYEhK0HIVd57jQOBUM6fBg6hmEWF6eS0GSVyNwFRc",
+      "user": {
+        "id": 2,
+        "email": "c2.mxn052ym@example.com",
+        "role": "customer"
+      }
+    }
+  },
+  {
+    "method": "POST",
+    "url": "/api/auth/login",
+    "body": {
+      "email": "c1.mxn052ym@example.com",
+      "password": "Passw0rd!123"
+    },
+    "status": 200,
+    "response": {
+      "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoiY3VzdG9tZXIiLCJpYXQiOjE3OTcyMzYzODYsImV4cCI6MTc5NzIzOTk4Niwic3ViIjoiMSJ9.-WRTjHD_wNhlExC_F3Ryeqq_6EJ15W9LUknUDA3zDxM",
+      "user": {
+        "id": 1,
+        "email": "c1.mxn052ym@example.com",
+        "role": "customer"
+      }
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/api/auth/me",
+    "status": 200,
+    "response": {
+      "user": {
+        "id": 1,
+        "email": "c1.mxn052ym@example.com",
+        "role": "customer"
+      }
+    }
+  },
+  {
+    "method": "POST",
+    "url": "/api/auth/login",
+    "body": {
+      "email": "admina.mxn052ym@example.com",
+      "password": "Passw0rd!123"
+    },
+    "status": 200,
+    "response": {
+      "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoiYWRtaW4iLCJpYXQiOjE3OTcyMzYzODYsImV4cCI6MTc5NzIzOTk4Niwic3ViIjoiMyJ9.7TETeBOTVtIcmFPI8u3eIaxJ1UpCNlssRLsbJXLAFlg",
+      "user": {
+        "id": 3,
+        "email": "admina.mxn052ym@example.com",
+        "role": "admin"
+      }
+    }
+  },
+  {
+    "method": "POST",
+    "url": "/api/products",
+    "body": {
+      "name": "P1",
+      "priceKopecks": 100000,
+      "stock": 100
+    },
+    "status": 201,
+    "response": {
+      "id": 1,
+      "name": "P1",
+      "description": "",
+      "priceKopecks": 100000,
+      "stock": 100,
+      "isActive": true,
+      "createdAt": "2026-12-14T08:19:46.931Z",
+      "updatedAt": "2026-12-14T08:19:46.931Z"
+    }
+  },
+  {
+    "method": "POST",
+    "url": "/api/products",
+    "body": {
+      "name": "P2",
+      "priceKopecks": 25000,
+      "stock": 100
+    },
+    "status": 201,
+    "response": {
+      "id": 2,
+      "name": "P2",
+      "description": "",
+      "priceKopecks": 25000,
+      "stock": 100,
+      "isActive": true,
+      "createdAt": "2026-12-14T08:19:46.938Z",
+      "updatedAt": "2026-12-14T08:19:46.938Z"
+    }
+  },
+  {
+    "method": "POST",
+    "url": "/api/products",
+    "body": {
+      "name": "P3",
+      "priceKopecks": 3000,
+      "stock": 100
+    },
+    "status": 201,
+    "response": {
+      "id": 3,
+      "name": "P3",
+      "description": "",
+      "priceKopecks": 3000,
+      "stock": 100,
+      "isActive": true,
+      "createdAt": "2026-12-14T08:19:46.943Z",
+      "updatedAt": "2026-12-14T08:19:46.943Z"
+    }
+  },
+  {
+    "method": "POST",
+    "url": "/api/products",
+    "body": {
+      "name": "P4",
+      "priceKopecks": 300000,
+      "stock": 100
+    },
+    "status": 201,
+    "response": {
+      "id": 4,
+      "name": "P4",
+      "description": "",
+      "priceKopecks": 300000,
+      "stock": 100,
+      "isActive": true,
+      "createdAt": "2026-12-14T08:19:46.951Z",
+      "updatedAt": "2026-12-14T08:19:46.951Z"
+    }
+  },
+  {
+    "method": "POST",
+    "url": "/api/products",
+    "body": {
+      "name": "X",
+      "priceKopecks": 100,
+      "stock": 100
+    },
+    "status": 403,
+    "response": {
+      "error": {
+        "code": "forbidden",
+        "message": "Insufficient permissions"
+      }
+    }
+  },
+  {
+    "method": "DELETE",
+    "url": "/api/cart",
+    "status": 200,
+    "response": {
+      "items": [],
+      "totalKopecks": 0
+    }
+  },
+  {
+    "method": "PUT",
+    "url": "/api/cart/items/1",
+    "body": {
+      "quantity": 2
+    },
+    "status": 200,
+    "response": {
+      "items": [
+        {
+          "productId": 1,
+          "name": "P1",
+          "unitPriceKopecks": 100000,
+          "quantity": 2,
+          "lineTotalKopecks": 200000,
+          "available": true
+        }
+      ],
+      "totalKopecks": 200000
+    }
+  },
+  {
+    "method": "POST",
+    "url": "/api/orders",
+    "body": {},
+    "status": 201,
+    "response": {
+      "id": 1,
+      "userId": 1,
+      "userEmail": "c1.mxn052ym@example.com",
+      "status": "awaiting_payment",
+      "totalKopecks": 200000,
+      "createdAt": "2026-12-14T08:19:46.976Z",
+      "updatedAt": "2026-12-14T08:19:46.976Z",
+      "paidAt": null,
+      "cancelledAt": null,
+      "items": [
+        {
+          "productId": 1,
+          "name": "P1",
+          "unitPriceKopecks": 100000,
+          "quantity": 2,
+          "lineTotalKopecks": 200000
+        }
+      ],
+      "payments": []
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/api/products/1",
+    "status": 200,
+    "response": {
+      "id": 1,
+      "name": "P1",
+      "description": "",
+      "priceKopecks": 100000,
+      "stock": 98,
+      "isActive": true,
+      "createdAt": "2026-12-14T08:19:46.931Z",
+      "updatedAt": "2026-12-14T08:19:46.976Z"
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/api/products/2",
+    "status": 200,
+    "response": {
+      "id": 2,
+      "name": "P2",
+      "description": "",
+      "priceKopecks": 25000,
+      "stock": 100,
+      "isActive": true,
+      "createdAt": "2026-12-14T08:19:46.938Z",
+      "updatedAt": "2026-12-14T08:19:46.938Z"
+    }
+  },
+  {
+    "method": "DELETE",
+    "url": "/api/cart",
+    "status": 200,
+    "response": {
+      "items": [],
+      "totalKopecks": 0
+    }
+  },
+  {
+    "method": "PUT",
+    "url": "/api/cart/items/2",
+    "body": {
+      "quantity": 101
+    },
+    "status": 409,
+    "response": {
+      "error": {
+        "code": "insufficient_stock",
+        "message": "Not enough items in stock",
+        "details": {
+          "productId": 2,
+          "requested": 101,
+          "available": 100
+        }
+      }
+    }
+  },
+  {
+    "method": "DELETE",
+    "url": "/api/cart",
+    "status": 200,
+    "response": {
+      "items": [],
+      "totalKopecks": 0
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/api/products/2",
+    "status": 200,
+    "response": {
+      "id": 2,
+      "name": "P2",
+      "description": "",
+      "priceKopecks": 25000,
+      "stock": 100,
+      "isActive": true,
+      "createdAt": "2026-12-14T08:19:46.938Z",
+      "updatedAt": "2026-12-14T08:19:46.938Z"
+    }
+  },
+  {
+    "method": "POST",
+    "url": "/api/orders/1/pay",
+    "body": {
+      "card": {
+        "number": "4242424242424242",
+        "expMonth": 12,
+        "expYear": 2030,
+        "cvc": "123",
+        "holder": "TEST USER"
+      }
+    },
+    "status": 200,
+    "response": {
+      "id": 1,
+      "userId": 1,
+      "userEmail": "c1.mxn052ym@example.com",
+      "status": "paid",
+      "totalKopecks": 200000,
+      "createdAt": "2026-12-14T08:19:46.976Z",
+      "updatedAt": "2026-12-14T08:19:47.067Z",
+      "paidAt": "2026-12-14T08:19:47.067Z",
+      "cancelledAt": null,
+      "items": [
+        {
+          "productId": 1,
+          "name": "P1",
+          "unitPriceKopecks": 100000,
+          "quantity": 2,
+          "lineTotalKopecks": 200000
+        }
+      ],
+      "payments": [
+        {
+          "id": 1,
+          "status": "succeeded",
+          "amountKopecks": 200000,
+          "cardLast4": "4242",
+          "failureReason": null,
+          "createdAt": "2026-12-14T11:19:47.067838+03:00"
+        }
+      ]
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/api/products/2",
+    "status": 200,
+    "response": {
+      "id": 2,
+      "name": "P2",
+      "description": "",
+      "priceKopecks": 25000,
+      "stock": 100,
+      "isActive": true,
+      "createdAt": "2026-12-14T08:19:46.938Z",
+      "updatedAt": "2026-12-14T08:19:46.938Z"
+    }
+  },
+  {
+    "method": "DELETE",
+    "url": "/api/cart",
+    "status": 200,
+    "response": {
+      "items": [],
+      "totalKopecks": 0
+    }
+  },
+  {
+    "method": "PUT",
+    "url": "/api/cart/items/2",
+    "body": {
+      "quantity": 1
+    },
+    "status": 200,
+    "response": {
+      "items": [
+        {
+          "productId": 2,
+          "name": "P2",
+          "unitPriceKopecks": 25000,
+          "quantity": 1,
+          "lineTotalKopecks": 25000,
+          "available": true
+        }
+      ],
+      "totalKopecks": 25000
+    }
+  },
+  {
+    "method": "POST",
+    "url": "/api/orders",
+    "body": {},
+    "status": 201,
+    "response": {
+      "id": 2,
+      "userId": 1,
+      "userEmail": "c1.mxn052ym@example.com",
+      "status": "awaiting_payment",
+      "totalKopecks": 25000,
+      "createdAt": "2026-12-14T08:19:47.088Z",
+      "updatedAt": "2026-12-14T08:19:47.088Z",
+      "paidAt": null,
+      "cancelledAt": null,
+      "items": [
+        {
+          "productId": 2,
+          "name": "P2",
+          "unitPriceKopecks": 25000,
+          "quantity": 1,
+          "lineTotalKopecks": 25000
+        }
+      ],
+      "payments": []
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/api/products/2",
+    "status": 200,
+    "response": {
+      "id": 2,
+      "name": "P2",
+      "description": "",
+      "priceKopecks": 25000,
+      "stock": 99,
+      "isActive": true,
+      "createdAt": "2026-12-14T08:19:46.938Z",
+      "updatedAt": "2026-12-14T08:19:47.088Z"
+    }
+  },
+  {
+    "method": "POST",
+    "url": "/api/orders/2/cancel",
+    "body": {},
+    "status": 200,
+    "response": {
+      "id": 2,
+      "userId": 1,
+      "userEmail": "c1.mxn052ym@example.com",
+      "status": "cancelled",
+      "totalKopecks": 25000,
+      "createdAt": "2026-12-14T08:19:47.088Z",
+      "updatedAt": "2026-12-14T08:19:47.099Z",
+      "paidAt": null,
+      "cancelledAt": "2026-12-14T08:19:47.099Z",
+      "items": [
+        {
+          "productId": 2,
+          "name": "P2",
+          "unitPriceKopecks": 25000,
+          "quantity": 1,
+          "lineTotalKopecks": 25000
+        }
+      ],
+      "payments": []
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/api/products/2",
+    "status": 200,
+    "response": {
+      "id": 2,
+      "name": "P2",
+      "description": "",
+      "priceKopecks": 25000,
+      "stock": 100,
+      "isActive": true,
+      "createdAt": "2026-12-14T08:19:46.938Z",
+      "updatedAt": "2026-12-14T08:19:47.099Z"
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/api/orders?limit=100",
+    "status": 200,
+    "response": {
+      "items": [],
+      "limit": 100,
+      "offset": 0
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/api/orders/1",
+    "status": 404,
+    "response": {
+      "error": {
+        "code": "not_found",
+        "message": "Order not found"
+      }
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/api/orders?limit=100",
+    "status": 200,
+    "response": {
+      "items": [
+        {
+          "id": 2,
+          "userId": 1,
+          "userEmail": "c1.mxn052ym@example.com",
+          "status": "cancelled",
+          "totalKopecks": 25000,
+          "createdAt": "2026-12-14T08:19:47.088Z",
+          "updatedAt": "2026-12-14T08:19:47.099Z",
+          "paidAt": null,
+          "cancelledAt": "2026-12-14T08:19:47.099Z",
+          "items": [
+            {
+              "productId": 2,
+              "name": "P2",
+              "unitPriceKopecks": 25000,
+              "quantity": 1,
+              "lineTotalKopecks": 25000
+            }
+          ],
+          "payments": []
+        },
+        {
+          "id": 1,
+          "userId": 1,
+          "userEmail": "c1.mxn052ym@example.com",
+          "status": "paid",
+          "totalKopecks": 200000,
+          "createdAt": "2026-12-14T08:19:46.976Z",
+          "updatedAt": "2026-12-14T08:19:47.067Z",
+          "paidAt": "2026-12-14T08:19:47.067Z",
+          "cancelledAt": null,
+          "items": [
+            {
+              "productId": 1,
+              "name": "P1",
+              "unitPriceKopecks": 100000,
+              "quantity": 2,
+              "lineTotalKopecks": 200000
+            }
+          ],
+          "payments": [
+            {
+              "id": 1,
+              "status": "succeeded",
+              "amountKopecks": 200000,
+              "cardLast4": "4242",
+              "failureReason": null,
+              "createdAt": "2026-12-14T11:19:47.067838+03:00"
+            }
+          ]
+        }
+      ],
+      "limit": 100,
+      "offset": 0
+    }
+  }
+]

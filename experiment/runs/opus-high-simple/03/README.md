@@ -1,0 +1,44 @@
+# Сервис заказов
+
+Node.js + TypeScript + Express + PostgreSQL. Весь код в `src/index.ts`, схема в `schema.sql`. Цены в минимальных единицах валюты (копейки, центы); валюта товара — RUB, USD или EUR. В корзине и заказе товары только одной валюты, оплата и возврат идут в валюте заказа.
+
+## Запуск
+
+```
+npm install
+psql "$DATABASE_URL" -f schema.sql
+npm run build
+DATABASE_URL=postgres://... npm start
+```
+
+Администратор назначается вручную после регистрации:
+
+```sql
+UPDATE users SET role = 'admin' WHERE email = 'admin@example.com';
+```
+
+## API
+
+Авторизация: заголовок `Authorization: Bearer <token>` (токен из `/login`).
+
+| Метод | Путь | Кто | Тело |
+|---|---|---|---|
+| POST | /register | все | `{email, password}` |
+| POST | /login | все | `{email, password}` → `{token}` |
+| POST | /logout | вошедший | |
+| GET | /me | вошедший | |
+| GET | /products | все | |
+| POST | /products | админ | `{name, price_kopecks, currency, stock}` |
+| PATCH | /products/:id | админ | любые из `{name, price_kopecks, currency, stock}` |
+| GET | /cart | вошедший | |
+| PUT | /cart/:productId | вошедший | `{quantity}` (0 — убрать) |
+| DELETE | /cart/:productId | вошедший | |
+| POST | /orders | вошедший | оформить заказ из корзины, остатки списываются |
+| GET | /orders | вошедший | свои заказы; админ — все |
+| GET | /orders/:id | владелец / админ | заказ с позициями |
+| POST | /orders/:id/pay | владелец | `{method: "card", card_number}` — оплата сразу; `{method: "paypal"}` → `{approve_url}` |
+| POST | /orders/:id/pay/paypal/capture | владелец | завершить оплату PayPal после одобрения покупателем |
+| POST | /orders/:id/cancel | владелец / админ | `pending` или `paid`; оплаченный — возврат денег тем же провайдером; остатки возвращаются; покупателю уходит уведомление |
+| POST | /orders/:id/deliver | админ | `paid` → `delivered`; доставленный заказ отменить нельзя |
+
+Платёжный шлюз — заглушка: карта, оканчивающаяся на `0000`, отклоняется (402), остальные проходят. PayPal — тоже заглушка: создание заказа PayPal (сумма строкой в рублях) и его capture, который всегда успешен.

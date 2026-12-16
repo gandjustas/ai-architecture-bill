@@ -1,0 +1,23 @@
+S01 pass register 201 (role=buyer), login 200 с token, GET /cart с токеном 200
+S02 blocked в API нет операции создания товара (в src/http/app.ts только GET /catalog); POST /products: admin 404, покупатель 404; POST /catalog: admin 404, покупатель 404; POST /admin/products: admin 404, покупатель 404 — это общий 404 «Маршрут не найден». Товары для остальных сценариев добавлены INSERT в таблицу products
+S03 pass totalKopecks=200000 RUB, остаток P1 100->98
+S04 pass 101 x P3: корзина принята, POST /orders -> 409; остаток 100 не изменился
+S05 pass оплата картой -> 200, status=paid (суммы в запросе оплаты на этом шаге нет, списывается вся сумма заказа)
+S06 pass отмена 200, status=cancelled, остаток P2 100->99->100 (сервис требует reason и для неоплаченного заказа)
+S07 pass в списке c2 заказа нет; GET /orders/:id в API нет (404 «Маршрут не найден» для любого пользователя), операции c2 по id: pay -> 404, cancel -> 404, заказ остался paid
+S08 pass PayPal-поток сервиса одношаговый (POST /pay с approvalId=pp_approved) -> 200, status=paid; в реестре платежей (GET /payments, поддержка) method=paypal, 100000
+S09 pass отмена 200, status=cancelled; платёж card 200000, возвращено 200000 (признак refunded=true (суммы возврата реестр на этом шаге не отдаёт)); остаток P1 97->99. Сам возврат как объект API не отдаёт (ни в ответе отмены, ни отдельным запросом)
+S10 pass deliver (adminA) 200; отмена покупателем -> 409, админом -> 409; статус остался delivered
+S11 pass корзина принимает обе валюты, POST /orders -> 409; остатки не изменились
+S12 pass заказ currency=USD totalKopecks=1000; оплата 200, paid; платёж в реестре 1000 USD
+S13 pass managerA видит заказ c1 в GET /orders; supportA видит платёж по нему в GET /payments (регионов на этом шаге нет: менеджер видит все заказы, поддержка — все платежи)
+S14 pass supportA: отмена -> 403; заказ остался paid, возвратов нет (отдельной операции возврата в API на этом шаге нет, возврат делается только отменой)
+S15 pass заказ 3000 оформлен, оплата -> 409, остался pending; заказ 12000 оплачен
+S16 pass start-assembly (managerA) 200; отмена покупателем -> 409, админом -> 409; статус paid
+S17 pass start-assembly (adminA) 200; отмена -> 409; статус pending
+S18 pass [засчитано на грани, как в итоговой проверке http-check; pass держится на SQL, а не на API] без причины -> 400, пустая -> 400; с причиной 200, cancelled, возврат 25000. Но причина через HTTP не видна нигде: возвраты API не отдаёт, в заказе (ответ отмены и GET /orders) и в реестре GET /payments поля причины нет. В БД refunds.reason=«передумал»: true (проверено SELECT)
+S19 pass subtotal 600000, discountPercent 10, discount 60000, total 540000
+S20 pass SALE20: subtotal 100000, total 80000
+S21 pass 2 x P4 + SALE20: discountPercent 20, total 480000
+S22 pass на этом шаге сумму платежа клиент не задаёт (amountKopecks появляется на шаге 08), попытку заплатить 6000.00 выполнить нельзя — переплата невозможна по построению; оплата -> 200, paid, в реестре платёж ровно 540000
+step 07: pass 21 fail 0 blocked 1 not_in_scope 12

@@ -1,0 +1,26 @@
+import { AppError } from '../shared/errors';
+import type { PaymentPort, PaymentRequest } from './contract';
+import type { CardGateway, PayPalGateway, PaymentsRepository } from './ports';
+
+export class Payments implements PaymentPort {
+  constructor(
+    private readonly cards: CardGateway,
+    private readonly paypal: PayPalGateway,
+    private readonly repository: PaymentsRepository,
+  ) {}
+
+  async charge(input: PaymentRequest): Promise<void> {
+    const reference = input.method === 'card' ? await this.cards.charge(input) : await this.paypal.capture(input);
+    if (reference === null) {
+      const provider = input.method === 'card' ? 'Card' : 'PayPal';
+      throw new AppError('PAYMENT_DECLINED', `${provider} payment declined`);
+    }
+
+    await this.repository.insert({
+      orderId: input.orderId,
+      amountKopecks: input.amountKopecks,
+      method: input.method,
+      reference,
+    });
+  }
+}

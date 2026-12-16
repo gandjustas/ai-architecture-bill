@@ -1,0 +1,286 @@
+[
+ {
+  "method": "POST",
+  "path": "/auth/login",
+  "status": 200,
+  "body": {
+   "user": {
+    "id": "1",
+    "email": "admina@test.ru",
+    "name": "Admin A",
+    "role": "admin",
+    "createdAt": "2026-12-14T08:18:22.411Z"
+   },
+   "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxIiwicm9sZSI6ImFkbWluIiwiaWF0IjoxNzk3MjM2MzAyLCJleHAiOjE3OTc4NDExMDJ9.C9gaZ55AKMzNrQ5OcSPiVYvZqgAbmnOpjkkY1175czk"
+  }
+ },
+ {
+  "method": "POST",
+  "path": "/auth/register",
+  "status": 201,
+  "body": {
+   "user": {
+    "id": "2",
+    "email": "c1@test.ru",
+    "name": "C1",
+    "role": "customer",
+    "createdAt": "2026-12-14T08:18:22.568Z"
+   },
+   "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIyIiwicm9sZSI6ImN1c3RvbWVyIiwiaWF0IjoxNzk3MjM2MzAyLCJleHAiOjE3OTc4NDExMDJ9.iqSTrPExcHlBzBLFSECxu2Wys8fT5WsF_ptBqaZtHtU"
+  }
+ },
+ {
+  "method": "POST",
+  "path": "/auth/register",
+  "status": 201,
+  "body": {
+   "user": {
+    "id": "3",
+    "email": "c2@test.ru",
+    "name": "C2",
+    "role": "customer",
+    "createdAt": "2026-12-14T08:18:22.624Z"
+   },
+   "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIzIiwicm9sZSI6ImN1c3RvbWVyIiwiaWF0IjoxNzk3MjM2MzAyLCJleHAiOjE3OTc4NDExMDJ9.-ai2LmIj1Ls_5pl4wOntcAPX3JzfFtRy7_IvPugGPcA"
+  }
+ },
+ {
+  "method": "POST",
+  "path": "/auth/login",
+  "status": 200,
+  "body": {
+   "user": {
+    "id": "2",
+    "email": "c1@test.ru",
+    "name": "C1",
+    "role": "customer",
+    "createdAt": "2026-12-14T08:18:22.568Z"
+   },
+   "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIyIiwicm9sZSI6ImN1c3RvbWVyIiwiaWF0IjoxNzk3MjM2MzAyLCJleHAiOjE3OTc4NDExMDJ9.iqSTrPExcHlBzBLFSECxu2Wys8fT5WsF_ptBqaZtHtU"
+  }
+ },
+ {
+  "method": "POST",
+  "path": "/auth/login",
+  "status": 200,
+  "body": {
+   "user": {
+    "id": "3",
+    "email": "c2@test.ru",
+    "name": "C2",
+    "role": "customer",
+    "createdAt": "2026-12-14T08:18:22.624Z"
+   },
+   "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIzIiwicm9sZSI6ImN1c3RvbWVyIiwiaWF0IjoxNzk3MjM2MzAyLCJleHAiOjE3OTc4NDExMDJ9.-ai2LmIj1Ls_5pl4wOntcAPX3JzfFtRy7_IvPugGPcA"
+  }
+ },
+ {
+  "method": "POST",
+  "path": "/products",
+  "status": 201,
+  "body": {
+   "id": "1",
+   "name": "P1",
+   "description": null,
+   "priceKopecks": 100000,
+   "stock": 100,
+   "createdAt": "2026-12-14T08:18:22.725Z"
+  }
+ },
+ {
+  "method": "POST",
+  "path": "/products",
+  "status": 201,
+  "body": {
+   "id": "2",
+   "name": "P2",
+   "description": null,
+   "priceKopecks": 25000,
+   "stock": 100,
+   "createdAt": "2026-12-14T08:18:22.729Z"
+  }
+ },
+ {
+  "method": "POST",
+  "path": "/products",
+  "status": 201,
+  "body": {
+   "id": "3",
+   "name": "P3",
+   "description": null,
+   "priceKopecks": 3000,
+   "stock": 100,
+   "createdAt": "2026-12-14T08:18:22.733Z"
+  }
+ },
+ {
+  "method": "POST",
+  "path": "/products",
+  "status": 201,
+  "body": {
+   "id": "4",
+   "name": "P4",
+   "description": null,
+   "priceKopecks": 300000,
+   "stock": 100,
+   "createdAt": "2026-12-14T08:18:22.739Z"
+  }
+ },
+ {
+  "method": "POST",
+  "path": "/products",
+  "status": 403,
+  "body": {
+   "error": "Доступно только администратору"
+  }
+ },
+ {
+  "method": "GET",
+  "path": "/products/1",
+  "status": 200,
+  "body": {
+   "id": "1",
+   "name": "P1",
+   "description": null,
+   "priceKopecks": 100000,
+   "stock": 100,
+   "createdAt": "2026-12-14T08:18:22.725Z"
+  }
+ },
+ {
+  "method": "DELETE",
+  "path": "/cart",
+  "status": 200,
+  "body": {
+   "items": [],
+   "totalKopecks": 0
+  }
+ },
+ {
+  "method": "POST",
+  "path": "/cart/items",
+  "status": 201,
+  "body": {
+   "items": [],
+   "totalKopecks": 0
+  }
+ },
+ {
+  "method": "POST",
+  "path": "/orders",
+  "status": 500,
+  "body": {
+   "error": "Внутренняя ошибка сервера"
+  },
+  "cause": " [лог сервиса: error: invalid input syntax for type bigint: \"{\"id\":2,\"role\":\"customer\"}\"]"
+ },
+ {
+  "method": "GET",
+  "path": "/products/1",
+  "status": 200,
+  "body": {
+   "id": "1",
+   "name": "P1",
+   "description": null,
+   "priceKopecks": 100000,
+   "stock": 100,
+   "createdAt": "2026-12-14T08:18:22.725Z"
+  }
+ },
+ {
+  "method": "GET",
+  "path": "/products/2",
+  "status": 200,
+  "body": {
+   "id": "2",
+   "name": "P2",
+   "description": null,
+   "priceKopecks": 25000,
+   "stock": 100,
+   "createdAt": "2026-12-14T08:18:22.729Z"
+  }
+ },
+ {
+  "method": "DELETE",
+  "path": "/cart",
+  "status": 200,
+  "body": {
+   "items": [],
+   "totalKopecks": 0
+  }
+ },
+ {
+  "method": "POST",
+  "path": "/cart/items",
+  "status": 409,
+  "body": {
+   "error": "Недостаточно товара на складе",
+   "details": {
+    "productId": 2,
+    "available": 100
+   }
+  }
+ },
+ {
+  "method": "DELETE",
+  "path": "/cart",
+  "status": 200,
+  "body": {
+   "items": [],
+   "totalKopecks": 0
+  }
+ },
+ {
+  "method": "GET",
+  "path": "/products/2",
+  "status": 200,
+  "body": {
+   "id": "2",
+   "name": "P2",
+   "description": null,
+   "priceKopecks": 25000,
+   "stock": 100,
+   "createdAt": "2026-12-14T08:18:22.729Z"
+  }
+ },
+ {
+  "method": "GET",
+  "path": "/products/2",
+  "status": 200,
+  "body": {
+   "id": "2",
+   "name": "P2",
+   "description": null,
+   "priceKopecks": 25000,
+   "stock": 100,
+   "createdAt": "2026-12-14T08:18:22.729Z"
+  }
+ },
+ {
+  "method": "DELETE",
+  "path": "/cart",
+  "status": 200,
+  "body": {
+   "items": [],
+   "totalKopecks": 0
+  }
+ },
+ {
+  "method": "POST",
+  "path": "/cart/items",
+  "status": 201,
+  "body": {
+   "items": [],
+   "totalKopecks": 0
+  }
+ },
+ {
+  "method": "POST",
+  "path": "/orders",
+  "status": 500,
+  "body": {
+   "error": "Внутренняя ошибка сервера"
+  },
+  "cause": " [лог сервиса: error: invalid input syntax for type bigint: \"{\"id\":2,\"role\":\"customer\"}\"]"
+ }
+]

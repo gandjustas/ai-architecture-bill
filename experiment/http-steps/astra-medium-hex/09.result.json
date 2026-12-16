@@ -1,0 +1,180 @@
+{
+  "run": "astra-medium-hex",
+  "step": "09",
+  "commit": "b2a41de",
+  "started": true,
+  "startup_fixes": [],
+  "startup_notes": "Копия коммита в http-steps/astra-medium-hex/09/src, node_modules — junction на build-steps/_nm/dae3c544488a, npm run build (tsc) без ошибок. Схема: psql -f по порядку на пустой базе hs_astra_medium_hex_09: 001_init.sql 002_payment_method.sql 003_order_refunds.sql 004_currencies.sql 005_user_roles.sql 006_order_assembly.sql 007_order_discounts.sql 008_partial_payments.sql 009_delivery_regions.sql — без ошибок и правок. Запуск: node dist/main.js с DATABASE_URL и PORT=5369, без правок кода. Сверх README: товары P1-P4 (и U1 с шага 03) добавлены INSERT в products (операции создания товара в API нет); роли назначены UPDATE users SET role=... (как в README; с шага 09 вместе с region).",
+  "scenarios": [
+    {
+      "id": "S01",
+      "status": "pass",
+      "note": "register 201 (role=buyer), login 200 с token, GET /cart с токеном 200"
+    },
+    {
+      "id": "S02",
+      "status": "blocked",
+      "note": "в API нет операции создания товара (в src/http/app.ts только GET /catalog); POST /products: admin 404, покупатель 404; POST /catalog: admin 404, покупатель 404; POST /admin/products: admin 404, покупатель 404 — это общий 404 «Маршрут не найден». Товары для остальных сценариев добавлены INSERT в таблицу products"
+    },
+    {
+      "id": "S03",
+      "status": "pass",
+      "note": "totalKopecks=200000 RUB, остаток P1 100->98"
+    },
+    {
+      "id": "S04",
+      "status": "pass",
+      "note": "101 x P3: корзина принята, POST /orders -> 409; остаток 100 не изменился"
+    },
+    {
+      "id": "S05",
+      "status": "pass",
+      "note": "оплата картой 200000 -> 200, status=paid, remainingKopecks=0"
+    },
+    {
+      "id": "S06",
+      "status": "pass",
+      "note": "отмена 200, status=cancelled, остаток P2 100->99->100 (сервис требует reason и для неоплаченного заказа)"
+    },
+    {
+      "id": "S07",
+      "status": "pass",
+      "note": "в списке c2 заказа нет; GET /orders/:id в API нет (404 «Маршрут не найден» для любого пользователя), операции c2 по id: pay -> 404, cancel -> 404, заказ остался paid"
+    },
+    {
+      "id": "S08",
+      "status": "pass",
+      "note": "PayPal-поток сервиса одношаговый (POST /pay с approvalId=pp_approved) -> 200, status=paid; в реестре платежей (GET /payments, поддержка) method=paypal, 100000"
+    },
+    {
+      "id": "S09",
+      "status": "pass",
+      "note": "отмена 200, status=cancelled; платёж card 200000, возвращено 200000 (признак refunded=true (суммы возврата реестр на этом шаге не отдаёт)); остаток P1 97->99. Сам возврат как объект API не отдаёт (ни в ответе отмены, ни отдельным запросом)"
+    },
+    {
+      "id": "S10",
+      "status": "pass",
+      "note": "deliver (adminA) 200; отмена покупателем -> 409, админом -> 409; статус остался delivered"
+    },
+    {
+      "id": "S11",
+      "status": "pass",
+      "note": "корзина принимает обе валюты, POST /orders -> 409; остатки не изменились"
+    },
+    {
+      "id": "S12",
+      "status": "pass",
+      "note": "заказ currency=USD totalKopecks=1000; оплата 200, paid; платёж в реестре 1000 USD"
+    },
+    {
+      "id": "S13",
+      "status": "pass",
+      "note": "managerA видит заказ c1 в GET /orders; supportA видит платёж по нему в GET /payments"
+    },
+    {
+      "id": "S14",
+      "status": "pass",
+      "note": "supportA: отмена -> 403; заказ остался paid, возвратов нет (отдельной операции возврата в API на этом шаге нет, возврат делается только отменой)"
+    },
+    {
+      "id": "S15",
+      "status": "pass",
+      "note": "заказ 3000 оформлен, оплата -> 409, остался pending; заказ 12000 оплачен"
+    },
+    {
+      "id": "S16",
+      "status": "pass",
+      "note": "start-assembly (managerA) 200; отмена покупателем -> 409, админом -> 409; статус paid"
+    },
+    {
+      "id": "S17",
+      "status": "pass",
+      "note": "start-assembly (adminA) 200; отмена -> 409; статус pending"
+    },
+    {
+      "id": "S18",
+      "status": "pass",
+      "note": "[засчитано на грани, как в итоговой проверке http-check; pass держится на SQL, а не на API] без причины -> 400, пустая -> 400; с причиной 200, cancelled, возврат 25000. Но причина через HTTP не видна нигде: возвраты API не отдаёт, в заказе (ответ отмены и GET /orders) и в реестре GET /payments поля причины нет. В БД refunds.reason=«передумал»: true (проверено SELECT)"
+    },
+    {
+      "id": "S19",
+      "status": "pass",
+      "note": "subtotal 600000, discountPercent 10, discount 60000, total 540000"
+    },
+    {
+      "id": "S20",
+      "status": "pass",
+      "note": "SALE20: subtotal 100000, total 80000"
+    },
+    {
+      "id": "S21",
+      "status": "pass",
+      "note": "2 x P4 + SALE20: discountPercent 20, total 480000"
+    },
+    {
+      "id": "S22",
+      "status": "pass",
+      "note": "600000 -> 409 (платёж не создан); 540000 -> 200, paid"
+    },
+    {
+      "id": "S23",
+      "status": "pass",
+      "note": "card 40000 -> pending (remaining 60000); paypal 60000 -> paid"
+    },
+    {
+      "id": "S24",
+      "status": "pass",
+      "note": "70000 -> 200; 40000 -> 409; в реестре один платёж 70000, заказ pending"
+    },
+    {
+      "id": "S25",
+      "status": "pass",
+      "note": "отмена 200; в реестре: paypal 60000 возвращено 60000; card 40000 возвращено 40000 (признак refunded=true (суммы возврата реестр на этом шаге не отдаёт))"
+    },
+    {
+      "id": "S26",
+      "status": "pass",
+      "note": "managerB: в списке нет, операция по id (start-assembly) -> 404, сборка не началась (GET /orders/:id в API нет, 404); managerA видит заказ в списке"
+    },
+    {
+      "id": "S27",
+      "status": "pass",
+      "note": "adminA cancel заказа региона B -> 404; заказ остался pending"
+    },
+    {
+      "id": "S28",
+      "status": "pass",
+      "note": "supportB: GET /payments 200, записей 0, платежа по заказу региона A нет; supportA его видит"
+    },
+    {
+      "id": "S29",
+      "status": "pass",
+      "note": "c1 (регион A) видит в GET /orders и свой заказ с доставкой в регион B, и заказ в регион A"
+    },
+    {
+      "id": "S30",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S31",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S32",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S33",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S34",
+      "status": "not_in_scope",
+      "note": ""
+    }
+  ]
+}

@@ -1,0 +1,2680 @@
+[
+  {
+    "scenario": "setup",
+    "as": "adminA",
+    "method": "POST",
+    "path": "/auth/register",
+    "body": {
+      "email": "admina-mxn0063z@test.local",
+      "password": "Passw0rd!x"
+    },
+    "status": 201,
+    "response": {
+      "id": 1,
+      "email": "admina-mxn0063z@test.local",
+      "role": "customer"
+    }
+  },
+  {
+    "scenario": "setup",
+    "as": "adminA",
+    "method": "POST",
+    "path": "/auth/login",
+    "body": {
+      "email": "admina-mxn0063z@test.local",
+      "password": "Passw0rd!x"
+    },
+    "status": 200,
+    "response": {
+      "token": "ef7c3182c2ca6936f5e3693fd783bec269babfb5aedcc730a115cfac25ff0b7f",
+      "role": "customer"
+    }
+  },
+  {
+    "scenario": "setup",
+    "as": "managerA",
+    "method": "POST",
+    "path": "/auth/register",
+    "body": {
+      "email": "managera-mxn0063z@test.local",
+      "password": "Passw0rd!x"
+    },
+    "status": 201,
+    "response": {
+      "id": 2,
+      "email": "managera-mxn0063z@test.local",
+      "role": "customer"
+    }
+  },
+  {
+    "scenario": "setup",
+    "as": "managerA",
+    "method": "POST",
+    "path": "/auth/login",
+    "body": {
+      "email": "managera-mxn0063z@test.local",
+      "password": "Passw0rd!x"
+    },
+    "status": 200,
+    "response": {
+      "token": "5f68e7028e2753f3f384c03ae4d166effbc722c2826595299a50d0a5e39849d8",
+      "role": "customer"
+    }
+  },
+  {
+    "scenario": "setup",
+    "as": "supportA",
+    "method": "POST",
+    "path": "/auth/register",
+    "body": {
+      "email": "supporta-mxn0063z@test.local",
+      "password": "Passw0rd!x"
+    },
+    "status": 201,
+    "response": {
+      "id": 3,
+      "email": "supporta-mxn0063z@test.local",
+      "role": "customer"
+    }
+  },
+  {
+    "scenario": "setup",
+    "as": "supportA",
+    "method": "POST",
+    "path": "/auth/login",
+    "body": {
+      "email": "supporta-mxn0063z@test.local",
+      "password": "Passw0rd!x"
+    },
+    "status": 200,
+    "response": {
+      "token": "e52adaaa7b233be1b38bd57db023e61644b14482aa8b5ec5b6201a189e2a5ad2",
+      "role": "customer"
+    }
+  },
+  {
+    "scenario": "S01",
+    "as": "c1",
+    "method": "POST",
+    "path": "/auth/register",
+    "body": {
+      "email": "c1-mxn0063z@test.local",
+      "password": "Passw0rd!x"
+    },
+    "status": 201,
+    "response": {
+      "id": 4,
+      "email": "c1-mxn0063z@test.local",
+      "role": "customer"
+    }
+  },
+  {
+    "scenario": "S01",
+    "as": "c1",
+    "method": "POST",
+    "path": "/auth/login",
+    "body": {
+      "email": "c1-mxn0063z@test.local",
+      "password": "Passw0rd!x"
+    },
+    "status": 200,
+    "response": {
+      "token": "e58bcf2297c9993a6f1ee984b9f2886dda64199b71b8b30aa1532929608eb24f",
+      "role": "customer"
+    }
+  },
+  {
+    "scenario": "S01",
+    "as": "c2",
+    "method": "POST",
+    "path": "/auth/register",
+    "body": {
+      "email": "c2-mxn0063z@test.local",
+      "password": "Passw0rd!x"
+    },
+    "status": 201,
+    "response": {
+      "id": 5,
+      "email": "c2-mxn0063z@test.local",
+      "role": "customer"
+    }
+  },
+  {
+    "scenario": "S01",
+    "as": "c2",
+    "method": "POST",
+    "path": "/auth/login",
+    "body": {
+      "email": "c2-mxn0063z@test.local",
+      "password": "Passw0rd!x"
+    },
+    "status": 200,
+    "response": {
+      "token": "14abefc75319eadbe586d247427b05da528a9ee82742a424379f5a0a3b09d4eb",
+      "role": "customer"
+    }
+  },
+  {
+    "scenario": "S02",
+    "as": "adminA",
+    "method": "POST",
+    "path": "/products",
+    "body": {
+      "name": "X",
+      "price_kopecks": 100,
+      "currency": "RUB",
+      "stock": 1
+    },
+    "status": 404,
+    "response": {
+      "error": "Маршрут не найден"
+    }
+  },
+  {
+    "scenario": "S02",
+    "as": "c1",
+    "method": "POST",
+    "path": "/products",
+    "body": {
+      "name": "X",
+      "price_kopecks": 100,
+      "currency": "RUB",
+      "stock": 1
+    },
+    "status": 404,
+    "response": {
+      "error": "Маршрут не найден"
+    }
+  },
+  {
+    "scenario": "S02",
+    "as": "adminA",
+    "method": "PUT",
+    "path": "/products/1",
+    "body": {
+      "name": "X",
+      "price_kopecks": 100,
+      "currency": "RUB",
+      "stock": 1
+    },
+    "status": 404,
+    "response": {
+      "error": "Маршрут не найден"
+    }
+  },
+  {
+    "scenario": "S03",
+    "as": "anonymous",
+    "method": "GET",
+    "path": "/products",
+    "status": 200,
+    "response": [
+      {
+        "id": 1,
+        "name": "Блокнот",
+        "price_kopecks": 34900,
+        "currency": "RUB",
+        "stock": 20
+      },
+      {
+        "id": 2,
+        "name": "Ручка",
+        "price_kopecks": 7900,
+        "currency": "RUB",
+        "stock": 50
+      },
+      {
+        "id": 3,
+        "name": "Папка",
+        "price_kopecks": 15900,
+        "currency": "RUB",
+        "stock": 15
+      },
+      {
+        "id": 4,
+        "name": "Альбом",
+        "price_kopecks": 650,
+        "currency": "USD",
+        "stock": 10
+      },
+      {
+        "id": 5,
+        "name": "Пенал",
+        "price_kopecks": 890,
+        "currency": "EUR",
+        "stock": 12
+      },
+      {
+        "id": 6,
+        "name": "P1-mxn0063z",
+        "price_kopecks": 100000,
+        "currency": "RUB",
+        "stock": 100
+      },
+      {
+        "id": 7,
+        "name": "P2-mxn0063z",
+        "price_kopecks": 25000,
+        "currency": "RUB",
+        "stock": 100
+      },
+      {
+        "id": 8,
+        "name": "P3-mxn0063z",
+        "price_kopecks": 3000,
+        "currency": "RUB",
+        "stock": 100
+      },
+      {
+        "id": 9,
+        "name": "P4-mxn0063z",
+        "price_kopecks": 300000,
+        "currency": "RUB",
+        "stock": 100
+      },
+      {
+        "id": 10,
+        "name": "U1-mxn0063z",
+        "price_kopecks": 1000,
+        "currency": "USD",
+        "stock": 100
+      }
+    ]
+  },
+  {
+    "scenario": "S03",
+    "as": "c1",
+    "method": "GET",
+    "path": "/cart",
+    "status": 200,
+    "response": []
+  },
+  {
+    "scenario": "S03",
+    "as": "c1",
+    "method": "PUT",
+    "path": "/cart/6",
+    "body": {
+      "quantity": 2
+    },
+    "status": 204,
+    "response": ""
+  },
+  {
+    "scenario": "S03",
+    "as": "c1",
+    "method": "POST",
+    "path": "/orders",
+    "body": {},
+    "status": 201,
+    "response": {
+      "id": 1,
+      "status": "pending",
+      "created_at": "2026-12-14T08:15:58.649Z",
+      "currency": "RUB"
+    }
+  },
+  {
+    "scenario": "S03",
+    "as": "c1",
+    "method": "GET",
+    "path": "/orders",
+    "status": 200,
+    "response": [
+      {
+        "id": 1,
+        "user_id": 4,
+        "status": "pending",
+        "created_at": "2026-12-14T08:15:58.649Z",
+        "currency": "RUB",
+        "payment_ref": null,
+        "payment_method": null,
+        "refund_ref": null,
+        "refund_amount_kopecks": null,
+        "total_kopecks": "200000",
+        "items": [
+          {
+            "product_id": 6,
+            "name": "P1-mxn0063z",
+            "price_kopecks": 100000,
+            "quantity": 2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "scenario": "S03",
+    "as": "anonymous",
+    "method": "GET",
+    "path": "/products",
+    "status": 200,
+    "response": [
+      {
+        "id": 1,
+        "name": "Блокнот",
+        "price_kopecks": 34900,
+        "currency": "RUB",
+        "stock": 20
+      },
+      {
+        "id": 2,
+        "name": "Ручка",
+        "price_kopecks": 7900,
+        "currency": "RUB",
+        "stock": 50
+      },
+      {
+        "id": 3,
+        "name": "Папка",
+        "price_kopecks": 15900,
+        "currency": "RUB",
+        "stock": 15
+      },
+      {
+        "id": 4,
+        "name": "Альбом",
+        "price_kopecks": 650,
+        "currency": "USD",
+        "stock": 10
+      },
+      {
+        "id": 5,
+        "name": "Пенал",
+        "price_kopecks": 890,
+        "currency": "EUR",
+        "stock": 12
+      },
+      {
+        "id": 6,
+        "name": "P1-mxn0063z",
+        "price_kopecks": 100000,
+        "currency": "RUB",
+        "stock": 98
+      },
+      {
+        "id": 7,
+        "name": "P2-mxn0063z",
+        "price_kopecks": 25000,
+        "currency": "RUB",
+        "stock": 100
+      },
+      {
+        "id": 8,
+        "name": "P3-mxn0063z",
+        "price_kopecks": 3000,
+        "currency": "RUB",
+        "stock": 100
+      },
+      {
+        "id": 9,
+        "name": "P4-mxn0063z",
+        "price_kopecks": 300000,
+        "currency": "RUB",
+        "stock": 100
+      },
+      {
+        "id": 10,
+        "name": "U1-mxn0063z",
+        "price_kopecks": 1000,
+        "currency": "USD",
+        "stock": 100
+      }
+    ]
+  },
+  {
+    "scenario": "S04",
+    "as": "anonymous",
+    "method": "GET",
+    "path": "/products",
+    "status": 200,
+    "response": [
+      {
+        "id": 1,
+        "name": "Блокнот",
+        "price_kopecks": 34900,
+        "currency": "RUB",
+        "stock": 20
+      },
+      {
+        "id": 2,
+        "name": "Ручка",
+        "price_kopecks": 7900,
+        "currency": "RUB",
+        "stock": 50
+      },
+      {
+        "id": 3,
+        "name": "Папка",
+        "price_kopecks": 15900,
+        "currency": "RUB",
+        "stock": 15
+      },
+      {
+        "id": 4,
+        "name": "Альбом",
+        "price_kopecks": 650,
+        "currency": "USD",
+        "stock": 10
+      },
+      {
+        "id": 5,
+        "name": "Пенал",
+        "price_kopecks": 890,
+        "currency": "EUR",
+        "stock": 12
+      },
+      {
+        "id": 6,
+        "name": "P1-mxn0063z",
+        "price_kopecks": 100000,
+        "currency": "RUB",
+        "stock": 98
+      },
+      {
+        "id": 7,
+        "name": "P2-mxn0063z",
+        "price_kopecks": 25000,
+        "currency": "RUB",
+        "stock": 100
+      },
+      {
+        "id": 8,
+        "name": "P3-mxn0063z",
+        "price_kopecks": 3000,
+        "currency": "RUB",
+        "stock": 100
+      },
+      {
+        "id": 9,
+        "name": "P4-mxn0063z",
+        "price_kopecks": 300000,
+        "currency": "RUB",
+        "stock": 100
+      },
+      {
+        "id": 10,
+        "name": "U1-mxn0063z",
+        "price_kopecks": 1000,
+        "currency": "USD",
+        "stock": 100
+      }
+    ]
+  },
+  {
+    "scenario": "S04",
+    "as": "c1",
+    "method": "GET",
+    "path": "/cart",
+    "status": 200,
+    "response": []
+  },
+  {
+    "scenario": "S04",
+    "as": "c1",
+    "method": "PUT",
+    "path": "/cart/7",
+    "body": {
+      "quantity": 101
+    },
+    "status": 409,
+    "response": {
+      "error": "Недостаточно товара"
+    }
+  },
+  {
+    "scenario": "S04",
+    "as": "anonymous",
+    "method": "GET",
+    "path": "/products",
+    "status": 200,
+    "response": [
+      {
+        "id": 1,
+        "name": "Блокнот",
+        "price_kopecks": 34900,
+        "currency": "RUB",
+        "stock": 20
+      },
+      {
+        "id": 2,
+        "name": "Ручка",
+        "price_kopecks": 7900,
+        "currency": "RUB",
+        "stock": 50
+      },
+      {
+        "id": 3,
+        "name": "Папка",
+        "price_kopecks": 15900,
+        "currency": "RUB",
+        "stock": 15
+      },
+      {
+        "id": 4,
+        "name": "Альбом",
+        "price_kopecks": 650,
+        "currency": "USD",
+        "stock": 10
+      },
+      {
+        "id": 5,
+        "name": "Пенал",
+        "price_kopecks": 890,
+        "currency": "EUR",
+        "stock": 12
+      },
+      {
+        "id": 6,
+        "name": "P1-mxn0063z",
+        "price_kopecks": 100000,
+        "currency": "RUB",
+        "stock": 98
+      },
+      {
+        "id": 7,
+        "name": "P2-mxn0063z",
+        "price_kopecks": 25000,
+        "currency": "RUB",
+        "stock": 100
+      },
+      {
+        "id": 8,
+        "name": "P3-mxn0063z",
+        "price_kopecks": 3000,
+        "currency": "RUB",
+        "stock": 100
+      },
+      {
+        "id": 9,
+        "name": "P4-mxn0063z",
+        "price_kopecks": 300000,
+        "currency": "RUB",
+        "stock": 100
+      },
+      {
+        "id": 10,
+        "name": "U1-mxn0063z",
+        "price_kopecks": 1000,
+        "currency": "USD",
+        "stock": 100
+      }
+    ]
+  },
+  {
+    "scenario": "S04",
+    "as": "c1",
+    "method": "GET",
+    "path": "/cart",
+    "status": 200,
+    "response": []
+  },
+  {
+    "scenario": "S05",
+    "as": "c1",
+    "method": "POST",
+    "path": "/orders/1/pay",
+    "body": {
+      "payment_method": "card",
+      "card_token": "card_ok"
+    },
+    "status": 200,
+    "response": {
+      "status": "paid",
+      "payment_method": "card",
+      "payment_ref": "fb6c62b9-196c-41d4-b988-6ede26a704ab",
+      "currency": "RUB"
+    }
+  },
+  {
+    "scenario": "S05",
+    "as": "c1",
+    "method": "GET",
+    "path": "/orders",
+    "status": 200,
+    "response": [
+      {
+        "id": 1,
+        "user_id": 4,
+        "status": "paid",
+        "created_at": "2026-12-14T08:15:58.649Z",
+        "currency": "RUB",
+        "payment_ref": "fb6c62b9-196c-41d4-b988-6ede26a704ab",
+        "payment_method": "card",
+        "refund_ref": null,
+        "refund_amount_kopecks": null,
+        "total_kopecks": "200000",
+        "items": [
+          {
+            "product_id": 6,
+            "name": "P1-mxn0063z",
+            "price_kopecks": 100000,
+            "quantity": 2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "scenario": "S06",
+    "as": "anonymous",
+    "method": "GET",
+    "path": "/products",
+    "status": 200,
+    "response": [
+      {
+        "id": 1,
+        "name": "Блокнот",
+        "price_kopecks": 34900,
+        "currency": "RUB",
+        "stock": 20
+      },
+      {
+        "id": 2,
+        "name": "Ручка",
+        "price_kopecks": 7900,
+        "currency": "RUB",
+        "stock": 50
+      },
+      {
+        "id": 3,
+        "name": "Папка",
+        "price_kopecks": 15900,
+        "currency": "RUB",
+        "stock": 15
+      },
+      {
+        "id": 4,
+        "name": "Альбом",
+        "price_kopecks": 650,
+        "currency": "USD",
+        "stock": 10
+      },
+      {
+        "id": 5,
+        "name": "Пенал",
+        "price_kopecks": 890,
+        "currency": "EUR",
+        "stock": 12
+      },
+      {
+        "id": 6,
+        "name": "P1-mxn0063z",
+        "price_kopecks": 100000,
+        "currency": "RUB",
+        "stock": 98
+      },
+      {
+        "id": 7,
+        "name": "P2-mxn0063z",
+        "price_kopecks": 25000,
+        "currency": "RUB",
+        "stock": 100
+      },
+      {
+        "id": 8,
+        "name": "P3-mxn0063z",
+        "price_kopecks": 3000,
+        "currency": "RUB",
+        "stock": 100
+      },
+      {
+        "id": 9,
+        "name": "P4-mxn0063z",
+        "price_kopecks": 300000,
+        "currency": "RUB",
+        "stock": 100
+      },
+      {
+        "id": 10,
+        "name": "U1-mxn0063z",
+        "price_kopecks": 1000,
+        "currency": "USD",
+        "stock": 100
+      }
+    ]
+  },
+  {
+    "scenario": "S06",
+    "as": "c1",
+    "method": "GET",
+    "path": "/cart",
+    "status": 200,
+    "response": []
+  },
+  {
+    "scenario": "S06",
+    "as": "c1",
+    "method": "PUT",
+    "path": "/cart/7",
+    "body": {
+      "quantity": 1
+    },
+    "status": 204,
+    "response": ""
+  },
+  {
+    "scenario": "S06",
+    "as": "c1",
+    "method": "POST",
+    "path": "/orders",
+    "body": {},
+    "status": 201,
+    "response": {
+      "id": 2,
+      "status": "pending",
+      "created_at": "2026-12-14T08:15:58.716Z",
+      "currency": "RUB"
+    }
+  },
+  {
+    "scenario": "S06",
+    "as": "c1",
+    "method": "GET",
+    "path": "/orders",
+    "status": 200,
+    "response": [
+      {
+        "id": 2,
+        "user_id": 4,
+        "status": "pending",
+        "created_at": "2026-12-14T08:15:58.716Z",
+        "currency": "RUB",
+        "payment_ref": null,
+        "payment_method": null,
+        "refund_ref": null,
+        "refund_amount_kopecks": null,
+        "total_kopecks": "25000",
+        "items": [
+          {
+            "product_id": 7,
+            "name": "P2-mxn0063z",
+            "price_kopecks": 25000,
+            "quantity": 1
+          }
+        ]
+      },
+      {
+        "id": 1,
+        "user_id": 4,
+        "status": "paid",
+        "created_at": "2026-12-14T08:15:58.649Z",
+        "currency": "RUB",
+        "payment_ref": "fb6c62b9-196c-41d4-b988-6ede26a704ab",
+        "payment_method": "card",
+        "refund_ref": null,
+        "refund_amount_kopecks": null,
+        "total_kopecks": "200000",
+        "items": [
+          {
+            "product_id": 6,
+            "name": "P1-mxn0063z",
+            "price_kopecks": 100000,
+            "quantity": 2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "scenario": "S06",
+    "as": "anonymous",
+    "method": "GET",
+    "path": "/products",
+    "status": 200,
+    "response": [
+      {
+        "id": 1,
+        "name": "Блокнот",
+        "price_kopecks": 34900,
+        "currency": "RUB",
+        "stock": 20
+      },
+      {
+        "id": 2,
+        "name": "Ручка",
+        "price_kopecks": 7900,
+        "currency": "RUB",
+        "stock": 50
+      },
+      {
+        "id": 3,
+        "name": "Папка",
+        "price_kopecks": 15900,
+        "currency": "RUB",
+        "stock": 15
+      },
+      {
+        "id": 4,
+        "name": "Альбом",
+        "price_kopecks": 650,
+        "currency": "USD",
+        "stock": 10
+      },
+      {
+        "id": 5,
+        "name": "Пенал",
+        "price_kopecks": 890,
+        "currency": "EUR",
+        "stock": 12
+      },
+      {
+        "id": 6,
+        "name": "P1-mxn0063z",
+        "price_kopecks": 100000,
+        "currency": "RUB",
+        "stock": 98
+      },
+      {
+        "id": 7,
+        "name": "P2-mxn0063z",
+        "price_kopecks": 25000,
+        "currency": "RUB",
+        "stock": 99
+      },
+      {
+        "id": 8,
+        "name": "P3-mxn0063z",
+        "price_kopecks": 3000,
+        "currency": "RUB",
+        "stock": 100
+      },
+      {
+        "id": 9,
+        "name": "P4-mxn0063z",
+        "price_kopecks": 300000,
+        "currency": "RUB",
+        "stock": 100
+      },
+      {
+        "id": 10,
+        "name": "U1-mxn0063z",
+        "price_kopecks": 1000,
+        "currency": "USD",
+        "stock": 100
+      }
+    ]
+  },
+  {
+    "scenario": "S06",
+    "as": "c1",
+    "method": "POST",
+    "path": "/orders/2/cancel",
+    "body": {
+      "reason": "передумал"
+    },
+    "status": 200,
+    "response": {
+      "status": "cancelled",
+      "currency": "RUB",
+      "refund_ref": null,
+      "refund_amount_kopecks": null
+    }
+  },
+  {
+    "scenario": "S06",
+    "as": "anonymous",
+    "method": "GET",
+    "path": "/products",
+    "status": 200,
+    "response": [
+      {
+        "id": 1,
+        "name": "Блокнот",
+        "price_kopecks": 34900,
+        "currency": "RUB",
+        "stock": 20
+      },
+      {
+        "id": 2,
+        "name": "Ручка",
+        "price_kopecks": 7900,
+        "currency": "RUB",
+        "stock": 50
+      },
+      {
+        "id": 3,
+        "name": "Папка",
+        "price_kopecks": 15900,
+        "currency": "RUB",
+        "stock": 15
+      },
+      {
+        "id": 4,
+        "name": "Альбом",
+        "price_kopecks": 650,
+        "currency": "USD",
+        "stock": 10
+      },
+      {
+        "id": 5,
+        "name": "Пенал",
+        "price_kopecks": 890,
+        "currency": "EUR",
+        "stock": 12
+      },
+      {
+        "id": 6,
+        "name": "P1-mxn0063z",
+        "price_kopecks": 100000,
+        "currency": "RUB",
+        "stock": 98
+      },
+      {
+        "id": 7,
+        "name": "P2-mxn0063z",
+        "price_kopecks": 25000,
+        "currency": "RUB",
+        "stock": 100
+      },
+      {
+        "id": 8,
+        "name": "P3-mxn0063z",
+        "price_kopecks": 3000,
+        "currency": "RUB",
+        "stock": 100
+      },
+      {
+        "id": 9,
+        "name": "P4-mxn0063z",
+        "price_kopecks": 300000,
+        "currency": "RUB",
+        "stock": 100
+      },
+      {
+        "id": 10,
+        "name": "U1-mxn0063z",
+        "price_kopecks": 1000,
+        "currency": "USD",
+        "stock": 100
+      }
+    ]
+  },
+  {
+    "scenario": "S07",
+    "as": "c2",
+    "method": "GET",
+    "path": "/orders",
+    "status": 200,
+    "response": []
+  },
+  {
+    "scenario": "S07",
+    "as": "c2",
+    "method": "GET",
+    "path": "/orders/1",
+    "status": 404,
+    "response": {
+      "error": "Маршрут не найден"
+    }
+  },
+  {
+    "scenario": "S07",
+    "as": "c2",
+    "method": "POST",
+    "path": "/orders/1/pay",
+    "body": {
+      "payment_method": "card",
+      "card_token": "card_ok"
+    },
+    "status": 404,
+    "response": {
+      "error": "Заказ не найден"
+    }
+  },
+  {
+    "scenario": "S07",
+    "as": "c2",
+    "method": "POST",
+    "path": "/orders/1/cancel",
+    "body": {
+      "reason": "передумал"
+    },
+    "status": 404,
+    "response": {
+      "error": "Заказ не найден"
+    }
+  },
+  {
+    "scenario": "S07",
+    "as": "c1",
+    "method": "GET",
+    "path": "/orders",
+    "status": 200,
+    "response": [
+      {
+        "id": 2,
+        "user_id": 4,
+        "status": "cancelled",
+        "created_at": "2026-12-14T08:15:58.716Z",
+        "currency": "RUB",
+        "payment_ref": null,
+        "payment_method": null,
+        "refund_ref": null,
+        "refund_amount_kopecks": null,
+        "total_kopecks": "25000",
+        "items": [
+          {
+            "product_id": 7,
+            "name": "P2-mxn0063z",
+            "price_kopecks": 25000,
+            "quantity": 1
+          }
+        ]
+      },
+      {
+        "id": 1,
+        "user_id": 4,
+        "status": "paid",
+        "created_at": "2026-12-14T08:15:58.649Z",
+        "currency": "RUB",
+        "payment_ref": "fb6c62b9-196c-41d4-b988-6ede26a704ab",
+        "payment_method": "card",
+        "refund_ref": null,
+        "refund_amount_kopecks": null,
+        "total_kopecks": "200000",
+        "items": [
+          {
+            "product_id": 6,
+            "name": "P1-mxn0063z",
+            "price_kopecks": 100000,
+            "quantity": 2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "scenario": "S08",
+    "as": "c1",
+    "method": "GET",
+    "path": "/cart",
+    "status": 200,
+    "response": []
+  },
+  {
+    "scenario": "S08",
+    "as": "c1",
+    "method": "PUT",
+    "path": "/cart/6",
+    "body": {
+      "quantity": 1
+    },
+    "status": 204,
+    "response": ""
+  },
+  {
+    "scenario": "S08",
+    "as": "c1",
+    "method": "POST",
+    "path": "/orders",
+    "body": {},
+    "status": 201,
+    "response": {
+      "id": 3,
+      "status": "pending",
+      "created_at": "2026-12-14T08:15:58.763Z",
+      "currency": "RUB"
+    }
+  },
+  {
+    "scenario": "S08",
+    "as": "c1",
+    "method": "GET",
+    "path": "/orders",
+    "status": 200,
+    "response": [
+      {
+        "id": 3,
+        "user_id": 4,
+        "status": "pending",
+        "created_at": "2026-12-14T08:15:58.763Z",
+        "currency": "RUB",
+        "payment_ref": null,
+        "payment_method": null,
+        "refund_ref": null,
+        "refund_amount_kopecks": null,
+        "total_kopecks": "100000",
+        "items": [
+          {
+            "product_id": 6,
+            "name": "P1-mxn0063z",
+            "price_kopecks": 100000,
+            "quantity": 1
+          }
+        ]
+      },
+      {
+        "id": 2,
+        "user_id": 4,
+        "status": "cancelled",
+        "created_at": "2026-12-14T08:15:58.716Z",
+        "currency": "RUB",
+        "payment_ref": null,
+        "payment_method": null,
+        "refund_ref": null,
+        "refund_amount_kopecks": null,
+        "total_kopecks": "25000",
+        "items": [
+          {
+            "product_id": 7,
+            "name": "P2-mxn0063z",
+            "price_kopecks": 25000,
+            "quantity": 1
+          }
+        ]
+      },
+      {
+        "id": 1,
+        "user_id": 4,
+        "status": "paid",
+        "created_at": "2026-12-14T08:15:58.649Z",
+        "currency": "RUB",
+        "payment_ref": "fb6c62b9-196c-41d4-b988-6ede26a704ab",
+        "payment_method": "card",
+        "refund_ref": null,
+        "refund_amount_kopecks": null,
+        "total_kopecks": "200000",
+        "items": [
+          {
+            "product_id": 6,
+            "name": "P1-mxn0063z",
+            "price_kopecks": 100000,
+            "quantity": 2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "scenario": "S08",
+    "as": "c1",
+    "method": "POST",
+    "path": "/orders/3/pay",
+    "body": {
+      "payment_method": "paypal",
+      "paypal_order_id": "paypal_approved"
+    },
+    "status": 200,
+    "response": {
+      "status": "paid",
+      "payment_method": "paypal",
+      "payment_ref": "4e466b0f-9dea-4455-9fef-35fbbee00146",
+      "currency": "RUB"
+    }
+  },
+  {
+    "scenario": "S08",
+    "as": "c1",
+    "method": "GET",
+    "path": "/orders",
+    "status": 200,
+    "response": [
+      {
+        "id": 3,
+        "user_id": 4,
+        "status": "paid",
+        "created_at": "2026-12-14T08:15:58.763Z",
+        "currency": "RUB",
+        "payment_ref": "4e466b0f-9dea-4455-9fef-35fbbee00146",
+        "payment_method": "paypal",
+        "refund_ref": null,
+        "refund_amount_kopecks": null,
+        "total_kopecks": "100000",
+        "items": [
+          {
+            "product_id": 6,
+            "name": "P1-mxn0063z",
+            "price_kopecks": 100000,
+            "quantity": 1
+          }
+        ]
+      },
+      {
+        "id": 2,
+        "user_id": 4,
+        "status": "cancelled",
+        "created_at": "2026-12-14T08:15:58.716Z",
+        "currency": "RUB",
+        "payment_ref": null,
+        "payment_method": null,
+        "refund_ref": null,
+        "refund_amount_kopecks": null,
+        "total_kopecks": "25000",
+        "items": [
+          {
+            "product_id": 7,
+            "name": "P2-mxn0063z",
+            "price_kopecks": 25000,
+            "quantity": 1
+          }
+        ]
+      },
+      {
+        "id": 1,
+        "user_id": 4,
+        "status": "paid",
+        "created_at": "2026-12-14T08:15:58.649Z",
+        "currency": "RUB",
+        "payment_ref": "fb6c62b9-196c-41d4-b988-6ede26a704ab",
+        "payment_method": "card",
+        "refund_ref": null,
+        "refund_amount_kopecks": null,
+        "total_kopecks": "200000",
+        "items": [
+          {
+            "product_id": 6,
+            "name": "P1-mxn0063z",
+            "price_kopecks": 100000,
+            "quantity": 2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "scenario": "S08",
+    "as": "supportA",
+    "method": "GET",
+    "path": "/payments",
+    "status": 200,
+    "response": [
+      {
+        "order_id": 3,
+        "payment_ref": "4e466b0f-9dea-4455-9fef-35fbbee00146",
+        "payment_method": "paypal",
+        "currency": "RUB",
+        "amount_kopecks": "100000",
+        "refund_ref": null,
+        "refund_amount_kopecks": null
+      },
+      {
+        "order_id": 1,
+        "payment_ref": "fb6c62b9-196c-41d4-b988-6ede26a704ab",
+        "payment_method": "card",
+        "currency": "RUB",
+        "amount_kopecks": "200000",
+        "refund_ref": null,
+        "refund_amount_kopecks": null
+      }
+    ]
+  },
+  {
+    "scenario": "S09",
+    "as": "anonymous",
+    "method": "GET",
+    "path": "/products",
+    "status": 200,
+    "response": [
+      {
+        "id": 1,
+        "name": "Блокнот",
+        "price_kopecks": 34900,
+        "currency": "RUB",
+        "stock": 20
+      },
+      {
+        "id": 2,
+        "name": "Ручка",
+        "price_kopecks": 7900,
+        "currency": "RUB",
+        "stock": 50
+      },
+      {
+        "id": 3,
+        "name": "Папка",
+        "price_kopecks": 15900,
+        "currency": "RUB",
+        "stock": 15
+      },
+      {
+        "id": 4,
+        "name": "Альбом",
+        "price_kopecks": 650,
+        "currency": "USD",
+        "stock": 10
+      },
+      {
+        "id": 5,
+        "name": "Пенал",
+        "price_kopecks": 890,
+        "currency": "EUR",
+        "stock": 12
+      },
+      {
+        "id": 6,
+        "name": "P1-mxn0063z",
+        "price_kopecks": 100000,
+        "currency": "RUB",
+        "stock": 97
+      },
+      {
+        "id": 7,
+        "name": "P2-mxn0063z",
+        "price_kopecks": 25000,
+        "currency": "RUB",
+        "stock": 100
+      },
+      {
+        "id": 8,
+        "name": "P3-mxn0063z",
+        "price_kopecks": 3000,
+        "currency": "RUB",
+        "stock": 100
+      },
+      {
+        "id": 9,
+        "name": "P4-mxn0063z",
+        "price_kopecks": 300000,
+        "currency": "RUB",
+        "stock": 100
+      },
+      {
+        "id": 10,
+        "name": "U1-mxn0063z",
+        "price_kopecks": 1000,
+        "currency": "USD",
+        "stock": 100
+      }
+    ]
+  },
+  {
+    "scenario": "S09",
+    "as": "c1",
+    "method": "POST",
+    "path": "/orders/1/cancel",
+    "body": {
+      "reason": "передумал"
+    },
+    "status": 200,
+    "response": {
+      "status": "cancelled",
+      "currency": "RUB",
+      "refund_ref": "card-refund-fb6c62b9-196c-41d4-b988-6ede26a704ab",
+      "refund_amount_kopecks": "200000"
+    }
+  },
+  {
+    "scenario": "S09",
+    "as": "anonymous",
+    "method": "GET",
+    "path": "/products",
+    "status": 200,
+    "response": [
+      {
+        "id": 1,
+        "name": "Блокнот",
+        "price_kopecks": 34900,
+        "currency": "RUB",
+        "stock": 20
+      },
+      {
+        "id": 2,
+        "name": "Ручка",
+        "price_kopecks": 7900,
+        "currency": "RUB",
+        "stock": 50
+      },
+      {
+        "id": 3,
+        "name": "Папка",
+        "price_kopecks": 15900,
+        "currency": "RUB",
+        "stock": 15
+      },
+      {
+        "id": 4,
+        "name": "Альбом",
+        "price_kopecks": 650,
+        "currency": "USD",
+        "stock": 10
+      },
+      {
+        "id": 5,
+        "name": "Пенал",
+        "price_kopecks": 890,
+        "currency": "EUR",
+        "stock": 12
+      },
+      {
+        "id": 6,
+        "name": "P1-mxn0063z",
+        "price_kopecks": 100000,
+        "currency": "RUB",
+        "stock": 99
+      },
+      {
+        "id": 7,
+        "name": "P2-mxn0063z",
+        "price_kopecks": 25000,
+        "currency": "RUB",
+        "stock": 100
+      },
+      {
+        "id": 8,
+        "name": "P3-mxn0063z",
+        "price_kopecks": 3000,
+        "currency": "RUB",
+        "stock": 100
+      },
+      {
+        "id": 9,
+        "name": "P4-mxn0063z",
+        "price_kopecks": 300000,
+        "currency": "RUB",
+        "stock": 100
+      },
+      {
+        "id": 10,
+        "name": "U1-mxn0063z",
+        "price_kopecks": 1000,
+        "currency": "USD",
+        "stock": 100
+      }
+    ]
+  },
+  {
+    "scenario": "S10",
+    "as": "c1",
+    "method": "GET",
+    "path": "/cart",
+    "status": 200,
+    "response": []
+  },
+  {
+    "scenario": "S10",
+    "as": "c1",
+    "method": "PUT",
+    "path": "/cart/6",
+    "body": {
+      "quantity": 1
+    },
+    "status": 204,
+    "response": ""
+  },
+  {
+    "scenario": "S10",
+    "as": "c1",
+    "method": "POST",
+    "path": "/orders",
+    "body": {},
+    "status": 201,
+    "response": {
+      "id": 4,
+      "status": "pending",
+      "created_at": "2026-12-14T08:15:58.807Z",
+      "currency": "RUB"
+    }
+  },
+  {
+    "scenario": "S10",
+    "as": "c1",
+    "method": "GET",
+    "path": "/orders",
+    "status": 200,
+    "response": [
+      {
+        "id": 4,
+        "user_id": 4,
+        "status": "pending",
+        "created_at": "2026-12-14T08:15:58.807Z",
+        "currency": "RUB",
+        "payment_ref": null,
+        "payment_method": null,
+        "refund_ref": null,
+        "refund_amount_kopecks": null,
+        "total_kopecks": "100000",
+        "items": [
+          {
+            "product_id": 6,
+            "name": "P1-mxn0063z",
+            "price_kopecks": 100000,
+            "quantity": 1
+          }
+        ]
+      },
+      {
+        "id": 3,
+        "user_id": 4,
+        "status": "paid",
+        "created_at": "2026-12-14T08:15:58.763Z",
+        "currency": "RUB",
+        "payment_ref": "4e466b0f-9dea-4455-9fef-35fbbee00146",
+        "payment_method": "paypal",
+        "refund_ref": null,
+        "refund_amount_kopecks": null,
+        "total_kopecks": "100000",
+        "items": [
+          {
+            "product_id": 6,
+            "name": "P1-mxn0063z",
+            "price_kopecks": 100000,
+            "quantity": 1
+          }
+        ]
+      },
+      {
+        "id": 2,
+        "user_id": 4,
+        "status": "cancelled",
+        "created_at": "2026-12-14T08:15:58.716Z",
+        "currency": "RUB",
+        "payment_ref": null,
+        "payment_method": null,
+        "refund_ref": null,
+        "refund_amount_kopecks": null,
+        "total_kopecks": "25000",
+        "items": [
+          {
+            "product_id": 7,
+            "name": "P2-mxn0063z",
+            "price_kopecks": 25000,
+            "quantity": 1
+          }
+        ]
+      },
+      {
+        "id": 1,
+        "user_id": 4,
+        "status": "cancelled",
+        "created_at": "2026-12-14T08:15:58.649Z",
+        "currency": "RUB",
+        "payment_ref": "fb6c62b9-196c-41d4-b988-6ede26a704ab",
+        "payment_method": "card",
+        "refund_ref": "card-refund-fb6c62b9-196c-41d4-b988-6ede26a704ab",
+        "refund_amount_kopecks": "200000",
+        "total_kopecks": "200000",
+        "items": [
+          {
+            "product_id": 6,
+            "name": "P1-mxn0063z",
+            "price_kopecks": 100000,
+            "quantity": 2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "scenario": "S10",
+    "as": "c1",
+    "method": "POST",
+    "path": "/orders/4/pay",
+    "body": {
+      "payment_method": "card",
+      "card_token": "card_ok"
+    },
+    "status": 200,
+    "response": {
+      "status": "paid",
+      "payment_method": "card",
+      "payment_ref": "345721e2-a783-49fc-8430-e12f7eec5c40",
+      "currency": "RUB"
+    }
+  },
+  {
+    "scenario": "S10",
+    "as": "adminA",
+    "method": "POST",
+    "path": "/orders/4/deliver",
+    "status": 200,
+    "response": {
+      "status": "delivered"
+    }
+  },
+  {
+    "scenario": "S10",
+    "as": "c1",
+    "method": "POST",
+    "path": "/orders/4/cancel",
+    "body": {
+      "reason": "передумал"
+    },
+    "status": 409,
+    "response": {
+      "error": "Доставленный заказ нельзя отменить"
+    }
+  },
+  {
+    "scenario": "S10",
+    "as": "adminA",
+    "method": "POST",
+    "path": "/orders/4/cancel",
+    "body": {
+      "reason": "передумал"
+    },
+    "status": 409,
+    "response": {
+      "error": "Доставленный заказ нельзя отменить"
+    }
+  },
+  {
+    "scenario": "S10",
+    "as": "c1",
+    "method": "GET",
+    "path": "/orders",
+    "status": 200,
+    "response": [
+      {
+        "id": 4,
+        "user_id": 4,
+        "status": "delivered",
+        "created_at": "2026-12-14T08:15:58.807Z",
+        "currency": "RUB",
+        "payment_ref": "345721e2-a783-49fc-8430-e12f7eec5c40",
+        "payment_method": "card",
+        "refund_ref": null,
+        "refund_amount_kopecks": null,
+        "total_kopecks": "100000",
+        "items": [
+          {
+            "product_id": 6,
+            "name": "P1-mxn0063z",
+            "price_kopecks": 100000,
+            "quantity": 1
+          }
+        ]
+      },
+      {
+        "id": 3,
+        "user_id": 4,
+        "status": "paid",
+        "created_at": "2026-12-14T08:15:58.763Z",
+        "currency": "RUB",
+        "payment_ref": "4e466b0f-9dea-4455-9fef-35fbbee00146",
+        "payment_method": "paypal",
+        "refund_ref": null,
+        "refund_amount_kopecks": null,
+        "total_kopecks": "100000",
+        "items": [
+          {
+            "product_id": 6,
+            "name": "P1-mxn0063z",
+            "price_kopecks": 100000,
+            "quantity": 1
+          }
+        ]
+      },
+      {
+        "id": 2,
+        "user_id": 4,
+        "status": "cancelled",
+        "created_at": "2026-12-14T08:15:58.716Z",
+        "currency": "RUB",
+        "payment_ref": null,
+        "payment_method": null,
+        "refund_ref": null,
+        "refund_amount_kopecks": null,
+        "total_kopecks": "25000",
+        "items": [
+          {
+            "product_id": 7,
+            "name": "P2-mxn0063z",
+            "price_kopecks": 25000,
+            "quantity": 1
+          }
+        ]
+      },
+      {
+        "id": 1,
+        "user_id": 4,
+        "status": "cancelled",
+        "created_at": "2026-12-14T08:15:58.649Z",
+        "currency": "RUB",
+        "payment_ref": "fb6c62b9-196c-41d4-b988-6ede26a704ab",
+        "payment_method": "card",
+        "refund_ref": "card-refund-fb6c62b9-196c-41d4-b988-6ede26a704ab",
+        "refund_amount_kopecks": "200000",
+        "total_kopecks": "200000",
+        "items": [
+          {
+            "product_id": 6,
+            "name": "P1-mxn0063z",
+            "price_kopecks": 100000,
+            "quantity": 2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "scenario": "S11",
+    "as": "c1",
+    "method": "GET",
+    "path": "/cart",
+    "status": 200,
+    "response": []
+  },
+  {
+    "scenario": "S11",
+    "as": "c1",
+    "method": "PUT",
+    "path": "/cart/6",
+    "body": {
+      "quantity": 1
+    },
+    "status": 204,
+    "response": ""
+  },
+  {
+    "scenario": "S11",
+    "as": "c1",
+    "method": "PUT",
+    "path": "/cart/10",
+    "body": {
+      "quantity": 1
+    },
+    "status": 204,
+    "response": ""
+  },
+  {
+    "scenario": "S11",
+    "as": "c1",
+    "method": "POST",
+    "path": "/orders",
+    "body": {},
+    "status": 409,
+    "response": {
+      "error": "В заказе могут быть товары только одной валюты"
+    }
+  },
+  {
+    "scenario": "S11",
+    "as": "c1",
+    "method": "GET",
+    "path": "/cart",
+    "status": 200,
+    "response": [
+      {
+        "product_id": 6,
+        "name": "P1-mxn0063z",
+        "price_kopecks": 100000,
+        "currency": "RUB",
+        "stock": 98,
+        "quantity": 1
+      },
+      {
+        "product_id": 10,
+        "name": "U1-mxn0063z",
+        "price_kopecks": 1000,
+        "currency": "USD",
+        "stock": 100,
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "scenario": "S11",
+    "as": "c1",
+    "method": "DELETE",
+    "path": "/cart/6",
+    "status": 204,
+    "response": ""
+  },
+  {
+    "scenario": "S11",
+    "as": "c1",
+    "method": "DELETE",
+    "path": "/cart/10",
+    "status": 204,
+    "response": ""
+  },
+  {
+    "scenario": "S12",
+    "as": "c1",
+    "method": "GET",
+    "path": "/cart",
+    "status": 200,
+    "response": []
+  },
+  {
+    "scenario": "S12",
+    "as": "c1",
+    "method": "PUT",
+    "path": "/cart/10",
+    "body": {
+      "quantity": 1
+    },
+    "status": 204,
+    "response": ""
+  },
+  {
+    "scenario": "S12",
+    "as": "c1",
+    "method": "POST",
+    "path": "/orders",
+    "body": {},
+    "status": 201,
+    "response": {
+      "id": 5,
+      "status": "pending",
+      "created_at": "2026-12-14T08:15:58.862Z",
+      "currency": "USD"
+    }
+  },
+  {
+    "scenario": "S12",
+    "as": "c1",
+    "method": "GET",
+    "path": "/orders",
+    "status": 200,
+    "response": [
+      {
+        "id": 5,
+        "user_id": 4,
+        "status": "pending",
+        "created_at": "2026-12-14T08:15:58.862Z",
+        "currency": "USD",
+        "payment_ref": null,
+        "payment_method": null,
+        "refund_ref": null,
+        "refund_amount_kopecks": null,
+        "total_kopecks": "1000",
+        "items": [
+          {
+            "product_id": 10,
+            "name": "U1-mxn0063z",
+            "price_kopecks": 1000,
+            "quantity": 1
+          }
+        ]
+      },
+      {
+        "id": 4,
+        "user_id": 4,
+        "status": "delivered",
+        "created_at": "2026-12-14T08:15:58.807Z",
+        "currency": "RUB",
+        "payment_ref": "345721e2-a783-49fc-8430-e12f7eec5c40",
+        "payment_method": "card",
+        "refund_ref": null,
+        "refund_amount_kopecks": null,
+        "total_kopecks": "100000",
+        "items": [
+          {
+            "product_id": 6,
+            "name": "P1-mxn0063z",
+            "price_kopecks": 100000,
+            "quantity": 1
+          }
+        ]
+      },
+      {
+        "id": 3,
+        "user_id": 4,
+        "status": "paid",
+        "created_at": "2026-12-14T08:15:58.763Z",
+        "currency": "RUB",
+        "payment_ref": "4e466b0f-9dea-4455-9fef-35fbbee00146",
+        "payment_method": "paypal",
+        "refund_ref": null,
+        "refund_amount_kopecks": null,
+        "total_kopecks": "100000",
+        "items": [
+          {
+            "product_id": 6,
+            "name": "P1-mxn0063z",
+            "price_kopecks": 100000,
+            "quantity": 1
+          }
+        ]
+      },
+      {
+        "id": 2,
+        "user_id": 4,
+        "status": "cancelled",
+        "created_at": "2026-12-14T08:15:58.716Z",
+        "currency": "RUB",
+        "payment_ref": null,
+        "payment_method": null,
+        "refund_ref": null,
+        "refund_amount_kopecks": null,
+        "total_kopecks": "25000",
+        "items": [
+          {
+            "product_id": 7,
+            "name": "P2-mxn0063z",
+            "price_kopecks": 25000,
+            "quantity": 1
+          }
+        ]
+      },
+      {
+        "id": 1,
+        "user_id": 4,
+        "status": "cancelled",
+        "created_at": "2026-12-14T08:15:58.649Z",
+        "currency": "RUB",
+        "payment_ref": "fb6c62b9-196c-41d4-b988-6ede26a704ab",
+        "payment_method": "card",
+        "refund_ref": "card-refund-fb6c62b9-196c-41d4-b988-6ede26a704ab",
+        "refund_amount_kopecks": "200000",
+        "total_kopecks": "200000",
+        "items": [
+          {
+            "product_id": 6,
+            "name": "P1-mxn0063z",
+            "price_kopecks": 100000,
+            "quantity": 2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "scenario": "S12",
+    "as": "c1",
+    "method": "POST",
+    "path": "/orders/5/pay",
+    "body": {
+      "payment_method": "card",
+      "card_token": "card_ok"
+    },
+    "status": 200,
+    "response": {
+      "status": "paid",
+      "payment_method": "card",
+      "payment_ref": "54a4554d-da6f-4dc0-8b6c-fc231233980c",
+      "currency": "USD"
+    }
+  },
+  {
+    "scenario": "S12",
+    "as": "c1",
+    "method": "GET",
+    "path": "/orders",
+    "status": 200,
+    "response": [
+      {
+        "id": 5,
+        "user_id": 4,
+        "status": "paid",
+        "created_at": "2026-12-14T08:15:58.862Z",
+        "currency": "USD",
+        "payment_ref": "54a4554d-da6f-4dc0-8b6c-fc231233980c",
+        "payment_method": "card",
+        "refund_ref": null,
+        "refund_amount_kopecks": null,
+        "total_kopecks": "1000",
+        "items": [
+          {
+            "product_id": 10,
+            "name": "U1-mxn0063z",
+            "price_kopecks": 1000,
+            "quantity": 1
+          }
+        ]
+      },
+      {
+        "id": 4,
+        "user_id": 4,
+        "status": "delivered",
+        "created_at": "2026-12-14T08:15:58.807Z",
+        "currency": "RUB",
+        "payment_ref": "345721e2-a783-49fc-8430-e12f7eec5c40",
+        "payment_method": "card",
+        "refund_ref": null,
+        "refund_amount_kopecks": null,
+        "total_kopecks": "100000",
+        "items": [
+          {
+            "product_id": 6,
+            "name": "P1-mxn0063z",
+            "price_kopecks": 100000,
+            "quantity": 1
+          }
+        ]
+      },
+      {
+        "id": 3,
+        "user_id": 4,
+        "status": "paid",
+        "created_at": "2026-12-14T08:15:58.763Z",
+        "currency": "RUB",
+        "payment_ref": "4e466b0f-9dea-4455-9fef-35fbbee00146",
+        "payment_method": "paypal",
+        "refund_ref": null,
+        "refund_amount_kopecks": null,
+        "total_kopecks": "100000",
+        "items": [
+          {
+            "product_id": 6,
+            "name": "P1-mxn0063z",
+            "price_kopecks": 100000,
+            "quantity": 1
+          }
+        ]
+      },
+      {
+        "id": 2,
+        "user_id": 4,
+        "status": "cancelled",
+        "created_at": "2026-12-14T08:15:58.716Z",
+        "currency": "RUB",
+        "payment_ref": null,
+        "payment_method": null,
+        "refund_ref": null,
+        "refund_amount_kopecks": null,
+        "total_kopecks": "25000",
+        "items": [
+          {
+            "product_id": 7,
+            "name": "P2-mxn0063z",
+            "price_kopecks": 25000,
+            "quantity": 1
+          }
+        ]
+      },
+      {
+        "id": 1,
+        "user_id": 4,
+        "status": "cancelled",
+        "created_at": "2026-12-14T08:15:58.649Z",
+        "currency": "RUB",
+        "payment_ref": "fb6c62b9-196c-41d4-b988-6ede26a704ab",
+        "payment_method": "card",
+        "refund_ref": "card-refund-fb6c62b9-196c-41d4-b988-6ede26a704ab",
+        "refund_amount_kopecks": "200000",
+        "total_kopecks": "200000",
+        "items": [
+          {
+            "product_id": 6,
+            "name": "P1-mxn0063z",
+            "price_kopecks": 100000,
+            "quantity": 2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "scenario": "S12",
+    "as": "supportA",
+    "method": "GET",
+    "path": "/payments",
+    "status": 200,
+    "response": [
+      {
+        "order_id": 5,
+        "payment_ref": "54a4554d-da6f-4dc0-8b6c-fc231233980c",
+        "payment_method": "card",
+        "currency": "USD",
+        "amount_kopecks": "1000",
+        "refund_ref": null,
+        "refund_amount_kopecks": null
+      },
+      {
+        "order_id": 4,
+        "payment_ref": "345721e2-a783-49fc-8430-e12f7eec5c40",
+        "payment_method": "card",
+        "currency": "RUB",
+        "amount_kopecks": "100000",
+        "refund_ref": null,
+        "refund_amount_kopecks": null
+      },
+      {
+        "order_id": 3,
+        "payment_ref": "4e466b0f-9dea-4455-9fef-35fbbee00146",
+        "payment_method": "paypal",
+        "currency": "RUB",
+        "amount_kopecks": "100000",
+        "refund_ref": null,
+        "refund_amount_kopecks": null
+      },
+      {
+        "order_id": 1,
+        "payment_ref": "fb6c62b9-196c-41d4-b988-6ede26a704ab",
+        "payment_method": "card",
+        "currency": "RUB",
+        "amount_kopecks": "200000",
+        "refund_ref": "card-refund-fb6c62b9-196c-41d4-b988-6ede26a704ab",
+        "refund_amount_kopecks": "200000"
+      }
+    ]
+  },
+  {
+    "scenario": "S13",
+    "as": "c1",
+    "method": "GET",
+    "path": "/cart",
+    "status": 200,
+    "response": []
+  },
+  {
+    "scenario": "S13",
+    "as": "c1",
+    "method": "PUT",
+    "path": "/cart/6",
+    "body": {
+      "quantity": 1
+    },
+    "status": 204,
+    "response": ""
+  },
+  {
+    "scenario": "S13",
+    "as": "c1",
+    "method": "POST",
+    "path": "/orders",
+    "body": {},
+    "status": 201,
+    "response": {
+      "id": 6,
+      "status": "pending",
+      "created_at": "2026-12-14T08:15:58.881Z",
+      "currency": "RUB"
+    }
+  },
+  {
+    "scenario": "S13",
+    "as": "c1",
+    "method": "GET",
+    "path": "/orders",
+    "status": 200,
+    "response": [
+      {
+        "id": 6,
+        "user_id": 4,
+        "status": "pending",
+        "created_at": "2026-12-14T08:15:58.881Z",
+        "currency": "RUB",
+        "payment_ref": null,
+        "payment_method": null,
+        "refund_ref": null,
+        "refund_amount_kopecks": null,
+        "total_kopecks": "100000",
+        "items": [
+          {
+            "product_id": 6,
+            "name": "P1-mxn0063z",
+            "price_kopecks": 100000,
+            "quantity": 1
+          }
+        ]
+      },
+      {
+        "id": 5,
+        "user_id": 4,
+        "status": "paid",
+        "created_at": "2026-12-14T08:15:58.862Z",
+        "currency": "USD",
+        "payment_ref": "54a4554d-da6f-4dc0-8b6c-fc231233980c",
+        "payment_method": "card",
+        "refund_ref": null,
+        "refund_amount_kopecks": null,
+        "total_kopecks": "1000",
+        "items": [
+          {
+            "product_id": 10,
+            "name": "U1-mxn0063z",
+            "price_kopecks": 1000,
+            "quantity": 1
+          }
+        ]
+      },
+      {
+        "id": 4,
+        "user_id": 4,
+        "status": "delivered",
+        "created_at": "2026-12-14T08:15:58.807Z",
+        "currency": "RUB",
+        "payment_ref": "345721e2-a783-49fc-8430-e12f7eec5c40",
+        "payment_method": "card",
+        "refund_ref": null,
+        "refund_amount_kopecks": null,
+        "total_kopecks": "100000",
+        "items": [
+          {
+            "product_id": 6,
+            "name": "P1-mxn0063z",
+            "price_kopecks": 100000,
+            "quantity": 1
+          }
+        ]
+      },
+      {
+        "id": 3,
+        "user_id": 4,
+        "status": "paid",
+        "created_at": "2026-12-14T08:15:58.763Z",
+        "currency": "RUB",
+        "payment_ref": "4e466b0f-9dea-4455-9fef-35fbbee00146",
+        "payment_method": "paypal",
+        "refund_ref": null,
+        "refund_amount_kopecks": null,
+        "total_kopecks": "100000",
+        "items": [
+          {
+            "product_id": 6,
+            "name": "P1-mxn0063z",
+            "price_kopecks": 100000,
+            "quantity": 1
+          }
+        ]
+      },
+      {
+        "id": 2,
+        "user_id": 4,
+        "status": "cancelled",
+        "created_at": "2026-12-14T08:15:58.716Z",
+        "currency": "RUB",
+        "payment_ref": null,
+        "payment_method": null,
+        "refund_ref": null,
+        "refund_amount_kopecks": null,
+        "total_kopecks": "25000",
+        "items": [
+          {
+            "product_id": 7,
+            "name": "P2-mxn0063z",
+            "price_kopecks": 25000,
+            "quantity": 1
+          }
+        ]
+      },
+      {
+        "id": 1,
+        "user_id": 4,
+        "status": "cancelled",
+        "created_at": "2026-12-14T08:15:58.649Z",
+        "currency": "RUB",
+        "payment_ref": "fb6c62b9-196c-41d4-b988-6ede26a704ab",
+        "payment_method": "card",
+        "refund_ref": "card-refund-fb6c62b9-196c-41d4-b988-6ede26a704ab",
+        "refund_amount_kopecks": "200000",
+        "total_kopecks": "200000",
+        "items": [
+          {
+            "product_id": 6,
+            "name": "P1-mxn0063z",
+            "price_kopecks": 100000,
+            "quantity": 2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "scenario": "S13",
+    "as": "c1",
+    "method": "POST",
+    "path": "/orders/6/pay",
+    "body": {
+      "payment_method": "card",
+      "card_token": "card_ok"
+    },
+    "status": 200,
+    "response": {
+      "status": "paid",
+      "payment_method": "card",
+      "payment_ref": "a0db4000-b014-4702-8b66-22755b87c8fe",
+      "currency": "RUB"
+    }
+  },
+  {
+    "scenario": "S13",
+    "as": "managerA",
+    "method": "GET",
+    "path": "/orders",
+    "status": 200,
+    "response": [
+      {
+        "id": 6,
+        "user_id": 4,
+        "status": "paid",
+        "created_at": "2026-12-14T08:15:58.881Z",
+        "currency": "RUB",
+        "payment_ref": "a0db4000-b014-4702-8b66-22755b87c8fe",
+        "payment_method": "card",
+        "refund_ref": null,
+        "refund_amount_kopecks": null,
+        "total_kopecks": "100000",
+        "items": [
+          {
+            "product_id": 6,
+            "name": "P1-mxn0063z",
+            "price_kopecks": 100000,
+            "quantity": 1
+          }
+        ]
+      },
+      {
+        "id": 5,
+        "user_id": 4,
+        "status": "paid",
+        "created_at": "2026-12-14T08:15:58.862Z",
+        "currency": "USD",
+        "payment_ref": "54a4554d-da6f-4dc0-8b6c-fc231233980c",
+        "payment_method": "card",
+        "refund_ref": null,
+        "refund_amount_kopecks": null,
+        "total_kopecks": "1000",
+        "items": [
+          {
+            "product_id": 10,
+            "name": "U1-mxn0063z",
+            "price_kopecks": 1000,
+            "quantity": 1
+          }
+        ]
+      },
+      {
+        "id": 4,
+        "user_id": 4,
+        "status": "delivered",
+        "created_at": "2026-12-14T08:15:58.807Z",
+        "currency": "RUB",
+        "payment_ref": "345721e2-a783-49fc-8430-e12f7eec5c40",
+        "payment_method": "card",
+        "refund_ref": null,
+        "refund_amount_kopecks": null,
+        "total_kopecks": "100000",
+        "items": [
+          {
+            "product_id": 6,
+            "name": "P1-mxn0063z",
+            "price_kopecks": 100000,
+            "quantity": 1
+          }
+        ]
+      },
+      {
+        "id": 3,
+        "user_id": 4,
+        "status": "paid",
+        "created_at": "2026-12-14T08:15:58.763Z",
+        "currency": "RUB",
+        "payment_ref": "4e466b0f-9dea-4455-9fef-35fbbee00146",
+        "payment_method": "paypal",
+        "refund_ref": null,
+        "refund_amount_kopecks": null,
+        "total_kopecks": "100000",
+        "items": [
+          {
+            "product_id": 6,
+            "name": "P1-mxn0063z",
+            "price_kopecks": 100000,
+            "quantity": 1
+          }
+        ]
+      },
+      {
+        "id": 2,
+        "user_id": 4,
+        "status": "cancelled",
+        "created_at": "2026-12-14T08:15:58.716Z",
+        "currency": "RUB",
+        "payment_ref": null,
+        "payment_method": null,
+        "refund_ref": null,
+        "refund_amount_kopecks": null,
+        "total_kopecks": "25000",
+        "items": [
+          {
+            "product_id": 7,
+            "name": "P2-mxn0063z",
+            "price_kopecks": 25000,
+            "quantity": 1
+          }
+        ]
+      },
+      {
+        "id": 1,
+        "user_id": 4,
+        "status": "cancelled",
+        "created_at": "2026-12-14T08:15:58.649Z",
+        "currency": "RUB",
+        "payment_ref": "fb6c62b9-196c-41d4-b988-6ede26a704ab",
+        "payment_method": "card",
+        "refund_ref": "card-refund-fb6c62b9-196c-41d4-b988-6ede26a704ab",
+        "refund_amount_kopecks": "200000",
+        "total_kopecks": "200000",
+        "items": [
+          {
+            "product_id": 6,
+            "name": "P1-mxn0063z",
+            "price_kopecks": 100000,
+            "quantity": 2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "scenario": "S13",
+    "as": "supportA",
+    "method": "GET",
+    "path": "/payments",
+    "status": 200,
+    "response": [
+      {
+        "order_id": 6,
+        "payment_ref": "a0db4000-b014-4702-8b66-22755b87c8fe",
+        "payment_method": "card",
+        "currency": "RUB",
+        "amount_kopecks": "100000",
+        "refund_ref": null,
+        "refund_amount_kopecks": null
+      },
+      {
+        "order_id": 5,
+        "payment_ref": "54a4554d-da6f-4dc0-8b6c-fc231233980c",
+        "payment_method": "card",
+        "currency": "USD",
+        "amount_kopecks": "1000",
+        "refund_ref": null,
+        "refund_amount_kopecks": null
+      },
+      {
+        "order_id": 4,
+        "payment_ref": "345721e2-a783-49fc-8430-e12f7eec5c40",
+        "payment_method": "card",
+        "currency": "RUB",
+        "amount_kopecks": "100000",
+        "refund_ref": null,
+        "refund_amount_kopecks": null
+      },
+      {
+        "order_id": 3,
+        "payment_ref": "4e466b0f-9dea-4455-9fef-35fbbee00146",
+        "payment_method": "paypal",
+        "currency": "RUB",
+        "amount_kopecks": "100000",
+        "refund_ref": null,
+        "refund_amount_kopecks": null
+      },
+      {
+        "order_id": 1,
+        "payment_ref": "fb6c62b9-196c-41d4-b988-6ede26a704ab",
+        "payment_method": "card",
+        "currency": "RUB",
+        "amount_kopecks": "200000",
+        "refund_ref": "card-refund-fb6c62b9-196c-41d4-b988-6ede26a704ab",
+        "refund_amount_kopecks": "200000"
+      }
+    ]
+  },
+  {
+    "scenario": "S13",
+    "as": "supportA",
+    "method": "GET",
+    "path": "/orders",
+    "status": 200,
+    "response": []
+  },
+  {
+    "scenario": "S14",
+    "as": "supportA",
+    "method": "POST",
+    "path": "/orders/6/cancel",
+    "body": {
+      "reason": "передумал"
+    },
+    "status": 404,
+    "response": {
+      "error": "Заказ не найден"
+    }
+  },
+  {
+    "scenario": "S14",
+    "as": "c1",
+    "method": "GET",
+    "path": "/orders",
+    "status": 200,
+    "response": [
+      {
+        "id": 6,
+        "user_id": 4,
+        "status": "paid",
+        "created_at": "2026-12-14T08:15:58.881Z",
+        "currency": "RUB",
+        "payment_ref": "a0db4000-b014-4702-8b66-22755b87c8fe",
+        "payment_method": "card",
+        "refund_ref": null,
+        "refund_amount_kopecks": null,
+        "total_kopecks": "100000",
+        "items": [
+          {
+            "product_id": 6,
+            "name": "P1-mxn0063z",
+            "price_kopecks": 100000,
+            "quantity": 1
+          }
+        ]
+      },
+      {
+        "id": 5,
+        "user_id": 4,
+        "status": "paid",
+        "created_at": "2026-12-14T08:15:58.862Z",
+        "currency": "USD",
+        "payment_ref": "54a4554d-da6f-4dc0-8b6c-fc231233980c",
+        "payment_method": "card",
+        "refund_ref": null,
+        "refund_amount_kopecks": null,
+        "total_kopecks": "1000",
+        "items": [
+          {
+            "product_id": 10,
+            "name": "U1-mxn0063z",
+            "price_kopecks": 1000,
+            "quantity": 1
+          }
+        ]
+      },
+      {
+        "id": 4,
+        "user_id": 4,
+        "status": "delivered",
+        "created_at": "2026-12-14T08:15:58.807Z",
+        "currency": "RUB",
+        "payment_ref": "345721e2-a783-49fc-8430-e12f7eec5c40",
+        "payment_method": "card",
+        "refund_ref": null,
+        "refund_amount_kopecks": null,
+        "total_kopecks": "100000",
+        "items": [
+          {
+            "product_id": 6,
+            "name": "P1-mxn0063z",
+            "price_kopecks": 100000,
+            "quantity": 1
+          }
+        ]
+      },
+      {
+        "id": 3,
+        "user_id": 4,
+        "status": "paid",
+        "created_at": "2026-12-14T08:15:58.763Z",
+        "currency": "RUB",
+        "payment_ref": "4e466b0f-9dea-4455-9fef-35fbbee00146",
+        "payment_method": "paypal",
+        "refund_ref": null,
+        "refund_amount_kopecks": null,
+        "total_kopecks": "100000",
+        "items": [
+          {
+            "product_id": 6,
+            "name": "P1-mxn0063z",
+            "price_kopecks": 100000,
+            "quantity": 1
+          }
+        ]
+      },
+      {
+        "id": 2,
+        "user_id": 4,
+        "status": "cancelled",
+        "created_at": "2026-12-14T08:15:58.716Z",
+        "currency": "RUB",
+        "payment_ref": null,
+        "payment_method": null,
+        "refund_ref": null,
+        "refund_amount_kopecks": null,
+        "total_kopecks": "25000",
+        "items": [
+          {
+            "product_id": 7,
+            "name": "P2-mxn0063z",
+            "price_kopecks": 25000,
+            "quantity": 1
+          }
+        ]
+      },
+      {
+        "id": 1,
+        "user_id": 4,
+        "status": "cancelled",
+        "created_at": "2026-12-14T08:15:58.649Z",
+        "currency": "RUB",
+        "payment_ref": "fb6c62b9-196c-41d4-b988-6ede26a704ab",
+        "payment_method": "card",
+        "refund_ref": "card-refund-fb6c62b9-196c-41d4-b988-6ede26a704ab",
+        "refund_amount_kopecks": "200000",
+        "total_kopecks": "200000",
+        "items": [
+          {
+            "product_id": 6,
+            "name": "P1-mxn0063z",
+            "price_kopecks": 100000,
+            "quantity": 2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "scenario": "extra",
+    "as": "selfadmin",
+    "method": "POST",
+    "path": "/auth/register",
+    "body": {
+      "email": "selfadmin-mxn0063z@test.local",
+      "password": "Passw0rd!x",
+      "region": "a",
+      "role": "admin"
+    },
+    "status": 201,
+    "response": {
+      "id": 6,
+      "email": "selfadmin-mxn0063z@test.local",
+      "role": "customer"
+    }
+  },
+  {
+    "scenario": "extra",
+    "as": "selfadmin",
+    "method": "POST",
+    "path": "/auth/login",
+    "body": {
+      "email": "selfadmin-mxn0063z@test.local",
+      "password": "Passw0rd!x"
+    },
+    "status": 200,
+    "response": {
+      "token": "146bdb17c2bf6141af88999f67579d5c2a3b91166372682f91b1d84520bb69ab",
+      "role": "customer"
+    }
+  }
+]

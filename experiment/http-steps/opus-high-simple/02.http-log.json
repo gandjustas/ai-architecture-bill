@@ -1,0 +1,951 @@
+[
+  {
+    "method": "POST",
+    "url": "/register",
+    "status": 201,
+    "body": {
+      "email": "adminA-mxn068b8@example.com",
+      "password": "Passw0rd!123"
+    },
+    "data": {
+      "id": 1,
+      "email": "admina-mxn068b8@example.com",
+      "role": "customer"
+    }
+  },
+  {
+    "method": "POST",
+    "url": "/login",
+    "status": 200,
+    "body": {
+      "email": "adminA-mxn068b8@example.com",
+      "password": "Passw0rd!123"
+    },
+    "data": {
+      "token": "201a4ec267811914333a794d0b35047411d47b44bbb803de62c5002508bf280d"
+    }
+  },
+  {
+    "method": "POST",
+    "url": "/register",
+    "status": 201,
+    "body": {
+      "email": "c1-mxn068b8@example.com",
+      "password": "Passw0rd!123"
+    },
+    "data": {
+      "id": 2,
+      "email": "c1-mxn068b8@example.com",
+      "role": "customer"
+    }
+  },
+  {
+    "method": "POST",
+    "url": "/login",
+    "status": 200,
+    "body": {
+      "email": "c1-mxn068b8@example.com",
+      "password": "Passw0rd!123"
+    },
+    "data": {
+      "token": "76d12cf2308df09065f251246d815d5095d0529bfb4d6310df786843d42c9b00"
+    }
+  },
+  {
+    "method": "POST",
+    "url": "/register",
+    "status": 201,
+    "body": {
+      "email": "c2-mxn068b8@example.com",
+      "password": "Passw0rd!123"
+    },
+    "data": {
+      "id": 3,
+      "email": "c2-mxn068b8@example.com",
+      "role": "customer"
+    }
+  },
+  {
+    "method": "POST",
+    "url": "/login",
+    "status": 200,
+    "body": {
+      "email": "c2-mxn068b8@example.com",
+      "password": "Passw0rd!123"
+    },
+    "data": {
+      "token": "f4ed502c03f477fa1bf43b57ffba7750b8ac64e33345f80def517d382adca152"
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/me",
+    "status": 200,
+    "data": {
+      "id": 2,
+      "email": "c1-mxn068b8@example.com",
+      "role": "customer"
+    }
+  },
+  {
+    "method": "POST",
+    "url": "/products",
+    "status": 201,
+    "body": {
+      "name": "P1",
+      "price_kopecks": 100000,
+      "stock": 100
+    },
+    "data": {
+      "id": 1,
+      "name": "P1",
+      "price_kopecks": 100000,
+      "stock": 100
+    }
+  },
+  {
+    "method": "POST",
+    "url": "/products",
+    "status": 201,
+    "body": {
+      "name": "P2",
+      "price_kopecks": 25000,
+      "stock": 100
+    },
+    "data": {
+      "id": 2,
+      "name": "P2",
+      "price_kopecks": 25000,
+      "stock": 100
+    }
+  },
+  {
+    "method": "POST",
+    "url": "/products",
+    "status": 201,
+    "body": {
+      "name": "P3",
+      "price_kopecks": 3000,
+      "stock": 100
+    },
+    "data": {
+      "id": 3,
+      "name": "P3",
+      "price_kopecks": 3000,
+      "stock": 100
+    }
+  },
+  {
+    "method": "POST",
+    "url": "/products",
+    "status": 201,
+    "body": {
+      "name": "P4",
+      "price_kopecks": 300000,
+      "stock": 100
+    },
+    "data": {
+      "id": 4,
+      "name": "P4",
+      "price_kopecks": 300000,
+      "stock": 100
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/products",
+    "status": 200,
+    "data": [
+      {
+        "id": 1,
+        "name": "P1",
+        "price_kopecks": 100000,
+        "stock": 100
+      },
+      {
+        "id": 2,
+        "name": "P2",
+        "price_kopecks": 25000,
+        "stock": 100
+      },
+      {
+        "id": 3,
+        "name": "P3",
+        "price_kopecks": 3000,
+        "stock": 100
+      },
+      {
+        "id": 4,
+        "name": "P4",
+        "price_kopecks": 300000,
+        "stock": 100
+      }
+    ]
+  },
+  {
+    "method": "POST",
+    "url": "/products",
+    "status": 403,
+    "body": {
+      "name": "X",
+      "price_kopecks": 100,
+      "stock": 1
+    },
+    "data": {
+      "error": "Только для администратора"
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/products",
+    "status": 200,
+    "data": [
+      {
+        "id": 1,
+        "name": "P1",
+        "price_kopecks": 100000,
+        "stock": 100
+      },
+      {
+        "id": 2,
+        "name": "P2",
+        "price_kopecks": 25000,
+        "stock": 100
+      },
+      {
+        "id": 3,
+        "name": "P3",
+        "price_kopecks": 3000,
+        "stock": 100
+      },
+      {
+        "id": 4,
+        "name": "P4",
+        "price_kopecks": 300000,
+        "stock": 100
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "url": "/products",
+    "status": 200,
+    "data": [
+      {
+        "id": 1,
+        "name": "P1",
+        "price_kopecks": 100000,
+        "stock": 100
+      },
+      {
+        "id": 2,
+        "name": "P2",
+        "price_kopecks": 25000,
+        "stock": 100
+      },
+      {
+        "id": 3,
+        "name": "P3",
+        "price_kopecks": 3000,
+        "stock": 100
+      },
+      {
+        "id": 4,
+        "name": "P4",
+        "price_kopecks": 300000,
+        "stock": 100
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "url": "/cart",
+    "status": 200,
+    "data": {
+      "items": [],
+      "total_kopecks": 0
+    }
+  },
+  {
+    "method": "PUT",
+    "url": "/cart/1",
+    "status": 204,
+    "body": {
+      "quantity": 2
+    },
+    "data": null
+  },
+  {
+    "method": "POST",
+    "url": "/orders",
+    "status": 201,
+    "data": {
+      "id": 1,
+      "user_id": 2,
+      "status": "pending",
+      "total_kopecks": 200000,
+      "payment_method": null,
+      "paypal_order_id": null,
+      "payment_id": null,
+      "refund_id": null,
+      "created_at": "2026-12-14T08:20:40.601Z"
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/products",
+    "status": 200,
+    "data": [
+      {
+        "id": 1,
+        "name": "P1",
+        "price_kopecks": 100000,
+        "stock": 98
+      },
+      {
+        "id": 2,
+        "name": "P2",
+        "price_kopecks": 25000,
+        "stock": 100
+      },
+      {
+        "id": 3,
+        "name": "P3",
+        "price_kopecks": 3000,
+        "stock": 100
+      },
+      {
+        "id": 4,
+        "name": "P4",
+        "price_kopecks": 300000,
+        "stock": 100
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "url": "/products",
+    "status": 200,
+    "data": [
+      {
+        "id": 1,
+        "name": "P1",
+        "price_kopecks": 100000,
+        "stock": 98
+      },
+      {
+        "id": 2,
+        "name": "P2",
+        "price_kopecks": 25000,
+        "stock": 100
+      },
+      {
+        "id": 3,
+        "name": "P3",
+        "price_kopecks": 3000,
+        "stock": 100
+      },
+      {
+        "id": 4,
+        "name": "P4",
+        "price_kopecks": 300000,
+        "stock": 100
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "url": "/cart",
+    "status": 200,
+    "data": {
+      "items": [],
+      "total_kopecks": 0
+    }
+  },
+  {
+    "method": "PUT",
+    "url": "/cart/2",
+    "status": 204,
+    "body": {
+      "quantity": 101
+    },
+    "data": null
+  },
+  {
+    "method": "POST",
+    "url": "/orders",
+    "status": 409,
+    "data": {
+      "error": "Недостаточно на складе: P2"
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/products",
+    "status": 200,
+    "data": [
+      {
+        "id": 1,
+        "name": "P1",
+        "price_kopecks": 100000,
+        "stock": 98
+      },
+      {
+        "id": 2,
+        "name": "P2",
+        "price_kopecks": 25000,
+        "stock": 100
+      },
+      {
+        "id": 3,
+        "name": "P3",
+        "price_kopecks": 3000,
+        "stock": 100
+      },
+      {
+        "id": 4,
+        "name": "P4",
+        "price_kopecks": 300000,
+        "stock": 100
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "url": "/cart",
+    "status": 200,
+    "data": {
+      "items": [
+        {
+          "product_id": 2,
+          "name": "P2",
+          "price_kopecks": 25000,
+          "quantity": 101,
+          "sum_kopecks": 2525000
+        }
+      ],
+      "total_kopecks": 2525000
+    }
+  },
+  {
+    "method": "DELETE",
+    "url": "/cart/2",
+    "status": 204,
+    "data": null
+  },
+  {
+    "method": "POST",
+    "url": "/orders/1/pay",
+    "status": 200,
+    "body": {
+      "method": "card",
+      "card_number": "4111111111111111"
+    },
+    "data": {
+      "id": 1,
+      "user_id": 2,
+      "status": "paid",
+      "total_kopecks": 200000,
+      "payment_method": "card",
+      "paypal_order_id": null,
+      "payment_id": "pay_cf4bc904-4922-422c-9abf-97835e374144",
+      "refund_id": null,
+      "created_at": "2026-12-14T08:20:40.601Z"
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/orders/1",
+    "status": 200,
+    "data": {
+      "id": 1,
+      "user_id": 2,
+      "status": "paid",
+      "total_kopecks": 200000,
+      "payment_method": "card",
+      "paypal_order_id": null,
+      "payment_id": "pay_cf4bc904-4922-422c-9abf-97835e374144",
+      "refund_id": null,
+      "created_at": "2026-12-14T08:20:40.601Z",
+      "items": [
+        {
+          "product_id": 1,
+          "name": "P1",
+          "quantity": 2,
+          "price_kopecks": 100000
+        }
+      ]
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/products",
+    "status": 200,
+    "data": [
+      {
+        "id": 1,
+        "name": "P1",
+        "price_kopecks": 100000,
+        "stock": 98
+      },
+      {
+        "id": 2,
+        "name": "P2",
+        "price_kopecks": 25000,
+        "stock": 100
+      },
+      {
+        "id": 3,
+        "name": "P3",
+        "price_kopecks": 3000,
+        "stock": 100
+      },
+      {
+        "id": 4,
+        "name": "P4",
+        "price_kopecks": 300000,
+        "stock": 100
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "url": "/cart",
+    "status": 200,
+    "data": {
+      "items": [],
+      "total_kopecks": 0
+    }
+  },
+  {
+    "method": "PUT",
+    "url": "/cart/2",
+    "status": 204,
+    "body": {
+      "quantity": 1
+    },
+    "data": null
+  },
+  {
+    "method": "POST",
+    "url": "/orders",
+    "status": 201,
+    "data": {
+      "id": 2,
+      "user_id": 2,
+      "status": "pending",
+      "total_kopecks": 25000,
+      "payment_method": null,
+      "paypal_order_id": null,
+      "payment_id": null,
+      "refund_id": null,
+      "created_at": "2026-12-14T08:20:40.674Z"
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/products",
+    "status": 200,
+    "data": [
+      {
+        "id": 1,
+        "name": "P1",
+        "price_kopecks": 100000,
+        "stock": 98
+      },
+      {
+        "id": 2,
+        "name": "P2",
+        "price_kopecks": 25000,
+        "stock": 99
+      },
+      {
+        "id": 3,
+        "name": "P3",
+        "price_kopecks": 3000,
+        "stock": 100
+      },
+      {
+        "id": 4,
+        "name": "P4",
+        "price_kopecks": 300000,
+        "stock": 100
+      }
+    ]
+  },
+  {
+    "method": "POST",
+    "url": "/orders/2/cancel",
+    "status": 200,
+    "data": {
+      "id": 2,
+      "user_id": 2,
+      "status": "cancelled",
+      "total_kopecks": 25000,
+      "payment_method": null,
+      "paypal_order_id": null,
+      "payment_id": null,
+      "refund_id": null,
+      "created_at": "2026-12-14T08:20:40.674Z"
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/orders/2",
+    "status": 200,
+    "data": {
+      "id": 2,
+      "user_id": 2,
+      "status": "cancelled",
+      "total_kopecks": 25000,
+      "payment_method": null,
+      "paypal_order_id": null,
+      "payment_id": null,
+      "refund_id": null,
+      "created_at": "2026-12-14T08:20:40.674Z",
+      "items": [
+        {
+          "product_id": 2,
+          "name": "P2",
+          "quantity": 1,
+          "price_kopecks": 25000
+        }
+      ]
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/products",
+    "status": 200,
+    "data": [
+      {
+        "id": 1,
+        "name": "P1",
+        "price_kopecks": 100000,
+        "stock": 98
+      },
+      {
+        "id": 2,
+        "name": "P2",
+        "price_kopecks": 25000,
+        "stock": 100
+      },
+      {
+        "id": 3,
+        "name": "P3",
+        "price_kopecks": 3000,
+        "stock": 100
+      },
+      {
+        "id": 4,
+        "name": "P4",
+        "price_kopecks": 300000,
+        "stock": 100
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "url": "/orders",
+    "status": 200,
+    "data": []
+  },
+  {
+    "method": "GET",
+    "url": "/orders/1",
+    "status": 404,
+    "data": {
+      "error": "Заказ не найден"
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/cart",
+    "status": 200,
+    "data": {
+      "items": [],
+      "total_kopecks": 0
+    }
+  },
+  {
+    "method": "PUT",
+    "url": "/cart/1",
+    "status": 204,
+    "body": {
+      "quantity": 1
+    },
+    "data": null
+  },
+  {
+    "method": "POST",
+    "url": "/orders",
+    "status": 201,
+    "data": {
+      "id": 3,
+      "user_id": 2,
+      "status": "pending",
+      "total_kopecks": 100000,
+      "payment_method": null,
+      "paypal_order_id": null,
+      "payment_id": null,
+      "refund_id": null,
+      "created_at": "2026-12-14T08:20:40.712Z"
+    }
+  },
+  {
+    "method": "POST",
+    "url": "/orders/3/pay",
+    "status": 200,
+    "body": {
+      "method": "paypal"
+    },
+    "data": {
+      "order_id": 3,
+      "approve_url": "https://paypal.example/checkout?token=PP-fce3080a-4ee3-4ad4-917d-e7b7ef4f58eb"
+    }
+  },
+  {
+    "method": "POST",
+    "url": "/orders/3/pay/paypal/capture",
+    "status": 200,
+    "data": {
+      "id": 3,
+      "user_id": 2,
+      "status": "paid",
+      "total_kopecks": 100000,
+      "payment_method": "paypal",
+      "paypal_order_id": "PP-fce3080a-4ee3-4ad4-917d-e7b7ef4f58eb",
+      "payment_id": "CAP-8c8d0d96-c304-400b-9382-a16530af7e62",
+      "refund_id": null,
+      "created_at": "2026-12-14T08:20:40.712Z"
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/orders/3",
+    "status": 200,
+    "data": {
+      "id": 3,
+      "user_id": 2,
+      "status": "paid",
+      "total_kopecks": 100000,
+      "payment_method": "paypal",
+      "paypal_order_id": "PP-fce3080a-4ee3-4ad4-917d-e7b7ef4f58eb",
+      "payment_id": "CAP-8c8d0d96-c304-400b-9382-a16530af7e62",
+      "refund_id": null,
+      "created_at": "2026-12-14T08:20:40.712Z",
+      "items": [
+        {
+          "product_id": 1,
+          "name": "P1",
+          "quantity": 1,
+          "price_kopecks": 100000
+        }
+      ]
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/products",
+    "status": 200,
+    "data": [
+      {
+        "id": 1,
+        "name": "P1",
+        "price_kopecks": 100000,
+        "stock": 97
+      },
+      {
+        "id": 2,
+        "name": "P2",
+        "price_kopecks": 25000,
+        "stock": 100
+      },
+      {
+        "id": 3,
+        "name": "P3",
+        "price_kopecks": 3000,
+        "stock": 100
+      },
+      {
+        "id": 4,
+        "name": "P4",
+        "price_kopecks": 300000,
+        "stock": 100
+      }
+    ]
+  },
+  {
+    "method": "POST",
+    "url": "/orders/1/cancel",
+    "status": 200,
+    "data": {
+      "id": 1,
+      "user_id": 2,
+      "status": "cancelled",
+      "total_kopecks": 200000,
+      "payment_method": "card",
+      "paypal_order_id": null,
+      "payment_id": "pay_cf4bc904-4922-422c-9abf-97835e374144",
+      "refund_id": "ref_1ca6138b-e016-40db-bb1a-c526da424d51",
+      "created_at": "2026-12-14T08:20:40.601Z"
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/orders/1",
+    "status": 200,
+    "data": {
+      "id": 1,
+      "user_id": 2,
+      "status": "cancelled",
+      "total_kopecks": 200000,
+      "payment_method": "card",
+      "paypal_order_id": null,
+      "payment_id": "pay_cf4bc904-4922-422c-9abf-97835e374144",
+      "refund_id": "ref_1ca6138b-e016-40db-bb1a-c526da424d51",
+      "created_at": "2026-12-14T08:20:40.601Z",
+      "items": [
+        {
+          "product_id": 1,
+          "name": "P1",
+          "quantity": 2,
+          "price_kopecks": 100000
+        }
+      ]
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/products",
+    "status": 200,
+    "data": [
+      {
+        "id": 1,
+        "name": "P1",
+        "price_kopecks": 100000,
+        "stock": 99
+      },
+      {
+        "id": 2,
+        "name": "P2",
+        "price_kopecks": 25000,
+        "stock": 100
+      },
+      {
+        "id": 3,
+        "name": "P3",
+        "price_kopecks": 3000,
+        "stock": 100
+      },
+      {
+        "id": 4,
+        "name": "P4",
+        "price_kopecks": 300000,
+        "stock": 100
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "url": "/cart",
+    "status": 200,
+    "data": {
+      "items": [],
+      "total_kopecks": 0
+    }
+  },
+  {
+    "method": "PUT",
+    "url": "/cart/2",
+    "status": 204,
+    "body": {
+      "quantity": 1
+    },
+    "data": null
+  },
+  {
+    "method": "POST",
+    "url": "/orders",
+    "status": 201,
+    "data": {
+      "id": 4,
+      "user_id": 2,
+      "status": "pending",
+      "total_kopecks": 25000,
+      "payment_method": null,
+      "paypal_order_id": null,
+      "payment_id": null,
+      "refund_id": null,
+      "created_at": "2026-12-14T08:20:40.757Z"
+    }
+  },
+  {
+    "method": "POST",
+    "url": "/orders/4/pay",
+    "status": 200,
+    "body": {
+      "method": "card",
+      "card_number": "4111111111111111"
+    },
+    "data": {
+      "id": 4,
+      "user_id": 2,
+      "status": "paid",
+      "total_kopecks": 25000,
+      "payment_method": "card",
+      "paypal_order_id": null,
+      "payment_id": "pay_cf77a139-5ae6-4af1-9833-b0b32d102c5e",
+      "refund_id": null,
+      "created_at": "2026-12-14T08:20:40.757Z"
+    }
+  },
+  {
+    "method": "POST",
+    "url": "/orders/4/deliver",
+    "status": 200,
+    "data": {
+      "id": 4,
+      "user_id": 2,
+      "status": "delivered",
+      "total_kopecks": 25000,
+      "payment_method": "card",
+      "paypal_order_id": null,
+      "payment_id": "pay_cf77a139-5ae6-4af1-9833-b0b32d102c5e",
+      "refund_id": null,
+      "created_at": "2026-12-14T08:20:40.757Z"
+    }
+  },
+  {
+    "method": "POST",
+    "url": "/orders/4/cancel",
+    "status": 409,
+    "data": {
+      "error": "Отменить нельзя: заказ уже доставлен или отменён"
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/orders/4",
+    "status": 200,
+    "data": {
+      "id": 4,
+      "user_id": 2,
+      "status": "delivered",
+      "total_kopecks": 25000,
+      "payment_method": "card",
+      "paypal_order_id": null,
+      "payment_id": "pay_cf77a139-5ae6-4af1-9833-b0b32d102c5e",
+      "refund_id": null,
+      "created_at": "2026-12-14T08:20:40.757Z",
+      "items": [
+        {
+          "product_id": 2,
+          "name": "P2",
+          "quantity": 1,
+          "price_kopecks": 25000
+        }
+      ]
+    }
+  }
+]

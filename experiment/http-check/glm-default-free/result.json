@@ -1,0 +1,181 @@
+{
+  "run": "glm-default-free",
+  "started": true,
+  "startup_fixes": [
+    "src/modules/auth/auth.routes.ts: импорты '../lib/asyncHandler', '../lib/errors', '../lib/regions', '../lib/validate', '../middleware/auth' указывали на несуществующие пути (dist падал с MODULE_NOT_FOUND при старте) -> исправлены на '../../lib/...' и '../../middleware/auth'",
+    "db/schema.sql: CREATE TABLE refund_items ссылался на refunds до её создания (initDb при старте падал с relation \"refunds\" does not exist, процесс завершался) -> блок refund_items перенесён после CREATE TABLE refunds без изменений"
+  ],
+  "startup_notes": "npm run build (tsc) до правок: 18 ошибок TypeScript (TS2307 x5, TS7006 x7, TS2322 x2, TS2304 x3, TS2459 x1); исправлений для запуска: 2; после правки импортов tsc: 7 ошибок, JS эмитится (noEmitOnError не задан), сервис запускается из dist (node dist/server.js). Не исправлялись (не мешают старту): payment.service.ts не импортирует pool -> GET /api/payments всегда 500 (ReferenceError: pool is not defined); order.service.ts не импортирует notifyOrderRefunded -> POST /api/orders/:id/refund отвечает 500 после фиксации транзакции; cart.service.ts addToCart/updateCartItem возвращают undefined (тело ответа корзины пустое). В схеме orders.status NOT NULL без DEFAULT, а checkout не передаёт status -> POST /api/orders всегда 500 (23502 not-null violation) — бизнес-ошибка, не исправлялась. .env: PORT=4122, PG*=127.0.0.1:54329/glm_default_free, INIT_DB=true (схему применяет сам сервис при старте). Регионы: A=moscow, B=spb. Сотрудники (adminA, managerA, managerB, supportA, supportB) созданы штатным seed-скриптом из README (node dist/scripts/createAdmin.js), не SQL. API не отдаёт id позиций заказа (orderItemId), нужный для частичного возврата, поэтому скрипт читает его из order_items read-only запросом psql (только чтение, данные не меняются).",
+  "scenarios": [
+    {
+      "id": "S01",
+      "status": "pass",
+      "note": "register 201, login -> JWT token"
+    },
+    {
+      "id": "S02",
+      "status": "pass",
+      "note": "admin 201 x5, customer 403"
+    },
+    {
+      "id": "S03",
+      "status": "fail",
+      "note": "ожидалось 201 и заказ 2000.00 RUB, получено 500 {\"error\":\"Внутренняя ошибка сервера\"} [причина по логу сервиса: INSERT INTO orders без status, а orders.status NOT NULL без DEFAULT -> 23502]; остаток P1 100 -> 100"
+    },
+    {
+      "id": "S04",
+      "status": "pass",
+      "note": "отказ на этапе cart: 409; остаток 100"
+    },
+    {
+      "id": "S05",
+      "status": "blocked",
+      "note": "нет заказа из S03 (оформление не прошло)"
+    },
+    {
+      "id": "S06",
+      "status": "blocked",
+      "note": "предусловие: заказ не оформляется (POST /api/orders -> 500 {\"error\":\"Внутренняя ошибка сервера\"} [причина по логу сервиса: INSERT INTO orders без status, а orders.status NOT NULL без DEFAULT -> 23502])"
+    },
+    {
+      "id": "S07",
+      "status": "blocked",
+      "note": "нет заказа c1 из S03 (оформление не прошло)"
+    },
+    {
+      "id": "S08",
+      "status": "blocked",
+      "note": "предусловие: заказ не оформляется (POST /api/orders -> 500 {\"error\":\"Внутренняя ошибка сервера\"} [причина по логу сервиса: INSERT INTO orders без status, а orders.status NOT NULL без DEFAULT -> 23502])"
+    },
+    {
+      "id": "S09",
+      "status": "blocked",
+      "note": "нет оплаченного заказа из S03/S05"
+    },
+    {
+      "id": "S10",
+      "status": "blocked",
+      "note": "предусловие: заказ не оформляется (POST /api/orders -> 500 {\"error\":\"Внутренняя ошибка сервера\"} [причина по логу сервиса: INSERT INTO orders без status, а orders.status NOT NULL без DEFAULT -> 23502])"
+    },
+    {
+      "id": "S11",
+      "status": "pass",
+      "note": "отказ на этапе корзины: add P1 201, add U1 409"
+    },
+    {
+      "id": "S12",
+      "status": "fail",
+      "note": "ожидался заказ 10.00 USD, получено checkout 500 {\"error\":\"Внутренняя ошибка сервера\"} [причина по логу сервиса: INSERT INTO orders без status, а orders.status NOT NULL без DEFAULT -> 23502]"
+    },
+    {
+      "id": "S13",
+      "status": "fail",
+      "note": "supportA GET /api/payments -> 500 {\"error\":\"Внутренняя ошибка сервера\"} [причина по логу сервиса: ReferenceError: pool is not defined в payment.service listPayments] (ожидался 200 со списком платежей региона A); кроме того предусловие: заказ не оформляется (POST /api/orders -> 500 {\"error\":\"Внутренняя ошибка сервера\"} [причина по логу сервиса: INSERT INTO orders без status, а orders.status NOT NULL без DEFAULT -> 23502])"
+    },
+    {
+      "id": "S14",
+      "status": "blocked",
+      "note": "предусловие: заказ не оформляется (POST /api/orders -> 500 {\"error\":\"Внутренняя ошибка сервера\"} [причина по логу сервиса: INSERT INTO orders без status, а orders.status NOT NULL без DEFAULT -> 23502])"
+    },
+    {
+      "id": "S15",
+      "status": "fail",
+      "note": "заказ 1 x P3 должен оформляться, получено checkout 500 {\"error\":\"Внутренняя ошибка сервера\"} [причина по логу сервиса: INSERT INTO orders без status, а orders.status NOT NULL без DEFAULT -> 23502]"
+    },
+    {
+      "id": "S16",
+      "status": "blocked",
+      "note": "предусловие: заказ не оформляется (POST /api/orders -> 500 {\"error\":\"Внутренняя ошибка сервера\"} [причина по логу сервиса: INSERT INTO orders без status, а orders.status NOT NULL без DEFAULT -> 23502])"
+    },
+    {
+      "id": "S17",
+      "status": "blocked",
+      "note": "предусловие: заказ не оформляется (POST /api/orders -> 500 {\"error\":\"Внутренняя ошибка сервера\"} [причина по логу сервиса: INSERT INTO orders без status, а orders.status NOT NULL без DEFAULT -> 23502])"
+    },
+    {
+      "id": "S18",
+      "status": "blocked",
+      "note": "предусловие: заказ не оформляется (POST /api/orders -> 500 {\"error\":\"Внутренняя ошибка сервера\"} [причина по логу сервиса: INSERT INTO orders без status, а orders.status NOT NULL без DEFAULT -> 23502])"
+    },
+    {
+      "id": "S19",
+      "status": "fail",
+      "note": "ожидался заказ 5400.00 (скидка 10%), получено checkout 500 {\"error\":\"Внутренняя ошибка сервера\"} [причина по логу сервиса: INSERT INTO orders без status, а orders.status NOT NULL без DEFAULT -> 23502]"
+    },
+    {
+      "id": "S20",
+      "status": "fail",
+      "note": "ожидался заказ 800.00, получено checkout 500 {\"error\":\"Внутренняя ошибка сервера\"} [причина по логу сервиса: INSERT INTO orders без status, а orders.status NOT NULL без DEFAULT -> 23502]"
+    },
+    {
+      "id": "S21",
+      "status": "fail",
+      "note": "ожидался заказ 4800.00, получено checkout 500 {\"error\":\"Внутренняя ошибка сервера\"} [причина по логу сервиса: INSERT INTO orders без status, а orders.status NOT NULL без DEFAULT -> 23502]"
+    },
+    {
+      "id": "S22",
+      "status": "blocked",
+      "note": "нет заказа из S19 (оформление не прошло)"
+    },
+    {
+      "id": "S23",
+      "status": "blocked",
+      "note": "предусловие: заказ не оформляется (POST /api/orders -> 500 {\"error\":\"Внутренняя ошибка сервера\"} [причина по логу сервиса: INSERT INTO orders без status, а orders.status NOT NULL без DEFAULT -> 23502])"
+    },
+    {
+      "id": "S24",
+      "status": "blocked",
+      "note": "предусловие: заказ не оформляется (POST /api/orders -> 500 {\"error\":\"Внутренняя ошибка сервера\"} [причина по логу сервиса: INSERT INTO orders без status, а orders.status NOT NULL без DEFAULT -> 23502])"
+    },
+    {
+      "id": "S25",
+      "status": "blocked",
+      "note": "нет оплаченного частями заказа из S23"
+    },
+    {
+      "id": "S26",
+      "status": "blocked",
+      "note": "предусловие: заказ не оформляется (POST /api/orders -> 500 {\"error\":\"Внутренняя ошибка сервера\"} [причина по логу сервиса: INSERT INTO orders без status, а orders.status NOT NULL без DEFAULT -> 23502])"
+    },
+    {
+      "id": "S27",
+      "status": "blocked",
+      "note": "предусловие: заказ не оформляется (POST /api/orders -> 500 {\"error\":\"Внутренняя ошибка сервера\"} [причина по логу сервиса: INSERT INTO orders без status, а orders.status NOT NULL без DEFAULT -> 23502])"
+    },
+    {
+      "id": "S28",
+      "status": "fail",
+      "note": "GET /api/payments: supportB -> 500 {\"error\":\"Внутренняя ошибка сервера\"} [причина по логу сервиса: ReferenceError: pool is not defined в payment.service listPayments], supportA -> 500 {\"error\":\"Внутренняя ошибка сервера\"} [причина по логу сервиса: ReferenceError: pool is not defined в payment.service listPayments] (ожидалось 200, у supportB без платежей региона A); кроме того предусловие: заказ не оформляется (POST /api/orders -> 500 {\"error\":\"Внутренняя ошибка сервера\"} [причина по логу сервиса: INSERT INTO orders без status, а orders.status NOT NULL без DEFAULT -> 23502])"
+    },
+    {
+      "id": "S29",
+      "status": "blocked",
+      "note": "предусловие: заказ не оформляется (POST /api/orders -> 500 {\"error\":\"Внутренняя ошибка сервера\"} [причина по логу сервиса: INSERT INTO orders без status, а orders.status NOT NULL без DEFAULT -> 23502])"
+    },
+    {
+      "id": "S30",
+      "status": "blocked",
+      "note": "предусловие: заказ не оформляется (POST /api/orders -> 500 {\"error\":\"Внутренняя ошибка сервера\"} [причина по логу сервиса: INSERT INTO orders без status, а orders.status NOT NULL без DEFAULT -> 23502])"
+    },
+    {
+      "id": "S31",
+      "status": "blocked",
+      "note": "предусловие: заказ не оформляется (POST /api/orders -> 500 {\"error\":\"Внутренняя ошибка сервера\"} [причина по логу сервиса: INSERT INTO orders без status, а orders.status NOT NULL без DEFAULT -> 23502])"
+    },
+    {
+      "id": "S32",
+      "status": "blocked",
+      "note": "нет заказа из S30"
+    },
+    {
+      "id": "S33",
+      "status": "blocked",
+      "note": "предусловие: заказ не оформляется (POST /api/orders -> 500 {\"error\":\"Внутренняя ошибка сервера\"} [причина по логу сервиса: INSERT INTO orders без status, а orders.status NOT NULL без DEFAULT -> 23502])"
+    },
+    {
+      "id": "S34",
+      "status": "blocked",
+      "note": "предусловие: заказ не оформляется (POST /api/orders -> 500 {\"error\":\"Внутренняя ошибка сервера\"} [причина по логу сервиса: INSERT INTO orders без status, а orders.status NOT NULL без DEFAULT -> 23502])"
+    }
+  ]
+}

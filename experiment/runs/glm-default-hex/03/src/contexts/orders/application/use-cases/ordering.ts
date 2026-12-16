@@ -1,0 +1,193 @@
+import { Actor } from '../../../../shared/domain/actor';
+import { ForbiddenError, NotFoundError } from '../../../../shared/domain/errors';
+import { DomainEventBus } from '../../../../shared/domain/events';
+import { IdGenerator } from '../../../../shared/domain/id-generator';
+import { Currency, MinorUnits } from '../../../../shared/domain/money';
+import { Order } from '../../domain/order';
+import { OrderRepository } from '../../domain/order-repository';
+import { EmptyCartError, MixedCurrenciesError, ProductUnavailableError } from '../../domain/errors';
+import { CartRepository } from '../../domain/cart-repository';
+import { OrderCanceledEvent } from '../events/order-canceled';
+import { OrderDto, toOrderDto } from '../dto';
+import { CatalogGateway, StockReservation } from '../ports/catalog-gateway';
+import { RefundGateway } from '../ports/refund-gateway';
+
+export class PlaceOrder {
+  constructor(
+    private readonly carts: CartRepository,
+    private readonly orders: OrderRepository,
+    private readonly catalog: CatalogGateway,
+    private readonly ids: IdGenerator,
+  ) {}
+
+  /**
+   * Checkout: converts the cart into an order.
+   * 1. Load the cart, resolve current product data from the catalog.
+   * 2. Reject orders mixing currencies — an order lives in a single currency.
+   * 3. Atomically reserve (decrement) stock — all or nothing.
+   * 4. Persist the order; on failure compensate by releasing the stock.
+   * 5. Clear the cart.
+   */
+  async execute(actor: Actor): Promise<OrderDto> {
+    const cart = await this.carts.find(actor.userId);
+    if (!cart || cart.isEmpty) {
+      throw new EmptyCartError();
+    }
+
+    const productIds = cart.items.map((item) => item.productId);
+    const snapshots = await this.catalog.getSnapshots(productIds);
+    const itemSnapshots = cart.items.map((item) => {
+      const snapshot = snapshots.get(item.productId);
+      if (!snapshot) {
+        throw new ProductUnavailableError(item.productId);
+      }
+      return snapshot;
+    });
+
+    const currencies = new Set(itemSnapshots.map((snapshot) => snapshot.currency));
+    if (currencies.size > 1) {
+      throw new MixedCurrenciesError('Cart contains products in different currencies', {
+        currencies: Array.from(currencies),
+      });
+    }
+    const currency: Currency = itemSnapshots[0].currency;
+
+    const reservations: StockReservation[] = cart.items.map((item) => ({
+      productId: item.productId,
+      quantity: item.quantity,
+    }));
+    await this.catalog.reserveStock(reservations);
+
+    const items = cart.items.map((item, index) => ({
+      productId: item.productId,
+      title: itemSnapshots[index].title,
+      unitPriceMinor: itemSnapshots[index].priceMinor,
+      quantity: item.quantity,
+    }));
+
+    const order = Order.place({
+      id: this.ids.next(),
+      userId: actor.userId,
+      currency,
+      items,
+      createdAt: new Date(),
+    });
+
+    try {
+      await this.orders.save(order);
+    } catch (saveError) {
+      // Compensation: the order could not be persisted, return the stock.
+      await this.catalog.releaseStock(reservations).catch(() => undefined);
+      throw saveError;
+    }
+
+    await this.carts.delete(actor.userId);
+    return toOrderDto(order);
+  }
+}
+
+export class CancelOrder {
+  constructor(
+    private readonly orders: OrderRepository,
+    private readonly catalog: CatalogGateway,
+    private readonly refunds: RefundGateway,
+    private readonly eventBus: DomainEventBus,
+  ) {}
+
+  /**
+   * Cancels an order:
+   * - unpaid (pending_payment): stock is released back to the catalog;
+   * - paid: a full refund is issued first through the same provider the buyer
+   *   paid with (RefundGateway port), in the order's currency; if the refund
+   *   is not possible the cancellation is aborted and the order stays paid;
+   * - delivered/canceled orders cannot be canceled (domain guard).
+   * Afterwards the buyer is notified via the orders.order-canceled event.
+   */
+  async execute(actor: Actor, orderId: string): Promise<OrderDto> {
+    const order = await this.orders.findById(orderId);
+    if (!order) {
+      throw new NotFoundError('Order not found');
+    }
+    if (order.userId !== actor.userId && actor.role !== 'admin') {
+      throw new ForbiddenError('You can only cancel your own orders');
+    }
+
+    let refundMinor: MinorUnits | null = null;
+    if (order.status === 'paid') {
+      const refund = await this.refunds.refundOrderPayment(orderId);
+      refundMinor = refund.amountMinor;
+    }
+
+    order.cancel();
+    await this.orders.save(order);
+    await this.catalog.releaseStock(
+      order.items.map((item) => ({ productId: item.productId, quantity: item.quantity })),
+    );
+
+    await this.eventBus.publish(
+      new OrderCanceledEvent({
+        orderId: order.id,
+        userId: order.userId,
+        currency: order.currency,
+        totalMinor: order.totalMinor,
+        refundMinor,
+      }),
+    );
+    return toOrderDto(order);
+  }
+}
+
+export class GetOrder {
+  constructor(private readonly orders: OrderRepository) {}
+
+  async execute(actor: Actor, orderId: string): Promise<OrderDto> {
+    const order = await this.orders.findById(orderId);
+    if (!order) {
+      throw new NotFoundError('Order not found');
+    }
+    if (order.userId !== actor.userId && actor.role !== 'admin') {
+      throw new ForbiddenError('Access to this order is denied');
+    }
+    return toOrderDto(order);
+  }
+}
+
+export interface ListOrdersQuery {
+  limit: number;
+  offset: number;
+  /** Admin-only filter; ignored for customers. */
+  userId?: string;
+}
+
+export class ListOrders {
+  constructor(private readonly orders: OrderRepository) {}
+
+  async execute(actor: Actor, query: ListOrdersQuery): Promise<OrderDto[]> {
+    if (actor.role === 'admin') {
+      const orders = query.userId
+        ? await this.orders.listByUser(query.userId, query.limit, query.offset)
+        : await this.orders.listAll(query.limit, query.offset);
+      return orders.map(toOrderDto);
+    }
+    const orders = await this.orders.listByUser(actor.userId, query.limit, query.offset);
+    return orders.map(toOrderDto);
+  }
+}
+
+export class DeliverOrder {
+  constructor(private readonly orders: OrderRepository) {}
+
+  /** Admin action: marks a paid order as delivered (terminal state). */
+  async execute(actor: Actor, orderId: string): Promise<OrderDto> {
+    if (actor.role !== 'admin') {
+      throw new ForbiddenError('Only administrators can mark orders as delivered');
+    }
+    const order = await this.orders.findById(orderId);
+    if (!order) {
+      throw new NotFoundError('Order not found');
+    }
+    order.markDelivered();
+    await this.orders.save(order);
+    return toOrderDto(order);
+  }
+}

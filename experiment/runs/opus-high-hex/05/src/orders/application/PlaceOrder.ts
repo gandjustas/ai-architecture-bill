@@ -1,0 +1,63 @@
+import type { Principal } from '../../shared/application/Principal';
+import type { Clock, EventPublisher, IdGenerator, TransactionManager } from '../../shared/application/ports';
+import { ORDER_PLACED, type OrderPlaced } from '../contracts/events';
+import { EmptyCartError } from '../domain/errors';
+import { Order } from '../domain/Order';
+import type { CartRepository, OrderRepository } from '../domain/repositories';
+import { toOrderDto, type OrderDto } from './dto';
+import type { CatalogGateway } from './ports';
+
+/**
+ * Оформление заказа из корзины. В одной транзакции:
+ * списать остатки (с фиксацией цен) -> создать заказ -> очистить корзину -> опубликовать событие.
+ * Если в корзине товары в разных валютах, Order.place отклонит заказ и транзакция откатит списание.
+ */
+export class PlaceOrder {
+  constructor(
+    private readonly carts: CartRepository,
+    private readonly orders: OrderRepository,
+    private readonly catalog: CatalogGateway,
+    private readonly events: EventPublisher,
+    private readonly tx: TransactionManager,
+    private readonly ids: IdGenerator,
+    private readonly clock: Clock,
+  ) {}
+
+  async execute(principal: Principal): Promise<OrderDto> {
+    return this.tx.runInTransaction(async () => {
+      const cart = await this.carts.get(principal.userId);
+      if (cart.isEmpty()) throw new EmptyCartError();
+
+      const reserved = await this.catalog.reserve(cart.items);
+      const now = this.clock.now();
+      const order = Order.place({
+        id: this.ids.newId(),
+        customerId: principal.userId,
+        items: reserved.map((line) => ({
+          productId: line.productId,
+          productName: line.name,
+          unitPriceMinor: line.unitPriceMinor,
+          currency: line.currency,
+          quantity: line.quantity,
+        })),
+        now,
+      });
+      await this.orders.add(order);
+
+      cart.clear();
+      await this.carts.save(cart);
+
+      const event: OrderPlaced = {
+        type: ORDER_PLACED,
+        occurredAt: now,
+        orderId: order.id,
+        customerId: order.customerId,
+        totalMinor: order.total.amountMinor,
+        currency: order.currency,
+        items: order.items.map((item) => ({ productId: item.productId, quantity: item.quantity })),
+      };
+      await this.events.publish(event);
+      return toOrderDto(order);
+    });
+  }
+}

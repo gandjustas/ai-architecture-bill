@@ -1,0 +1,22 @@
+{
+  "name": "shop-orders",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/src/main.js",
+    "admin:create": "node dist/src/create-staff.js admin",
+    "staff:create": "node dist/src/create-staff.js",
+    "test": "npm run build && node --test dist/test/shop.test.js"
+  },
+  "dependencies": {
+    "express": "^5.3.0",
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/node": "^26.6.12",
+    "@types/pg": "^8.23.1",
+    "typescript": "^7.0.2"
+  }
+}

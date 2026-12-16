@@ -1,0 +1,164 @@
+
+> shop-order-service@1.0.0 test
+> vitest run
+
+
+[1m[46m RUN [49m[22m [36mv3.2.7 [39m[90mD:/Projects/sber-arch-conf-2026/experiment/build-check/glmtest-default-free[39m
+
+[90mstdout[2m | tests/orders.test.ts[2m > [22m[2mPOST /api/orders/:id/pay[2m > [22m[2mrejects paying a cancelled order
+[22m[39m[mailer] -> user #2: order_cancelled {"orderId":1,"reason":"Buyer changed their mind"}
+
+[90mstdout[2m | tests/orders.test.ts[2m > [22m[2mPOST /api/orders/:id/cancel[2m > [22m[2mcancels an unpaid order and returns stock to the warehouse
+[22m[39m[mailer] -> user #2: order_cancelled {"orderId":1,"reason":"Buyer changed their mind"}
+
+[90mstdout[2m | tests/orders.test.ts[2m > [22m[2mPOST /api/orders/:id/cancel[2m > [22m[2mrestores stock for every product in the order
+[22m[39m[mailer] -> user #2: order_cancelled {"orderId":1,"reason":"Buyer changed their mind"}
+
+[90mstdout[2m | tests/orders.test.ts[2m > [22m[2mPOST /api/orders/:id/cancel[2m > [22m[2mcancels a paid order and refunds the money via the card gateway
+[22m[39m[mailer] -> user #2: order_cancelled {"orderId":1,"reason":"Buyer changed their mind","refunds":[{"id":1,"paymentId":1,"provider":"card","amount":10000,"currency":"RUB","reason":"Buyer changed their mind","refundId":"ref_d9561510-f5a0-4ab5-907e-666dff0b4b46"}]}
+
+[90mstdout[2m | tests/orders.test.ts[2m > [22m[2mPOST /api/orders/:id/cancel[2m > [22m[2mrejects cancelling an already cancelled order
+[22m[39m[mailer] -> user #2: order_cancelled {"orderId":1,"reason":"Buyer changed their mind"}
+
+ [32m✓[39m tests/orders.test.ts [2m([22m[2m24 tests[22m[2m)[22m[33m 4167[2mms[22m[39m
+[90mstdout[2m | tests/partial-refunds.test.ts[2m > [22m[2mPOST /api/orders/:id/refund (partial refunds)[2m > [22m[2mrejects refunds for orders without successful payments and for cancelled orders
+[22m[39m[mailer] -> user #3: order_cancelled {"orderId":1,"reason":"Never mind"}
+
+[90mstdout[2m | tests/partial-refunds.test.ts[2m > [22m[2mPOST /api/orders/:id/refund (partial refunds)[2m > [22m[2mcancelling after a partial refund returns only the remainder
+[22m[39m[mailer] -> user #3: order_cancelled {"orderId":1,"reason":"Cancelling the rest","refunds":[{"id":2,"paymentId":1,"provider":"card","amount":432000,"currency":"RUB","reason":"Cancelling the rest","refundId":"ref_6f998691-814e-43f5-8aee-4d8c537e5d22"}]}
+
+ [32m✓[39m tests/partial-refunds.test.ts [2m([22m[2m8 tests[22m[2m)[22m[33m 2282[2mms[22m[39m
+   [33m[2m✓[22m[39m POST /api/orders/:id/refund (partial refunds)[2m > [22mrefunds one item with the order discount applied and returns it to stock [33m 304[2mms[22m[39m
+   [33m[2m✓[22m[39m POST /api/orders/:id/refund (partial refunds)[2m > [22mis restricted to managers and admins of the order region [33m 310[2mms[22m[39m
+[90mstdout[2m | tests/roles.test.ts[2m > [22m[2mwho may cancel orders[2m > [22m[2madmin cancels another user’s unpaid order; the buyer gets notified
+[22m[39m[mailer] -> user #5: order_cancelled {"orderId":2,"reason":"Buyer changed their mind"}
+
+[90mstdout[2m | tests/roles.test.ts[2m > [22m[2mwho may cancel orders[2m > [22m[2madmin cancels another user’s paid order with a refund
+[22m[39m[mailer] -> user #4: order_cancelled {"orderId":1,"reason":"Buyer changed their mind","refunds":[{"id":1,"paymentId":1,"provider":"card","amount":400000,"currency":"RUB","reason":"Buyer changed their mind","refundId":"ref_62ebc70c-ed19-44a4-820e-aaabb67d6e05"}]}
+
+ [32m✓[39m tests/roles.test.ts [2m([22m[2m16 tests[22m[2m)[22m[33m 5604[2mms[22m[39m
+   [33m[2m✓[22m[39m order visibility per role[2m > [22mmanager sees all orders and their details [33m 397[2mms[22m[39m
+   [33m[2m✓[22m[39m order visibility per role[2m > [22msupport does not see other users’ orders [33m 375[2mms[22m[39m
+   [33m[2m✓[22m[39m order visibility per role[2m > [22ma customer still sees only their own orders [33m 378[2mms[22m[39m
+   [33m[2m✓[22m[39m payments visibility[2m > [22msupport sees payments of all orders and can filter by order [33m 372[2mms[22m[39m
+   [33m[2m✓[22m[39m payments visibility[2m > [22mthe payments endpoint is for staff only [33m 381[2mms[22m[39m
+   [33m[2m✓[22m[39m who may cancel orders[2m > [22madmin cancels another user’s unpaid order; the buyer gets notified [33m 378[2mms[22m[39m
+   [33m[2m✓[22m[39m who may cancel orders[2m > [22madmin cancels another user’s paid order with a refund [33m 382[2mms[22m[39m
+   [33m[2m✓[22m[39m who may cancel orders[2m > [22msupport cannot cancel other users’ orders (no refunds) [33m 384[2mms[22m[39m
+   [33m[2m✓[22m[39m who may cancel orders[2m > [22mmanager sees orders but cannot cancel other users’ orders [33m 377[2mms[22m[39m
+   [33m[2m✓[22m[39m who may cancel orders[2m > [22madmin still cannot cancel delivered orders [33m 377[2mms[22m[39m
+   [33m[2m✓[22m[39m who may cancel orders[2m > [22mreturns 404 for an unknown order [33m 365[2mms[22m[39m
+   [33m[2m✓[22m[39m staff restrictions on catalog and delivery[2m > [22mmanager and support cannot manage the catalog [33m 368[2mms[22m[39m
+   [33m[2m✓[22m[39m staff restrictions on catalog and delivery[2m > [22mmanager and support cannot mark orders as delivered [33m 373[2mms[22m[39m
+   [33m[2m✓[22m[39m staff members are also buyers[2m > [22msupport can place orders and see their own order [33m 451[2mms[22m[39m
+[90mstdout[2m | tests/regions.test.ts[2m > [22m[2mregional visibility of orders[2m > [22m[2man admin sees and cancels only orders of their region
+[22m[39m[mailer] -> user #6: order_cancelled {"orderId":1,"reason":"Regional cleanup"}
+
+[90mstdout[2m | tests/regions.test.ts[2m > [22m[2mregional visibility of orders[2m > [22m[2man owner can cancel their own order delivered to another region
+[22m[39m[mailer] -> user #7: order_cancelled {"orderId":2,"reason":"Moving to another city","refunds":[{"id":1,"paymentId":1,"provider":"card","amount":720000,"currency":"RUB","reason":"Moving to another city","refundId":"ref_d28dfb0a-9125-4ea3-8bd8-18cc94cd34c1"}]}
+
+[90mstdout[2m | tests/regions.test.ts[2m > [22m[2mregional visibility of payments[2m > [22m[2mregional admins still get buyer notifications region-wide (unchanged behaviour)
+[22m[39m[mailer] -> user #7: order_cancelled {"orderId":2,"reason":"Wrong city","refunds":[{"id":1,"paymentId":1,"provider":"card","amount":720000,"currency":"RUB","reason":"Wrong city","refundId":"ref_eefe17d5-2983-4227-b58b-4fc89d0c85a1"}]}
+
+ [32m✓[39m tests/regions.test.ts [2m([22m[2m12 tests[22m[2m)[22m[33m 4731[2mms[22m[39m
+   [33m[2m✓[22m[39m regional visibility of orders[2m > [22ma manager sees only the orders of their region [33m 526[2mms[22m[39m
+   [33m[2m✓[22m[39m regional visibility of orders[2m > [22man admin sees and cancels only orders of their region [33m 579[2mms[22m[39m
+   [33m[2m✓[22m[39m regional visibility of orders[2m > [22ma customer still sees only their own orders regardless of regions [33m 639[2mms[22m[39m
+   [33m[2m✓[22m[39m regional visibility of orders[2m > [22man owner can cancel their own order delivered to another region [33m 640[2mms[22m[39m
+   [33m[2m✓[22m[39m regional visibility of payments[2m > [22msupport sees payments of their region only [33m 632[2mms[22m[39m
+   [33m[2m✓[22m[39m regional visibility of payments[2m > [22mmanagers and admins also get a regional payments view [33m 570[2mms[22m[39m
+   [33m[2m✓[22m[39m regional visibility of payments[2m > [22mregional admins still get buyer notifications region-wide (unchanged behaviour) [33m 528[2mms[22m[39m
+[90mstdout[2m | tests/picking.test.ts[2m > [22m[2mPOST /api/orders/:id/pick[2m > [22m[2mrejects picking twice, and picking cancelled or delivered orders
+[22m[39m[mailer] -> user #4: order_cancelled {"orderId":2,"reason":"Buyer changed their mind"}
+
+[90mstdout[2m | tests/picking.test.ts[2m > [22m[2mcancellation is blocked once picking has started[2m > [22m[2mbefore picking everything works as before
+[22m[39m[mailer] -> user #2: order_cancelled {"orderId":1,"reason":"Found a better price","refunds":[{"id":1,"paymentId":1,"provider":"card","amount":150000,"currency":"RUB","reason":"Found a better price","refundId":"ref_b1d81674-86f8-46aa-a196-7dc1b15cc82f"}]}
+
+[90mstdout[2m | tests/picking.test.ts[2m > [22m[2mcancellation reason[2m > [22m[2mis recorded on the refund of a cancelled paid order
+[22m[39m[mailer] -> user #2: order_cancelled {"orderId":1,"reason":"Wrong color","refunds":[{"id":1,"paymentId":1,"provider":"card","amount":150000,"currency":"RUB","reason":"Wrong color","refundId":"ref_d7555269-fe80-4300-9372-7409398b93c4"}]}
+
+[90mstdout[2m | tests/picking.test.ts[2m > [22m[2mcancellation reason[2m > [22m[2mis included in the buyer notification for both paid and unpaid cancels
+[22m[39m[mailer] -> user #2: order_cancelled {"orderId":1,"reason":"Just browsing"}
+
+[90mstdout[2m | tests/picking.test.ts[2m > [22m[2mcancellation reason[2m > [22m[2mis included in the buyer notification for both paid and unpaid cancels
+[22m[39m[mailer] -> user #2: order_cancelled {"orderId":2,"reason":"Duplicate order","refunds":[{"id":1,"paymentId":1,"provider":"card","amount":50000,"currency":"RUB","reason":"Duplicate order","refundId":"ref_28caa975-e6e7-47bd-949d-9a9dc5bbea62"}]}
+
+[90mstdout[2m | tests/picking.test.ts[2m > [22m[2mcancellation reason[2m > [22m[2mkeeps the canceller’s reason when an admin cancels someone else’s order
+[22m[39m[mailer] -> user #2: order_cancelled {"orderId":1,"reason":"Payment fraud suspected","refunds":[{"id":1,"paymentId":1,"provider":"card","amount":150000,"currency":"RUB","reason":"Payment fraud suspected","refundId":"ref_20f851b3-2671-47f4-ba99-a48f214eabe8"}]}
+
+ [32m✓[39m tests/picking.test.ts [2m([22m[2m14 tests[22m[2m)[22m[33m 2848[2mms[22m[39m
+   [33m[2m✓[22m[39m POST /api/orders/:id/pick[2m > [22monly admins can start picking [33m 322[2mms[22m[39m
+   [33m[2m✓[22m[39m POST /api/orders/:id/pick[2m > [22mrejects picking twice, and picking cancelled or delivered orders [33m 348[2mms[22m[39m
+[90mstdout[2m | tests/refunds.test.ts[2m > [22m[2mcancelling a paid order issues a refund via the original provider[2m > [22m[2mrefunds a card payment through the card gateway
+[22m[39m[mailer] -> user #2: order_cancelled {"orderId":1,"reason":"Buyer changed their mind","refunds":[{"id":1,"paymentId":1,"provider":"card","amount":500000,"currency":"RUB","reason":"Buyer changed their mind","refundId":"ref_13879eca-7a99-4b8e-b4c5-ea1ea4aaff04"}]}
+
+[90mstdout[2m | tests/refunds.test.ts[2m > [22m[2mcancelling a paid order issues a refund via the original provider[2m > [22m[2mrefunds a PayPal payment through the PayPal gateway
+[22m[39m[mailer] -> user #2: order_cancelled {"orderId":1,"reason":"Buyer changed their mind","refunds":[{"id":1,"paymentId":1,"provider":"paypal","amount":500000,"currency":"RUB","reason":"Buyer changed their mind","refundId":"REFUND-47cb7017-5d5f-4d22-ba95-c3f3449b8f56"}]}
+
+[90mstdout[2m | tests/refunds.test.ts[2m > [22m[2mcancelling a paid order issues a refund via the original provider[2m > [22m[2mnotifies the buyer when a paid order is cancelled and refunded
+[22m[39m[mailer] -> user #2: order_cancelled {"orderId":1,"reason":"Buyer changed their mind","refunds":[{"id":1,"paymentId":1,"provider":"card","amount":500000,"currency":"RUB","reason":"Buyer changed their mind","refundId":"ref_7507229c-f51b-4e60-99d7-3e8e109f9315"}]}
+
+[90mstdout[2m | tests/refunds.test.ts[2m > [22m[2mcancelling a paid order issues a refund via the original provider[2m > [22m[2mkeeps the order paid when the refund is declined and lets the buyer retry
+[22m[39m[mailer] -> user #2: refund_failed {"orderId":1,"paymentId":1,"provider":"card","reason":"Buyer changed their mind","failureReason":"refund_not_allowed"}
+
+[90mstdout[2m | tests/refunds.test.ts[2m > [22m[2mcancelling a paid order issues a refund via the original provider[2m > [22m[2mkeeps the order paid when the refund is declined and lets the buyer retry
+[22m[39m[mailer] -> user #2: refund_failed {"orderId":1,"paymentId":1,"provider":"card","reason":"Buyer changed their mind","failureReason":"refund_not_allowed"}
+
+[90mstdout[2m | tests/refunds.test.ts[2m > [22m[2mcancelling a paid order issues a refund via the original provider[2m > [22m[2mkeeps the order paid when a PayPal refund is declined
+[22m[39m[mailer] -> user #2: refund_failed {"orderId":1,"paymentId":1,"provider":"paypal","reason":"Buyer changed their mind","failureReason":"refund_not_allowed"}
+
+[90mstdout[2m | tests/refunds.test.ts[2m > [22m[2morder delivery[2m > [22m[2mrejects delivering unpaid, cancelled and already delivered orders
+[22m[39m[mailer] -> user #2: order_cancelled {"orderId":1,"reason":"Buyer changed their mind"}
+
+[90mstdout[2m | tests/refunds.test.ts[2m > [22m[2mnotifications[2m > [22m[2mnotifies the buyer when an unpaid order is cancelled
+[22m[39m[mailer] -> user #2: order_cancelled {"orderId":1,"reason":"Buyer changed their mind"}
+
+[90mstdout[2m | tests/refunds.test.ts[2m > [22m[2mnotifications[2m > [22m[2ma customer sees only own notifications, an admin sees all
+[22m[39m[mailer] -> user #2: order_cancelled {"orderId":1,"reason":"Buyer changed their mind"}
+
+[90mstdout[2m | tests/refunds.test.ts[2m > [22m[2mnotifications[2m > [22m[2ma customer sees only own notifications, an admin sees all
+[22m[39m[mailer] -> user #3: order_cancelled {"orderId":2,"reason":"Buyer changed their mind"}
+
+ [32m✓[39m tests/refunds.test.ts [2m([22m[2m13 tests[22m[2m)[22m[33m 2397[2mms[22m[39m
+ [32m✓[39m tests/cart.test.ts [2m([22m[2m14 tests[22m[2m)[22m[33m 2456[2mms[22m[39m
+[90mstdout[2m | tests/paypal.test.ts[2m > [22m[2mPOST /api/orders/:id/paypal/capture[2m > [22m[2mrejects capture after the order was cancelled
+[22m[39m[mailer] -> user #2: order_cancelled {"orderId":1,"reason":"Buyer changed their mind"}
+
+ [32m✓[39m tests/paypal.test.ts [2m([22m[2m12 tests[22m[2m)[22m[33m 2458[2mms[22m[39m
+[90mstdout[2m | tests/payment-limit.test.ts[2m > [22m[2mminimum payable amount (100 RUB / 2 USD / 2 EUR)[2m > [22m[2mdoes not prevent cancelling a too-small unpaid order
+[22m[39m[mailer] -> user #2: order_cancelled {"orderId":1,"reason":"Buyer changed their mind"}
+
+ [32m✓[39m tests/payment-limit.test.ts [2m([22m[2m6 tests[22m[2m)[22m[33m 1714[2mms[22m[39m
+   [33m[2m✓[22m[39m minimum payable amount (100 RUB / 2 USD / 2 EUR)[2m > [22menforces the equivalents for USD and EUR, both directions of the boundary [33m 598[2mms[22m[39m
+   [33m[2m✓[22m[39m minimum payable amount (100 RUB / 2 USD / 2 EUR)[2m > [22mapplies to the whole order total, not to individual items [33m 334[2mms[22m[39m
+[90mstdout[2m | tests/discount.test.ts[2m > [22m[2mpayment, refund and the minimum rule work with the discounted total[2m > [22m[2mcharges and refunds the discounted amount
+[22m[39m[mailer] -> user #2: order_cancelled {"orderId":1,"reason":"Too pricey even with a discount","refunds":[{"id":1,"paymentId":1,"provider":"card","amount":480000,"currency":"RUB","reason":"Too pricey even with a discount","refundId":"ref_b2c61183-6066-4c5e-943e-315d1620b56d"}]}
+
+ [32m✓[39m tests/discount.test.ts [2m([22m[2m14 tests[22m[2m)[22m[33m 2049[2mms[22m[39m
+[90mstdout[2m | tests/partial-payments.test.ts[2m > [22m[2mcancelling an order with several payments refunds all of them[2m > [22m[2mrefunds every successful payment through its own provider
+[22m[39m[mailer] -> user #2: order_cancelled {"orderId":1,"reason":"Split payment, full refund please","refunds":[{"id":1,"paymentId":1,"provider":"card","amount":200000,"currency":"RUB","reason":"Split payment, full refund please","refundId":"ref_e4619065-db49-47d2-b004-2cc948cbb64b"},{"id":2,"paymentId":2,"provider":"paypal","amount":300000,"currency":"RUB","reason":"Split payment, full refund please","refundId":"REFUND-c6acfec8-4ecd-46b4-a09e-529037acc9fb"}]}
+
+[90mstdout[2m | tests/partial-payments.test.ts[2m > [22m[2mcancelling an order with several payments refunds all of them[2m > [22m[2mwhen one refund declines the order stays paid; a retry skips refunded payments
+[22m[39m[mailer] -> user #2: refund_failed {"orderId":1,"paymentId":1,"provider":"card","reason":"Cancel it all","failureReason":"refund_not_allowed"}
+
+[90mstdout[2m | tests/partial-payments.test.ts[2m > [22m[2mcancelling an order with several payments refunds all of them[2m > [22m[2mwhen one refund declines the order stays paid; a retry skips refunded payments
+[22m[39m[mailer] -> user #2: refund_failed {"orderId":1,"paymentId":1,"provider":"card","reason":"Trying again","failureReason":"refund_not_allowed"}
+
+ [32m✓[39m tests/partial-payments.test.ts [2m([22m[2m9 tests[22m[2m)[22m[33m 2481[2mms[22m[39m
+   [33m[2m✓[22m[39m cancelling an order with several payments refunds all of them[2m > [22mrefunds every successful payment through its own provider [33m 357[2mms[22m[39m
+   [33m[2m✓[22m[39m cancelling an order with several payments refunds all of them[2m > [22mwhen one refund declines the order stays paid; a retry skips refunded payments [33m 344[2mms[22m[39m
+[90mstdout[2m | tests/currency.test.ts[2m > [22m[2mpayments and refunds happen in the order currency[2m > [22m[2mcaptures PayPal in the order currency and refunds in the same currency
+[22m[39m[mailer] -> user #2: order_cancelled {"orderId":1,"reason":"Buyer changed their mind","refunds":[{"id":1,"paymentId":1,"provider":"paypal","amount":1500,"currency":"EUR","reason":"Buyer changed their mind","refundId":"REFUND-198334f2-12d8-4490-82fb-62aa0044ada0"}]}
+
+[90mstdout[2m | tests/currency.test.ts[2m > [22m[2mpayments and refunds happen in the order currency[2m > [22m[2mrefunds a card payment in the order currency
+[22m[39m[mailer] -> user #2: order_cancelled {"orderId":1,"reason":"Buyer changed their mind","refunds":[{"id":1,"paymentId":1,"provider":"card","amount":999,"currency":"USD","reason":"Buyer changed their mind","refundId":"ref_a5c5edd2-8642-46a4-9089-6fd26df2b860"}]}
+
+ [32m✓[39m tests/currency.test.ts [2m([22m[2m12 tests[22m[2m)[22m[33m 1948[2mms[22m[39m
+ [32m✓[39m tests/products.test.ts [2m([22m[2m11 tests[22m[2m)[22m[33m 1111[2mms[22m[39m
+ [32m✓[39m tests/auth.test.ts [2m([22m[2m10 tests[22m[2m)[22m[33m 1078[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m14 passed[39m[22m[90m (14)[39m
+[2m      Tests [22m [1m[32m175 passed[39m[22m[90m (175)[39m
+[2m   Start at [22m 20:23:43
+[2m   Duration [22m 45.39s[2m (transform 294ms, setup 1.26s, collect 3.65s, tests 37.32s, environment 2ms, prepare 1.11s)[22m
+

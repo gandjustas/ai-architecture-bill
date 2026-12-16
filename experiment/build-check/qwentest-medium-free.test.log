@@ -1,0 +1,145 @@
+
+> shop-orders-service@1.0.0 test
+> vitest run
+
+
+[1m[46m RUN [49m[22m [36mv3.2.7 [39m[90mD:/Projects/sber-arch-conf-2026/experiment/build-check/qwentest-medium-free[39m
+
+ [31m❯[39m test/api.test.ts [2m([22m[2m115 tests[22m[2m | [22m[33m115 skipped[39m[2m)[22m[32m 70[2mms[22m[39m
+   [2m[90m↓[39m[22m auth[2m > [22mregisters a buyer by default and logs in
+   [2m[90m↓[39m[22m auth[2m > [22mregisters an admin
+   [2m[90m↓[39m[22m auth[2m > [22mrejects duplicate email
+   [2m[90m↓[39m[22m auth[2m > [22mrejects wrong password
+   [2m[90m↓[39m[22m auth[2m > [22mrejects invalid role and short password
+   [2m[90m↓[39m[22m auth[2m > [22mrequires authentication for protected endpoints
+   [2m[90m↓[39m[22m catalog[2m > [22madmin creates products, anyone can browse; prices are integer kopecks
+   [2m[90m↓[39m[22m catalog[2m > [22mbuyer cannot create or modify products
+   [2m[90m↓[39m[22m catalog[2m > [22madmin updates price and stock; rejects fractional prices
+   [2m[90m↓[39m[22m cart[2m > [22madd, view, update quantity, remove
+   [2m[90m↓[39m[22m cart[2m > [22mcarts are per-user
+   [2m[90m↓[39m[22m cart[2m > [22mrejects unknown product and bad quantity
+   [2m[90m↓[39m[22m checkout[2m > [22mcreates an order from the cart, decrements stock, clears the cart
+   [2m[90m↓[39m[22m checkout[2m > [22mrejects an empty cart
+   [2m[90m↓[39m[22m checkout[2m > [22mrejects checkout when stock is insufficient and changes nothing
+   [2m[90m↓[39m[22m checkout[2m > [22mconcurrent checkouts cannot oversell the last item
+   [2m[90m↓[39m[22m payment[2m > [22mpays a pending order with the stub gateway
+   [2m[90m↓[39m[22m payment[2m > [22mdeclined card leaves the order pending and payable
+   [2m[90m↓[39m[22m payment[2m > [22mrejects double payment and invalid card numbers
+   [2m[90m↓[39m[22m paypal payment[2m > [22mpays via PayPal with an explicit method choice
+   [2m[90m↓[39m[22m paypal payment[2m > [22mexplicit card method also works
+   [2m[90m↓[39m[22m paypal payment[2m > [22mdeclined PayPal account leaves order pending; buyer can retry with card
+   [2m[90m↓[39m[22m paypal payment[2m > [22mcancels a PayPal-paid order with a PayPal refund; double-pay is rejected
+   [2m[90m↓[39m[22m paypal payment[2m > [22mvalidates method and method-specific fields
+   [2m[90m↓[39m[22m paypal payment[2m > [22mbuyer cannot pay someone else's order via PayPal
+   [2m[90m↓[39m[22m cancellation[2m > [22mcancels an unpaid order and restores stock
+   [2m[90m↓[39m[22m cancellation[2m > [22mcancels a paid order with a refund through the card provider and restores stock
+   [2m[90m↓[39m[22m cancellation[2m > [22mcannot cancel an already cancelled order (no double stock restore)
+   [2m[90m↓[39m[22m cancellation[2m > [22mcannot pay a cancelled order
+   [2m[90m↓[39m[22m delivery and refund rules[2m > [22madmin marks a paid order as delivered
+   [2m[90m↓[39m[22m delivery and refund rules[2m > [22mbuyer cannot mark an order as delivered
+   [2m[90m↓[39m[22m delivery and refund rules[2m > [22monly paid orders can be delivered
+   [2m[90m↓[39m[22m delivery and refund rules[2m > [22mcannot deliver twice
+   [2m[90m↓[39m[22m delivery and refund rules[2m > [22mcannot cancel a delivered order: no refund, no stock restore, no notification
+   [2m[90m↓[39m[22m delivery and refund rules[2m > [22mcancelling a pending order notifies without a refund
+   [2m[90m↓[39m[22m delivery and refund rules[2m > [22madmin cancels a buyer order: refund goes to provider, notification goes to the buyer
+   [2m[90m↓[39m[22m delivery and refund rules[2m > [22msecond cancel of a refunded order is rejected: no double refund or notification
+   [2m[90m↓[39m[22m multi-currency[2m > [22mproducts default to RUB and can be created in USD/EUR
+   [2m[90m↓[39m[22m multi-currency[2m > [22mrejects unsupported currency and allows admin to change it
+   [2m[90m↓[39m[22m multi-currency[2m > [22mcart shows product currency
+   [2m[90m↓[39m[22m multi-currency[2m > [22mrejects checkout with mixed currencies and changes nothing
+   [2m[90m↓[39m[22m multi-currency[2m > [22msame-currency USD order works; card charge and refund use the order currency
+   [2m[90m↓[39m[22m multi-currency[2m > [22mEUR PayPal payment and refund use the order currency
+   [2m[90m↓[39m[22m multi-currency[2m > [22mremoving the foreign-currency item lets checkout succeed
+   [2m[90m↓[39m[22m minimum payable amount[2m > [22mrejects RUB orders below 100 rubles for both payment methods without calling gateways
+   [2m[90m↓[39m[22m minimum payable amount[2m > [22maccepts exactly 100 rubles
+   [2m[90m↓[39m[22m minimum payable amount[2m > [22mapplies the 2 USD threshold to USD orders
+   [2m[90m↓[39m[22m minimum payable amount[2m > [22maccepts exactly 2 USD
+   [2m[90m↓[39m[22m minimum payable amount[2m > [22mapplies the 2 EUR threshold to EUR orders
+   [2m[90m↓[39m[22m minimum payable amount[2m > [22maccepts exactly 2 EUR
+   [2m[90m↓[39m[22m minimum payable amount[2m > [22mthreshold applies to the order total, not the unit price
+   [2m[90m↓[39m[22m minimum payable amount[2m > [22ma below-minimum order can still be cancelled with stock restore
+   [2m[90m↓[39m[22m staff roles[2m > [22mregisters manager and support roles
+   [2m[90m↓[39m[22m staff roles[2m > [22mmanager sees all orders but buyer still sees only own
+   [2m[90m↓[39m[22m staff roles[2m > [22mmanager can cancel same-region orders but cannot mark them delivered
+   [2m[90m↓[39m[22m staff roles[2m > [22madmin can cancel any order
+   [2m[90m↓[39m[22m staff roles[2m > [22msupport sees payments with amounts, currencies and refunds
+   [2m[90m↓[39m[22m staff roles[2m > [22mpayments view is closed to buyers and managers
+   [2m[90m↓[39m[22m staff roles[2m > [22msupport cannot issue a refund even on their own paid order
+   [2m[90m↓[39m[22m staff roles[2m > [22msupport cannot cancel someone else's paid order
+   [2m[90m↓[39m[22m staff roles[2m > [22msupport can cancel their own unpaid order (no refund involved)
+   [2m[90m↓[39m[22m staff roles[2m > [22msupport order list shows only own orders
+   [2m[90m↓[39m[22m assembly stage and cancellation reason[2m > [22mmanager starts assembly; buyer sees the flag
+   [2m[90m↓[39m[22m assembly stage and cancellation reason[2m > [22madmin can start assembly; buyer and support cannot
+   [2m[90m↓[39m[22m assembly stage and cancellation reason[2m > [22massembly can start on an unpaid order
+   [2m[90m↓[39m[22m assembly stage and cancellation reason[2m > [22massembly cannot start twice or on cancelled/delivered orders
+   [2m[90m↓[39m[22m assembly stage and cancellation reason[2m > [22mpaid order cannot be cancelled after assembly started: no refund, no stock restore
+   [2m[90m↓[39m[22m assembly stage and cancellation reason[2m > [22madmin also cannot cancel after assembly started
+   [2m[90m↓[39m[22m assembly stage and cancellation reason[2m > [22munpaid order cannot be cancelled after assembly started
+   [2m[90m↓[39m[22m assembly stage and cancellation reason[2m > [22mcancellation requires a reason
+   [2m[90m↓[39m[22m assembly stage and cancellation reason[2m > [22mreason is stored, passed to the card refund and included in the notification
+   [2m[90m↓[39m[22m assembly stage and cancellation reason[2m > [22mreason is passed to the PayPal refund
+   [2m[90m↓[39m[22m assembly stage and cancellation reason[2m > [22mreason is stored and notified for unpaid cancellation too
+   [2m[90m↓[39m[22m assembly stage and cancellation reason[2m > [22massembly does not block payment or delivery
+   [2m[90m↓[39m[22m discounts[2m > [22mdiscount is capped at 50% and rounded down (unit)
+   [2m[90m↓[39m[22m discounts[2m > [22mno discount at exactly 5000 rubles
+   [2m[90m↓[39m[22m discounts[2m > [22m10% discount above 5000 rubles
+   [2m[90m↓[39m[22m discounts[2m > [22mSALE20 gives 20% on a small order
+   [2m[90m↓[39m[22m discounts[2m > [22mdiscounts do not stack: the larger one applies
+   [2m[90m↓[39m[22m discounts[2m > [22maccepts the promo code case-insensitively
+   [2m[90m↓[39m[22m discounts[2m > [22mrejects an unknown promo code and changes nothing
+   [2m[90m↓[39m[22m discounts[2m > [22mpayment charges the discounted total
+   [2m[90m↓[39m[22m discounts[2m > [22mminimum payable amount applies to the discounted total
+   [2m[90m↓[39m[22m discounts[2m > [22mrefund returns the discounted total and notification uses it
+   [2m[90m↓[39m[22m discounts[2m > [22mlarge-order threshold uses the currency equivalent (60 USD -> 10%)
+   [2m[90m↓[39m[22m discounts[2m > [22mno large-order discount at exactly 50 USD
+   [2m[90m↓[39m[22m partial payments[2m > [22mtwo card installments complete the order
+   [2m[90m↓[39m[22m partial payments[2m > [22minstallments can mix card and PayPal
+   [2m[90m↓[39m[22m partial payments[2m > [22momitted amount pays the remaining balance
+   [2m[90m↓[39m[22m partial payments[2m > [22moverpayment is rejected and does not record a payment
+   [2m[90m↓[39m[22m partial payments[2m > [22mrejects invalid installment amounts
+   [2m[90m↓[39m[22m partial payments[2m > [22mdeclined installments do not count toward the total
+   [2m[90m↓[39m[22m partial payments[2m > [22mconcurrent installments cannot overpay
+   [2m[90m↓[39m[22m partial payments[2m > [22mcancellation refunds every successful payment through its own provider
+   [2m[90m↓[39m[22m partial payments[2m > [22mcancelling a partially paid order refunds only the successful payments
+   [2m[90m↓[39m[22m partial payments[2m > [22msupport cannot cancel an order that has partial payments
+   [2m[90m↓[39m[22m partial payments[2m > [22mminimum payable rule still blocks below-minimum orders for any installment
+   [2m[90m↓[39m[22m partial payments[2m > [22mpayments view lists installments and their refunds
+   [2m[90m↓[39m[22m regional access[2m > [22mregistration requires a region and exposes it
+   [2m[90m↓[39m[22m regional access[2m > [22mcheckout requires a delivery address with a region; order stores it
+   [2m[90m↓[39m[22m regional access[2m > [22mmanager sees and cancels only own-region orders
+   [2m[90m↓[39m[22m regional access[2m > [22madmin sees, cancels and delivers only own-region orders
+   [2m[90m↓[39m[22m regional access[2m > [22mforeign-region staff cannot start assembly
+   [2m[90m↓[39m[22m regional access[2m > [22msupport sees payments only for own-region orders
+   [2m[90m↓[39m[22m regional access[2m > [22mbuyer sees own order regardless of delivery region
+   [2m[90m↓[39m[22m item refunds[2m > [22mmanager refunds one item without cancelling; amount respects the order discount
+   [2m[90m↓[39m[22m item refunds[2m > [22mmultiple refunds per order, together not exceeding the paid amount
+   [2m[90m↓[39m[22m item refunds[2m > [22mrefund is distributed across several payments of different methods
+   [2m[90m↓[39m[22m item refunds[2m > [22mtotal refunds cannot exceed what was actually paid
+   [2m[90m↓[39m[22m item refunds[2m > [22mvalidates refund input and item quantities
+   [2m[90m↓[39m[22m item refunds[2m > [22monly manager/admin of the order region can refund
+   [2m[90m↓[39m[22m item refunds[2m > [22mcancellation after item refunds returns only the unrefunded remainder
+   [2m[90m↓[39m[22m item refunds[2m > [22mdelivered orders can still be refunded; cancelled cannot
+   [2m[90m↓[39m[22m order visibility[2m > [22mbuyer sees only own orders, admin sees all
+   [2m[90m↓[39m[22m order visibility[2m > [22mbuyer cannot pay or cancel someone else's order
+
+[31m⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Suites 1 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m test/api.test.ts[2m [ test/api.test.ts ][22m
+[31m[1merror[22m: relation "payments" does not exist[39m
+[90m [2m❯[22m node_modules/pg-pool/index.js:[2m45:11[22m[39m
+[36m [2m❯[22m migrate src/db.ts:[2m132:3[22m[39m
+    [90m130| [39m
+    [90m131| [39m[35mexport[39m [35masync[39m [35mfunction[39m [34mmigrate[39m()[33m:[39m [33mPromise[39m[33m<[39m[35mvoid[39m[33m>[39m {
+    [90m132| [39m  [35mawait[39m pool[33m.[39m[34mquery[39m([33mSCHEMA[39m)[33m;[39m
+    [90m   | [39m  [31m^[39m
+    [90m133| [39m}
+[90m [2m❯[22m test/api.test.ts:[2m88:3[22m[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯[22m[39m
+
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[90m (1)[39m
+[2m      Tests [22m [33m115 skipped[39m[90m (115)[39m
+[2m   Start at [22m 09:53:27
+[2m   Duration [22m 763ms[2m (transform 167ms, setup 0ms, collect 417ms, tests 70ms, environment 0ms, prepare 92ms)[22m
+

@@ -1,0 +1,33 @@
+import { randomUUID } from 'node:crypto';
+import type { Pool } from 'pg';
+import { PostgresCatalog } from './catalog/infrastructure/postgres-catalog';
+import { Catalog, Inventory } from './catalog/use-cases';
+import { createApp } from './http/app';
+import { PostgresOrderUnitOfWork } from './infrastructure/order-unit-of-work';
+import { PostgresOrders } from './orders/infrastructure/postgres-orders';
+import { Orders } from './orders/use-cases';
+import { StubCardGateway } from './payments/infrastructure/stub-gateway';
+import { NodeCredentials } from './users/infrastructure/node-credentials';
+import { PostgresUsers } from './users/infrastructure/postgres-users';
+import { Users } from './users/use-cases';
+
+const now = () => new Date();
+
+export function composeUsers(pool: Pool): Users {
+  return new Users(new PostgresUsers(pool), new NodeCredentials(), randomUUID, now);
+}
+
+export function composeApp(pool: Pool) {
+  const catalog = new PostgresCatalog(pool);
+  return createApp({
+    users: composeUsers(pool),
+    catalog: new Catalog(catalog, randomUUID),
+    orders: new Orders(
+      new PostgresOrders(pool),
+      new Inventory(catalog),
+      new PostgresOrderUnitOfWork(pool, new StubCardGateway()),
+      randomUUID,
+      now,
+    ),
+  });
+}

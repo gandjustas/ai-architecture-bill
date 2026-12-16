@@ -1,0 +1,50 @@
+import { RequestHandler, Router } from 'express';
+import { actorOf } from '../../http/middleware';
+import { CancelOrder, CartUseCases, Checkout, GetOrder, ListOrders } from '../application/use-cases';
+
+export function ordersRouter(deps: {
+  cart: CartUseCases;
+  checkout: Checkout;
+  cancel: CancelOrder;
+  list: ListOrders;
+  get: GetOrder;
+  auth: RequestHandler;
+}): Router {
+  const r = Router();
+  r.use(['/cart', '/orders'], deps.auth);
+
+  r.get('/cart', async (_req, res) => {
+    res.json(await deps.cart.view(actorOf(res)));
+  });
+
+  r.post('/cart/items', async (req, res) => {
+    const body = req.body ?? {};
+    res.status(201).json(await deps.cart.addItem(actorOf(res), { productId: body.productId, quantity: body.quantity }));
+  });
+
+  r.put('/cart/items/:productId', async (req, res) => {
+    res.json(await deps.cart.changeQuantity(actorOf(res), String(req.params.productId), req.body?.quantity));
+  });
+
+  r.delete('/cart/items/:productId', async (req, res) => {
+    res.json(await deps.cart.removeItem(actorOf(res), String(req.params.productId)));
+  });
+
+  r.post('/orders', async (_req, res) => {
+    res.status(201).json(await deps.checkout.execute(actorOf(res)));
+  });
+
+  r.get('/orders', async (_req, res) => {
+    res.json(await deps.list.execute(actorOf(res)));
+  });
+
+  r.get('/orders/:id', async (req, res) => {
+    res.json(await deps.get.execute(actorOf(res), String(req.params.id)));
+  });
+
+  r.post('/orders/:id/cancel', async (req, res) => {
+    res.json(await deps.cancel.execute(actorOf(res), String(req.params.id)));
+  });
+
+  return r;
+}

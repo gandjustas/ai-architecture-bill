@@ -1,0 +1,646 @@
+[
+  {
+    "cli": "node dist/create-admin.js admina-mxn04vek@test.local",
+    "output": "Administrator created: admina-mxn04vek@test.local"
+  },
+  {
+    "method": "POST",
+    "path": "/auth/login",
+    "body": {
+      "email": "admina-mxn04vek@test.local",
+      "password": "Passw0rd!x"
+    },
+    "status": 200,
+    "response": {
+      "user": {
+        "id": "757adf68-0371-40dd-99cb-3c5817732606",
+        "email": "admina-mxn04vek@test.local",
+        "role": "admin"
+      },
+      "token": "b11b11f7357c6bcd432ebd509f9a1c769c37c5feb72eff76f3a6e927e85accc3",
+      "expiresAt": "2026-12-15T08:19:37.125Z"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/auth/register",
+    "body": {
+      "email": "c1-mxn04vek@test.local",
+      "password": "Passw0rd!x"
+    },
+    "status": 201,
+    "response": {
+      "id": "7b48f442-a2ad-4ec9-9091-7a3393bce2de",
+      "email": "c1-mxn04vek@test.local",
+      "role": "buyer"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/auth/login",
+    "body": {
+      "email": "c1-mxn04vek@test.local",
+      "password": "Passw0rd!x"
+    },
+    "status": 200,
+    "response": {
+      "user": {
+        "id": "7b48f442-a2ad-4ec9-9091-7a3393bce2de",
+        "email": "c1-mxn04vek@test.local",
+        "role": "buyer"
+      },
+      "token": "f666ebd621c4de211726c2c3664e84a871532aa043be1f3a0ff76f2d25602a26",
+      "expiresAt": "2026-12-15T08:19:37.276Z"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/auth/register",
+    "body": {
+      "email": "c2-mxn04vek@test.local",
+      "password": "Passw0rd!x"
+    },
+    "status": 201,
+    "response": {
+      "id": "f2d08c99-9dbc-421b-8a1b-e863fc098a8c",
+      "email": "c2-mxn04vek@test.local",
+      "role": "buyer"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/auth/login",
+    "body": {
+      "email": "c2-mxn04vek@test.local",
+      "password": "Passw0rd!x"
+    },
+    "status": 200,
+    "response": {
+      "user": {
+        "id": "f2d08c99-9dbc-421b-8a1b-e863fc098a8c",
+        "email": "c2-mxn04vek@test.local",
+        "role": "buyer"
+      },
+      "token": "d4dc70b284deec10c718cc2885a99271837da62f986e6d7d74764274b199de12",
+      "expiresAt": "2026-12-15T08:19:37.410Z"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/products",
+    "body": {
+      "name": "P1",
+      "priceKopecks": 100000,
+      "stock": 100
+    },
+    "status": 201,
+    "response": {
+      "id": "3709f3ea-fbe7-4b6c-8ec3-f849cc1af311",
+      "name": "P1",
+      "priceKopecks": 100000,
+      "stock": 100
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/products",
+    "body": {
+      "name": "P2",
+      "priceKopecks": 25000,
+      "stock": 100
+    },
+    "status": 201,
+    "response": {
+      "id": "7e153fd3-746d-4671-9928-da087863521e",
+      "name": "P2",
+      "priceKopecks": 25000,
+      "stock": 100
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/products",
+    "body": {
+      "name": "P3",
+      "priceKopecks": 3000,
+      "stock": 100
+    },
+    "status": 201,
+    "response": {
+      "id": "999aba49-aa07-48a8-8ba0-463931a83d75",
+      "name": "P3",
+      "priceKopecks": 3000,
+      "stock": 100
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/products",
+    "body": {
+      "name": "P4",
+      "priceKopecks": 300000,
+      "stock": 100
+    },
+    "status": 201,
+    "response": {
+      "id": "1ad34d22-c296-4f9e-a2ac-25d6d94ad134",
+      "name": "P4",
+      "priceKopecks": 300000,
+      "stock": 100
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/products",
+    "body": {
+      "name": "X",
+      "priceKopecks": 100,
+      "stock": 1
+    },
+    "status": 403,
+    "response": {
+      "error": {
+        "code": "FORBIDDEN",
+        "message": "Insufficient permissions"
+      }
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/products",
+    "body": {
+      "name": "X",
+      "priceKopecks": 100,
+      "stock": 1
+    },
+    "status": 401,
+    "response": {
+      "error": {
+        "code": "UNAUTHENTICATED",
+        "message": "Bearer token is required"
+      }
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/products/3709f3ea-fbe7-4b6c-8ec3-f849cc1af311",
+    "status": 200,
+    "response": {
+      "id": "3709f3ea-fbe7-4b6c-8ec3-f849cc1af311",
+      "name": "P1",
+      "priceKopecks": 100000,
+      "stock": 100
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/cart",
+    "status": 200,
+    "response": []
+  },
+  {
+    "method": "PUT",
+    "path": "/cart/items/3709f3ea-fbe7-4b6c-8ec3-f849cc1af311",
+    "body": {
+      "quantity": 2
+    },
+    "status": 204,
+    "response": ""
+  },
+  {
+    "method": "POST",
+    "path": "/orders",
+    "status": 201,
+    "response": {
+      "id": "cb78bda4-4569-4f23-9915-da0d4f02dd6b",
+      "buyerId": "7b48f442-a2ad-4ec9-9091-7a3393bce2de",
+      "status": "pending",
+      "items": [
+        {
+          "productId": "3709f3ea-fbe7-4b6c-8ec3-f849cc1af311",
+          "name": "P1",
+          "unitPriceKopecks": 100000,
+          "quantity": 2
+        }
+      ],
+      "totalKopecks": 200000,
+      "createdAt": "2026-12-14T08:19:37.467Z",
+      "paymentReference": null
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/products/3709f3ea-fbe7-4b6c-8ec3-f849cc1af311",
+    "status": 200,
+    "response": {
+      "id": "3709f3ea-fbe7-4b6c-8ec3-f849cc1af311",
+      "name": "P1",
+      "priceKopecks": 100000,
+      "stock": 98
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/products/7e153fd3-746d-4671-9928-da087863521e",
+    "status": 200,
+    "response": {
+      "id": "7e153fd3-746d-4671-9928-da087863521e",
+      "name": "P2",
+      "priceKopecks": 25000,
+      "stock": 100
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/cart",
+    "status": 200,
+    "response": []
+  },
+  {
+    "method": "PUT",
+    "path": "/cart/items/7e153fd3-746d-4671-9928-da087863521e",
+    "body": {
+      "quantity": 101
+    },
+    "status": 204,
+    "response": ""
+  },
+  {
+    "method": "POST",
+    "path": "/orders",
+    "status": 409,
+    "response": {
+      "error": {
+        "code": "CONFLICT",
+        "message": "Insufficient stock for product 7e153fd3-746d-4671-9928-da087863521e"
+      }
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/products/7e153fd3-746d-4671-9928-da087863521e",
+    "status": 200,
+    "response": {
+      "id": "7e153fd3-746d-4671-9928-da087863521e",
+      "name": "P2",
+      "priceKopecks": 25000,
+      "stock": 100
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/cart",
+    "status": 200,
+    "response": [
+      {
+        "productId": "7e153fd3-746d-4671-9928-da087863521e",
+        "quantity": 101
+      }
+    ]
+  },
+  {
+    "method": "DELETE",
+    "path": "/cart/items/7e153fd3-746d-4671-9928-da087863521e",
+    "status": 204,
+    "response": ""
+  },
+  {
+    "method": "POST",
+    "path": "/orders/cb78bda4-4569-4f23-9915-da0d4f02dd6b/pay",
+    "body": {
+      "cardToken": "stub-approved"
+    },
+    "status": 200,
+    "response": {
+      "id": "cb78bda4-4569-4f23-9915-da0d4f02dd6b",
+      "buyerId": "7b48f442-a2ad-4ec9-9091-7a3393bce2de",
+      "status": "paid",
+      "items": [
+        {
+          "name": "P1",
+          "quantity": 2,
+          "productId": "3709f3ea-fbe7-4b6c-8ec3-f849cc1af311",
+          "unitPriceKopecks": 100000
+        }
+      ],
+      "totalKopecks": 200000,
+      "createdAt": "2026-12-14T08:19:37.467Z",
+      "paymentReference": "stub-cb78bda4-4569-4f23-9915-da0d4f02dd6b"
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/orders/cb78bda4-4569-4f23-9915-da0d4f02dd6b",
+    "status": 200,
+    "response": {
+      "id": "cb78bda4-4569-4f23-9915-da0d4f02dd6b",
+      "buyerId": "7b48f442-a2ad-4ec9-9091-7a3393bce2de",
+      "status": "paid",
+      "items": [
+        {
+          "name": "P1",
+          "quantity": 2,
+          "productId": "3709f3ea-fbe7-4b6c-8ec3-f849cc1af311",
+          "unitPriceKopecks": 100000
+        }
+      ],
+      "totalKopecks": 200000,
+      "createdAt": "2026-12-14T08:19:37.467Z",
+      "paymentReference": "stub-cb78bda4-4569-4f23-9915-da0d4f02dd6b"
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/products/7e153fd3-746d-4671-9928-da087863521e",
+    "status": 200,
+    "response": {
+      "id": "7e153fd3-746d-4671-9928-da087863521e",
+      "name": "P2",
+      "priceKopecks": 25000,
+      "stock": 100
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/cart",
+    "status": 200,
+    "response": []
+  },
+  {
+    "method": "PUT",
+    "path": "/cart/items/7e153fd3-746d-4671-9928-da087863521e",
+    "body": {
+      "quantity": 1
+    },
+    "status": 204,
+    "response": ""
+  },
+  {
+    "method": "POST",
+    "path": "/orders",
+    "status": 201,
+    "response": {
+      "id": "bb2dbe50-95de-4da6-9dcd-9aa8b826eeeb",
+      "buyerId": "7b48f442-a2ad-4ec9-9091-7a3393bce2de",
+      "status": "pending",
+      "items": [
+        {
+          "productId": "7e153fd3-746d-4671-9928-da087863521e",
+          "name": "P2",
+          "unitPriceKopecks": 25000,
+          "quantity": 1
+        }
+      ],
+      "totalKopecks": 25000,
+      "createdAt": "2026-12-14T08:19:37.532Z",
+      "paymentReference": null
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/products/7e153fd3-746d-4671-9928-da087863521e",
+    "status": 200,
+    "response": {
+      "id": "7e153fd3-746d-4671-9928-da087863521e",
+      "name": "P2",
+      "priceKopecks": 25000,
+      "stock": 99
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/orders/bb2dbe50-95de-4da6-9dcd-9aa8b826eeeb/cancel",
+    "status": 200,
+    "response": {
+      "id": "bb2dbe50-95de-4da6-9dcd-9aa8b826eeeb",
+      "buyerId": "7b48f442-a2ad-4ec9-9091-7a3393bce2de",
+      "status": "cancelled",
+      "items": [
+        {
+          "name": "P2",
+          "quantity": 1,
+          "productId": "7e153fd3-746d-4671-9928-da087863521e",
+          "unitPriceKopecks": 25000
+        }
+      ],
+      "totalKopecks": 25000,
+      "createdAt": "2026-12-14T08:19:37.532Z",
+      "paymentReference": null
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/orders/bb2dbe50-95de-4da6-9dcd-9aa8b826eeeb",
+    "status": 200,
+    "response": {
+      "id": "bb2dbe50-95de-4da6-9dcd-9aa8b826eeeb",
+      "buyerId": "7b48f442-a2ad-4ec9-9091-7a3393bce2de",
+      "status": "cancelled",
+      "items": [
+        {
+          "name": "P2",
+          "quantity": 1,
+          "productId": "7e153fd3-746d-4671-9928-da087863521e",
+          "unitPriceKopecks": 25000
+        }
+      ],
+      "totalKopecks": 25000,
+      "createdAt": "2026-12-14T08:19:37.532Z",
+      "paymentReference": null
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/products/7e153fd3-746d-4671-9928-da087863521e",
+    "status": 200,
+    "response": {
+      "id": "7e153fd3-746d-4671-9928-da087863521e",
+      "name": "P2",
+      "priceKopecks": 25000,
+      "stock": 100
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/orders",
+    "status": 200,
+    "response": []
+  },
+  {
+    "method": "GET",
+    "path": "/orders/cb78bda4-4569-4f23-9915-da0d4f02dd6b",
+    "status": 404,
+    "response": {
+      "error": {
+        "code": "NOT_FOUND",
+        "message": "Order not found"
+      }
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/orders/cb78bda4-4569-4f23-9915-da0d4f02dd6b",
+    "status": 200,
+    "response": {
+      "id": "cb78bda4-4569-4f23-9915-da0d4f02dd6b",
+      "buyerId": "7b48f442-a2ad-4ec9-9091-7a3393bce2de",
+      "status": "paid",
+      "items": [
+        {
+          "name": "P1",
+          "quantity": 2,
+          "productId": "3709f3ea-fbe7-4b6c-8ec3-f849cc1af311",
+          "unitPriceKopecks": 100000
+        }
+      ],
+      "totalKopecks": 200000,
+      "createdAt": "2026-12-14T08:19:37.467Z",
+      "paymentReference": "stub-cb78bda4-4569-4f23-9915-da0d4f02dd6b"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/auth/register",
+    "body": {
+      "email": "evil-mxn04vek@test.local",
+      "password": "Passw0rd!x",
+      "role": "admin"
+    },
+    "status": 201,
+    "response": {
+      "id": "29c5f5a7-0ead-4cf1-91ea-6e4e8be46ed6",
+      "email": "evil-mxn04vek@test.local",
+      "role": "buyer"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/auth/login",
+    "body": {
+      "email": "evil-mxn04vek@test.local",
+      "password": "Passw0rd!x"
+    },
+    "status": 200,
+    "response": {
+      "user": {
+        "id": "29c5f5a7-0ead-4cf1-91ea-6e4e8be46ed6",
+        "email": "evil-mxn04vek@test.local",
+        "role": "buyer"
+      },
+      "token": "d2fde25d366dbcd1b618566ee926610a071063fce654abb0678ba43811458cdb",
+      "expiresAt": "2026-12-15T08:19:37.707Z"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/products",
+    "body": {
+      "name": "X",
+      "priceKopecks": 100,
+      "stock": 1
+    },
+    "status": 403,
+    "response": {
+      "error": {
+        "code": "FORBIDDEN",
+        "message": "Insufficient permissions"
+      }
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/orders",
+    "status": 401,
+    "response": {
+      "error": {
+        "code": "UNAUTHENTICATED",
+        "message": "Bearer token is required"
+      }
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/cart",
+    "status": 200,
+    "response": []
+  },
+  {
+    "method": "PUT",
+    "path": "/cart/items/7e153fd3-746d-4671-9928-da087863521e",
+    "body": {
+      "quantity": 1
+    },
+    "status": 204,
+    "response": ""
+  },
+  {
+    "method": "POST",
+    "path": "/orders",
+    "status": 201,
+    "response": {
+      "id": "4d9a0bb5-a41a-492e-80da-dba82ac10953",
+      "buyerId": "7b48f442-a2ad-4ec9-9091-7a3393bce2de",
+      "status": "pending",
+      "items": [
+        {
+          "productId": "7e153fd3-746d-4671-9928-da087863521e",
+          "name": "P2",
+          "unitPriceKopecks": 25000,
+          "quantity": 1
+        }
+      ],
+      "totalKopecks": 25000,
+      "createdAt": "2026-12-14T08:19:37.727Z",
+      "paymentReference": null
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/orders/4d9a0bb5-a41a-492e-80da-dba82ac10953/pay",
+    "body": {
+      "cardToken": "stub-declined"
+    },
+    "status": 402,
+    "response": {
+      "error": {
+        "code": "PAYMENT_DECLINED",
+        "message": "Card payment declined"
+      }
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/orders/4d9a0bb5-a41a-492e-80da-dba82ac10953",
+    "status": 200,
+    "response": {
+      "id": "4d9a0bb5-a41a-492e-80da-dba82ac10953",
+      "buyerId": "7b48f442-a2ad-4ec9-9091-7a3393bce2de",
+      "status": "pending",
+      "items": [
+        {
+          "name": "P2",
+          "quantity": 1,
+          "productId": "7e153fd3-746d-4671-9928-da087863521e",
+          "unitPriceKopecks": 25000
+        }
+      ],
+      "totalKopecks": 25000,
+      "createdAt": "2026-12-14T08:19:37.727Z",
+      "paymentReference": null
+    }
+  },
+  {
+    "method": "PUT",
+    "path": "/cart/items/7e153fd3-746d-4671-9928-da087863521e",
+    "body": {
+      "quantity": -1
+    },
+    "status": 400,
+    "response": {
+      "error": {
+        "code": "INVALID_INPUT",
+        "message": "quantity must be an integer between 0 and 2147483647"
+      }
+    }
+  }
+]
