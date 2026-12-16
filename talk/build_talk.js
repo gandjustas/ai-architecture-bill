@@ -802,7 +802,8 @@ const S7 = "Чему тут можно верить";
   bullets(s, ["Один прогон на ячейку: устойчиво только то, что повторилось у всех моделей", "Сервис на 1–10 тысяч строк и 10 изменений", "Границы заданы текстом запроса, без линтеров и архитектурных тестов", "Нет изменения «заменить адаптер», под которое гексагон создан", "Режим с инструментами ещё и требует писать тесты", "Считал только затраты агента: понятность для людей и цена ошибок не измерялись *"],
     { x: 0.6, y: 1.7, w: 12.1, h: 4.1, fontSize: 18 });
   card(s, 0.6, 5.95, 12.1, 0.7);
-  txt(s, "Запросы, код каждого прогона, журналы и скрипты - проект на GitHub:", { x: 0.9, y: 5.95, w: 7.2, h: 0.7, fontSize: 16, bold: true, valign: "middle" });
+  txt(s, "Запросы, код каждого прогона, журналы и скрипты:", { x: 0.9, y: 5.95, w: 5.6, h: 0.7, fontSize: 16, bold: true, valign: "middle" });
+  s.addText([{ text: "github.com/gandjustas/ai-architecture-bill", options: { hyperlink: { url: "https://github.com/gandjustas/ai-architecture-bill" } } }], { x: 6.5, y: 5.95, w: 6.0, h: 0.7, isTextBox: true, margin: 0, fontFace: MONO, fontSize: 16, color: BRAND, valign: "middle" });
   foot(s, "* ИМО количество входных токенов модели коррелирует с когнитивными усилиями человека при решении задачи.");
 }
 {
@@ -997,7 +998,8 @@ const S10 = "А это новое?";
 Спасибо. Давайте вопросы.`,
 "Посчитайте у себя. Вопросы?");
   card(s, 0.9, 2.95, 6.3, 0.9);
-  txt(s, "Проект на GitHub:", { x: 1.15, y: 2.95, w: 2.6, h: 0.9, fontSize: 16, bold: true, valign: "middle" });
+  txt(s, "Проект на GitHub", { x: 1.15, y: 3.02, w: 5.8, h: 0.35, fontSize: 13, bold: true, color: C.text2 });
+  s.addText([{ text: "github.com/gandjustas/ai-architecture-bill", options: { hyperlink: { url: "https://github.com/gandjustas/ai-architecture-bill" } } }], { x: 1.15, y: 3.37, w: 5.9, h: 0.4, isTextBox: true, margin: 0, fontFace: MONO, fontSize: 15, color: BRAND, valign: "middle" });
   card(s, 0.9, 4.15, 6.3, 2.75);
   s.addImage({ path: QR, x: 1.1, y: 4.3, w: 2.12, h: 2.45, altText: "QR-код канала t.me/measured_arch", hyperlink: { url: "https://t.me/measured_arch" } });
   txt(s, "Измеренная архитектура", { x: 3.55, y: 4.75, w: 3.5, h: 0.5, fontSize: 20, bold: true });
