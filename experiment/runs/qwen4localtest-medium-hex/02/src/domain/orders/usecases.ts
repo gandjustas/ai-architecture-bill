@@ -1,0 +1,298 @@
+import { randomUUID } from 'crypto';
+import { Actor, isAdmin } from '../shared/actor';
+import {
+  BadRequestError,
+  ConflictError,
+  ForbiddenError,
+  NotFoundError,
+  OutOfStockError,
+  PaymentDeclinedError,
+} from '../shared/errors';
+import { createOrder, Order, OrderItem } from './order';
+import {
+  CartRepository,
+  CatalogGateway,
+  OrderNotifier,
+  OrderRepository,
+  PaymentService,
+} from './ports';
+
+function assertQuantity(value: unknown): number {
+  if (typeof value !== 'number' || !Number.isInteger(value) || value <= 0) {
+    throw new BadRequestError('Quantity must be a positive integer');
+  }
+  return value;
+}
+
+// ---------------------------------------------------------------- cart ----
+
+export class GetCartUseCase {
+  constructor(private readonly carts: CartRepository) {}
+
+  async execute(actor: Actor) {
+    return this.carts.get(actor.id);
+  }
+}
+
+export class AddToCartUseCase {
+  constructor(
+    private readonly carts: CartRepository,
+    private readonly catalog: CatalogGateway,
+  ) {}
+
+  async execute(actor: Actor, input: { productId: string; quantity: number }): Promise<void> {
+    const quantity = assertQuantity(input?.quantity);
+    const product = await this.catalog.getProduct(String(input?.productId ?? ''));
+    if (!product) {
+      throw new NotFoundError('Product not found');
+    }
+    await this.carts.addItem(actor.id, { productId: product.id, quantity });
+  }
+}
+
+export class RemoveFromCartUseCase {
+  constructor(private readonly carts: CartRepository) {}
+
+  async execute(actor: Actor, productId: string): Promise<void> {
+    await this.carts.removeItem(actor.id, productId);
+  }
+}
+
+export class ClearCartUseCase {
+  constructor(private readonly carts: CartRepository) {}
+
+  async execute(actor: Actor): Promise<void> {
+    await this.carts.clear(actor.id);
+  }
+}
+
+// ------------------------------------------------------------ checkout ----
+
+export class CheckoutUseCase {
+  constructor(
+    private readonly carts: CartRepository,
+    private readonly orders: OrderRepository,
+    private readonly catalog: CatalogGateway,
+  ) {}
+
+  /**
+   * Converts the cart into a pending order.
+   *
+   * Stock is reserved item by item through the CatalogGateway (atomic
+   * conditional updates). If any reservation fails, previously reserved
+   * quantities are released back (compensating action), so the catalog
+   * stock stays consistent.
+   */
+  async execute(actor: Actor): Promise<Order> {
+    const cart = await this.carts.get(actor.id);
+    if (cart.items.length === 0) {
+      throw new BadRequestError('Cart is empty');
+    }
+
+    const reserved: { productId: string; quantity: number }[] = [];
+    const items: OrderItem[] = [];
+
+    const releaseAll = async (): Promise<void> => {
+      for (const r of reserved) {
+        await this.catalog.release(r.productId, r.quantity);
+      }
+    };
+
+    for (const item of cart.items) {
+      const quantity = assertQuantity(item.quantity);
+      const product = await this.catalog.getProduct(item.productId);
+      if (!product) {
+        await releaseAll();
+        throw new NotFoundError(`Product ${item.productId} not found`);
+      }
+      try {
+        await this.catalog.reserve(product.id, quantity);
+        reserved.push({ productId: product.id, quantity });
+      } catch (error) {
+        if (error instanceof OutOfStockError) {
+          // Compensating action: give back everything reserved so far.
+          await releaseAll();
+        }
+        throw error;
+      }
+      items.push({
+        productId: product.id,
+        name: product.name,
+        priceCents: product.priceCents,
+        quantity,
+      });
+    }
+
+    const order = createOrder(actor.id, items, randomUUID());
+    try {
+      await this.orders.save(order);
+    } catch (error) {
+      await releaseAll();
+      throw error;
+    }
+    await this.carts.clear(actor.id);
+    return order;
+  }
+}
+
+// --------------------------------------------------------------- pay -----
+
+export interface PayOrderInput {
+  method?: string;
+  cardNumber?: string;
+  payerEmail?: string;
+}
+
+export class PayOrderUseCase {
+  constructor(
+    private readonly orders: OrderRepository,
+    private readonly payments: PaymentService,
+  ) {}
+
+  /** The buyer selects the payment method: card or PayPal. */
+  async execute(actor: Actor, orderId: string, input: PayOrderInput): Promise<Order> {
+    const order = await this.loadOwnOrder(actor, orderId);
+    if (order.status !== 'pending') {
+      throw new ConflictError(`Only pending orders can be paid (current status: ${order.status})`);
+    }
+
+    const method = input?.method;
+    if (method !== 'card' && method !== 'paypal') {
+      throw new BadRequestError('Payment method must be "card" or "paypal"');
+    }
+    if (method === 'card' && (typeof input.cardNumber !== 'string' || !input.cardNumber)) {
+      throw new BadRequestError('cardNumber is required for card payments');
+    }
+    if (method === 'paypal' && (typeof input.payerEmail !== 'string' || !input.payerEmail)) {
+      throw new BadRequestError('payerEmail is required for PayPal payments');
+    }
+
+    const result = await this.payments.pay({
+      orderId: order.id,
+      amountCents: order.totalCents,
+      method,
+      cardNumber: input.cardNumber,
+      payerEmail: input.payerEmail,
+    });
+
+    if (!result.approved) {
+      throw new PaymentDeclinedError();
+    }
+    await this.orders.setStatus(order.id, 'paid');
+    return { ...order, status: 'paid' };
+  }
+
+  private async loadOwnOrder(actor: Actor, orderId: string): Promise<Order> {
+    const order = await this.orders.findById(orderId);
+    if (!order) {
+      throw new NotFoundError('Order not found');
+    }
+    if (order.userId !== actor.id && !isAdmin(actor)) {
+      throw new ForbiddenError('This order belongs to another user');
+    }
+    return order;
+  }
+}
+
+// ------------------------------------------------------------ cancel -----
+
+export class CancelOrderUseCase {
+  constructor(
+    private readonly orders: OrderRepository,
+    private readonly catalog: CatalogGateway,
+    private readonly payments: PaymentService,
+    private readonly notifier: OrderNotifier,
+  ) {}
+
+  /**
+   * Cancels an order that is not delivered yet.
+   * - pending: goods are returned to stock;
+   * - paid: a refund is created through the same provider the buyer paid with,
+   *   then goods are returned to stock;
+   * - delivered / already cancelled: rejected.
+   * The buyer is notified about the cancellation in every successful case.
+   */
+  async execute(actor: Actor, orderId: string): Promise<Order> {
+    const order = await this.orders.findById(orderId);
+    if (!order) {
+      throw new NotFoundError('Order not found');
+    }
+    if (order.userId !== actor.id && !isAdmin(actor)) {
+      throw new ForbiddenError('This order belongs to another user');
+    }
+    if (order.status === 'delivered') {
+      throw new ConflictError('Delivered orders cannot be cancelled');
+    }
+    if (order.status === 'cancelled') {
+      throw new ConflictError('Order is already cancelled');
+    }
+
+    const wasPaid = order.status === 'paid';
+    if (wasPaid) {
+      // Refund through the provider the buyer actually paid with.
+      await this.payments.refund({ orderId: order.id });
+    }
+
+    for (const item of order.items) {
+      await this.catalog.release(item.productId, item.quantity);
+    }
+    await this.orders.setStatus(order.id, 'cancelled');
+
+    await this.notifier.notifyOrderCancelled({
+      userId: order.userId,
+      orderId: order.id,
+      totalCents: order.totalCents,
+      refunded: wasPaid,
+    });
+
+    return { ...order, status: 'cancelled' };
+  }
+}
+
+// ----------------------------------------------------------- deliver -----
+
+export class MarkOrderDeliveredUseCase {
+  constructor(private readonly orders: OrderRepository) {}
+
+  /** Only an administrator may mark a paid order as delivered. */
+  async execute(actor: Actor, orderId: string): Promise<Order> {
+    if (!isAdmin(actor)) {
+      throw new ForbiddenError('Only administrators can deliver orders');
+    }
+    const order = await this.orders.findById(orderId);
+    if (!order) {
+      throw new NotFoundError('Order not found');
+    }
+    if (order.status !== 'paid') {
+      throw new ConflictError(`Only paid orders can be delivered (current status: ${order.status})`);
+    }
+    await this.orders.setStatus(order.id, 'delivered');
+    return { ...order, status: 'delivered' };
+  }
+}
+
+// -------------------------------------------------------------- view ----
+
+export class ListOrdersUseCase {
+  constructor(private readonly orders: OrderRepository) {}
+
+  /** Buyers see only their own orders; administrators see all orders. */
+  async execute(actor: Actor): Promise<Order[]> {
+    return isAdmin(actor) ? this.orders.findAll() : this.orders.findByUser(actor.id);
+  }
+}
+
+export class GetOrderUseCase {
+  constructor(private readonly orders: OrderRepository) {}
+
+  async execute(actor: Actor, orderId: string): Promise<Order> {
+    const order = await this.orders.findById(orderId);
+    if (!order) {
+      throw new NotFoundError('Order not found');
+    }
+    if (order.userId !== actor.id && !isAdmin(actor)) {
+      throw new ForbiddenError('This order belongs to another user');
+    }
+    return order;
+  }
+}

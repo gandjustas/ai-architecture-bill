@@ -1,0 +1,94 @@
+diff --git a/schema.sql b/schema.sql
+index 4ed6082..cc85285 100644
+--- a/schema.sql
++++ b/schema.sql
+@@ -149,6 +149,18 @@ CREATE TABLE IF NOT EXISTS refunds (
+ 
+ CREATE INDEX IF NOT EXISTS idx_refunds_order ON refunds(order_id);
+ 
++-- Order line items (snapshot of product data at the moment of purchase)
++CREATE TABLE IF NOT EXISTS order_items (
++    id               BIGSERIAL PRIMARY KEY,
++    order_id         BIGINT NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
++    product_id       BIGINT REFERENCES products(id),
++    title            TEXT NOT NULL,
++    unit_price_cents BIGINT NOT NULL CHECK (unit_price_cents >= 0),
++    quantity         INTEGER NOT NULL CHECK (quantity > 0)
++);
++
++CREATE INDEX IF NOT EXISTS idx_order_items_order ON order_items(order_id);
++
+ -- Order items covered by a refund (with quantities).
+ CREATE TABLE IF NOT EXISTS refund_items (
+     id             BIGSERIAL PRIMARY KEY,
+@@ -160,14 +172,3 @@ CREATE TABLE IF NOT EXISTS refund_items (
+ CREATE INDEX IF NOT EXISTS idx_refund_items_refund ON refund_items(refund_id);
+ CREATE INDEX IF NOT EXISTS idx_refund_items_order_item ON refund_items(order_item_id);
+ 
+--- Order line items (snapshot of product data at the moment of purchase)
+-CREATE TABLE IF NOT EXISTS order_items (
+-    id               BIGSERIAL PRIMARY KEY,
+-    order_id         BIGINT NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
+-    product_id       BIGINT REFERENCES products(id),
+-    title            TEXT NOT NULL,
+-    unit_price_cents BIGINT NOT NULL CHECK (unit_price_cents >= 0),
+-    quantity         INTEGER NOT NULL CHECK (quantity > 0)
+-);
+-
+-CREATE INDEX IF NOT EXISTS idx_order_items_order ON order_items(order_id);
+\ No newline at end of file
+diff --git a/src/app.ts b/src/app.ts
+index 414c0da..ef54d1b 100644
+--- a/src/app.ts
++++ b/src/app.ts
+@@ -4,7 +4,7 @@ import { productsRouter } from './routes/products';
+ import { cartRouter } from './routes/cart';
+ import { ordersRouter } from './routes/orders';
+ import { query } from './db';
+-import { requireAdmin, requireAuth, requireRole } from './middleware/auth';
++import { authenticate, requireAdmin, requireAuth, requireRole } from './middleware/auth';
+ import { asyncHandler } from './utils/asyncHandler';
+ import { errorHandler, notFound } from './middleware/errors';
+ import { HttpError, parseId } from './utils/http';
+@@ -14,6 +14,7 @@ import { serializeOrder } from './routes/orders';
+ export function createApp() {
+   const app = express();
+   app.use(express.json());
++  app.use((req, res, next) => (req.headers.authorization ? authenticate(req, res, next) : next()));
+ 
+   app.get('/health', (_req, res) => {
+     res.json({ status: 'ok' });
+diff --git a/src/middleware/auth.ts b/src/middleware/auth.ts
+index 70260cc..d229290 100644
+--- a/src/middleware/auth.ts
++++ b/src/middleware/auth.ts
+@@ -25,7 +25,7 @@ declare global {
+ 
+ export function signToken(user: AuthUser): string {
+   return jwt.sign({ sub: user.id }, config.jwtSecret, {
+-    expiresIn: config.jwtExpiresIn,
++    expiresIn: config.jwtExpiresIn as any,
+   });
+ }
+ 
+@@ -45,7 +45,7 @@ export async function authenticate(
+ 
+   let payload: { sub: number };
+   try {
+-    payload = jwt.verify(header.slice(7), config.jwtSecret) as { sub: number };
++    payload = jwt.verify(header.slice(7), config.jwtSecret) as unknown as { sub: number };
+   } catch {
+     return next(new HttpError(401, 'Invalid or expired token'));
+   }
+diff --git a/src/routes/products.ts b/src/routes/products.ts
+index 01a51f6..578a4a4 100644
+--- a/src/routes/products.ts
++++ b/src/routes/products.ts
+@@ -62,6 +62,7 @@ interface ProductInput {
+   description?: unknown;
+   priceCents?: unknown;
+   stock?: unknown;
++  currency?: unknown;
+ }
+ 
+ function validateProductInput(body: ProductInput, partial: boolean) {

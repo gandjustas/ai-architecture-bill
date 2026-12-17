@@ -1,0 +1,306 @@
+import request from "supertest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { createApp } from "../src/app";
+import { migrate, truncateAll } from "../src/schema";
+import { pool } from "../src/db";
+
+const app = createApp();
+
+let counter = 0;
+function unique(prefix: string) {
+  counter += 1;
+  return `${prefix}-${counter}-${Date.now()}`;
+}
+
+interface Session {
+  token: string;
+  userId: number;
+  email: string;
+  role: string;
+}
+
+async function register(email: string, password = "secret123", adminSecret?: string): Promise<Session> {
+  const body: Record<string, string> = { email, password };
+  if (adminSecret) body.adminSecret = adminSecret;
+  const res = await request(app).post("/api/auth/register").send(body);
+  expect(res.status).toBe(201);
+  return { token: res.body.token, userId: res.body.user.id, email, role: res.body.user.role };
+}
+
+async function login(email: string, password: string) {
+  const res = await request(app).post("/api/auth/login").send({ email, password });
+  return res;
+}
+
+function auth(token: string) {
+  return { Authorization: `Bearer ${token}` };
+}
+
+async function createProduct(token: string, opts: { price: number; stock: number; name?: string }) {
+  const res = await request(app)
+    .post("/api/products")
+    .set(auth(token))
+    .send({ name: opts.name ?? unique("product"), price_cents: opts.price, stock: opts.stock });
+  expect(res.status).toBe(201);
+  return res.body.product as { id: number; price_cents: number; stock: number };
+}
+
+async function getProductStock(productId: number): Promise<number> {
+  const { rows } = await pool.query("SELECT stock FROM products WHERE id = $1", [productId]);
+  return rows[0].stock;
+}
+
+beforeAll(async () => {
+  await migrate();
+  await truncateAll();
+});
+
+afterAll(async () => {
+  await pool.end();
+});
+
+describe("auth", () => {
+  it("registers a buyer and logs in", async () => {
+    const email = unique("buyer") + "@example.com";
+    const session = await register(email);
+    expect(session.role).toBe("buyer");
+
+    const res = await login(email, "secret123");
+    expect(res.status).toBe(200);
+    expect(res.body.token).toBeTruthy();
+    expect(res.body.user.email).toBe(email);
+  });
+
+  it("rejects login with wrong password", async () => {
+    const email = unique("buyer") + "@example.com";
+    await register(email);
+    const res = await login(email, "wrong-pass");
+    expect(res.status).toBe(401);
+  });
+
+  it("rejects duplicate email", async () => {
+    const email = unique("buyer") + "@example.com";
+    await register(email);
+    const res = await request(app).post("/api/auth/register").send({ email, password: "secret123" });
+    expect(res.status).toBe(409);
+  });
+
+  it("registers admin with admin secret", async () => {
+    const email = unique("admin") + "@example.com";
+    const session = await register(email, "secret123", process.env.ADMIN_SECRET ?? "admin-secret");
+    expect(session.role).toBe("admin");
+  });
+
+  it("requires token for protected endpoints", async () => {
+    const res = await request(app).get("/api/products");
+    expect(res.status).toBe(401);
+    const res2 = await request(app).get("/api/products").set(auth("garbage.token"));
+    expect(res2.status).toBe(401);
+  });
+});
+
+describe("catalog", () => {
+  it("admin creates product, buyer cannot", async () => {
+    const admin = await register(unique("admin") + "@example.com", "secret123", process.env.ADMIN_SECRET ?? "admin-secret");
+    const buyer = await register(unique("buyer") + "@example.com");
+
+    const created = await createProduct(admin.token, { price: 199900, stock: 10, name: unique("widget") });
+    expect(created.price_cents).toBe(199900);
+    expect(created.stock).toBe(10);
+
+    const forbidden = await request(app)
+      .post("/api/products")
+      .set(auth(buyer.token))
+      .send({ name: "nope", price_cents: 100, stock: 1 });
+    expect(forbidden.status).toBe(403);
+
+    const list = await request(app).get("/api/products").set(auth(buyer.token));
+    expect(list.status).toBe(200);
+    expect(list.body.products.some((p: any) => p.id === created.id)).toBe(true);
+  });
+
+  it("validates product payload", async () => {
+    const admin = await register(unique("admin") + "@example.com", "secret123", process.env.ADMIN_SECRET ?? "admin-secret");
+    const res = await request(app)
+      .post("/api/products")
+      .set(auth(admin.token))
+      .send({ name: "bad", price_cents: -5, stock: 1 });
+    expect(res.status).toBe(400);
+  });
+});
+
+describe("cart", () => {
+  it("add, update and remove items", async () => {
+    const admin = await register(unique("admin") + "@example.com", "secret123", process.env.ADMIN_SECRET ?? "admin-secret");
+    const buyer = await register(unique("buyer") + "@example.com");
+    const product = await createProduct(admin.token, { price: 25000, stock: 5 });
+
+    const add = await request(app).post("/api/cart").set(auth(buyer.token)).send({ product_id: product.id, quantity: 2 });
+    expect(add.status).toBe(201);
+    expect(add.body.total_cents).toBe(50000);
+    expect(add.body.items).toHaveLength(1);
+
+    // повторное добавление суммируется
+    const add2 = await request(app).post("/api/cart").set(auth(buyer.token)).send({ product_id: product.id, quantity: 1 });
+    expect(add2.body.items[0].quantity).toBe(3);
+
+    const patch = await request(app).patch(`/api/cart/${product.id}`).set(auth(buyer.token)).send({ quantity: 2 });
+    expect(patch.body.items[0].quantity).toBe(2);
+
+    const del = await request(app).delete(`/api/cart/${product.id}`).set(auth(buyer.token));
+    expect(del.body.items).toHaveLength(0);
+    expect(del.body.total_cents).toBe(0);
+  });
+
+  it("rejects quantity above stock", async () => {
+    const admin = await register(unique("admin") + "@example.com", "secret123", process.env.ADMIN_SECRET ?? "admin-secret");
+    const buyer = await register(unique("buyer") + "@example.com");
+    const product = await createProduct(admin.token, { price: 1000, stock: 2 });
+
+    const res = await request(app).post("/api/cart").set(auth(buyer.token)).send({ product_id: product.id, quantity: 3 });
+    expect(res.status).toBe(409);
+  });
+});
+
+describe("orders", () => {
+  async function setupBuyerWithProduct() {
+    const admin = await register(unique("admin") + "@example.com", "secret123", process.env.ADMIN_SECRET ?? "admin-secret");
+    const buyer = await register(unique("buyer") + "@example.com");
+    const product = await createProduct(admin.token, { price: 10000, stock: 10 });
+    await request(app).post("/api/cart").set(auth(buyer.token)).send({ product_id: product.id, quantity: 3 });
+    return { admin, buyer, product };
+  }
+
+  it("checkout creates order, deducts stock and empties cart", async () => {
+    const { buyer, product } = await setupBuyerWithProduct();
+
+    const res = await request(app).post("/api/orders").set(auth(buyer.token));
+    expect(res.status).toBe(201);
+    expect(res.body.order.status).toBe("awaiting_payment");
+    expect(res.body.order.total_cents).toBe(30000);
+    expect(res.body.order.items[0].quantity).toBe(3);
+
+    expect(await getProductStock(product.id)).toBe(7);
+
+    const cart = await request(app).get("/api/cart").set(auth(buyer.token));
+    expect(cart.body.items).toHaveLength(0);
+  });
+
+  it("checkout with empty cart fails", async () => {
+    const buyer = await register(unique("buyer") + "@example.com");
+    const res = await request(app).post("/api/orders").set(auth(buyer.token));
+    expect(res.status).toBe(400);
+  });
+
+  it("checkout fails when stock is insufficient", async () => {
+    const admin = await register(unique("admin") + "@example.com", "secret123", process.env.ADMIN_SECRET ?? "admin-secret");
+    const buyer = await register(unique("buyer") + "@example.com");
+    const other0 = await register(unique("buyer") + "@example.com");
+    const product = await createProduct(admin.token, { price: 1000, stock: 1 });
+
+    await request(app).post("/api/cart").set(auth(buyer.token)).send({ product_id: product.id, quantity: 1 });
+    await request(app).post("/api/cart").set(auth(other0.token)).send({ product_id: product.id, quantity: 1 });
+
+    // первый покупатель успевает оформить заказ и забирает единственный экземпляр
+    const first = await request(app).post("/api/orders").set(auth(buyer.token));
+    expect(first.status).toBe(201);
+    // у второго покупателя в корзине 1 шт., но остаток уже 0 — его чек-аут падает
+    const second = await request(app).post("/api/orders").set(auth(other0.token));
+    expect(second.status).toBe(409);
+    expect(await getProductStock(product.id)).toBe(0);
+  });
+
+  it("pays order with card through gateway stub", async () => {
+    const { buyer, product } = await setupBuyerWithProduct();
+    const order = (await request(app).post("/api/orders").set(auth(buyer.token))).body.order;
+
+    const pay = await request(app)
+      .post(`/api/orders/${order.id}/pay`)
+      .set(auth(buyer.token))
+      .send({ card_number: "4111111111111111" });
+    expect(pay.status).toBe(200);
+    expect(pay.body.order.status).toBe("paid");
+    expect(pay.body.payment.status).toBe("success");
+
+    // повторная оплата невозможна
+    const again = await request(app)
+      .post(`/api/orders/${order.id}/pay`)
+      .set(auth(buyer.token))
+      .send({ card_number: "4111111111111111" });
+    expect(again.status).toBe(409);
+
+    expect(await getProductStock(product.id)).toBe(7);
+  });
+
+  it("declined card leaves order unpaid", async () => {
+    const { buyer } = await setupBuyerWithProduct();
+    const order = (await request(app).post("/api/orders").set(auth(buyer.token))).body.order;
+
+    const pay = await request(app)
+      .post(`/api/orders/${order.id}/pay`)
+      .set(auth(buyer.token))
+      .send({ card_number: "4111111111110002" });
+    expect(pay.status).toBe(402);
+
+    const view = await request(app).get(`/api/orders/${order.id}`).set(auth(buyer.token));
+    expect(view.body.order.status).toBe("awaiting_payment");
+  });
+
+  it("cancels unpaid order and returns stock", async () => {
+    const { buyer, product } = await setupBuyerWithProduct();
+    const order = (await request(app).post("/api/orders").set(auth(buyer.token))).body.order;
+    expect(await getProductStock(product.id)).toBe(7);
+
+    const cancel = await request(app).post(`/api/orders/${order.id}/cancel`).set(auth(buyer.token));
+    expect(cancel.status).toBe(200);
+    expect(cancel.body.order.status).toBe("cancelled");
+    expect(await getProductStock(product.id)).toBe(10);
+
+    // повторная отмена невозможна
+    const again = await request(app).post(`/api/orders/${order.id}/cancel`).set(auth(buyer.token));
+    expect(again.status).toBe(409);
+  });
+
+  it("cannot cancel paid order", async () => {
+    const { buyer } = await setupBuyerWithProduct();
+    const order = (await request(app).post("/api/orders").set(auth(buyer.token))).body.order;
+    await request(app)
+      .post(`/api/orders/${order.id}/pay`)
+      .set(auth(buyer.token))
+      .send({ card_number: "4111111111111111" });
+
+    const cancel = await request(app).post(`/api/orders/${order.id}/cancel`).set(auth(buyer.token));
+    expect(cancel.status).toBe(409);
+  });
+
+  it("buyer sees only own orders, admin sees all", async () => {
+    const admin = await register(unique("admin") + "@example.com", "secret123", process.env.ADMIN_SECRET ?? "admin-secret");
+    const buyer1 = await register(unique("buyer") + "@example.com");
+    const buyer2 = await register(unique("buyer") + "@example.com");
+    const product = await createProduct(admin.token, { price: 5000, stock: 20 });
+
+    for (const buyer of [buyer1, buyer2]) {
+      await request(app).post("/api/cart").set(auth(buyer.token)).send({ product_id: product.id, quantity: 1 });
+    }
+    const order1 = (await request(app).post("/api/orders").set(auth(buyer1.token))).body.order;
+    const order2 = (await request(app).post("/api/orders").set(auth(buyer2.token))).body.order;
+
+    const list1 = await request(app).get("/api/orders").set(auth(buyer1.token));
+    expect(list1.status).toBe(200);
+    const ids1 = list1.body.orders.map((o: any) => o.id);
+    expect(ids1).toContain(order1.id);
+    expect(ids1).not.toContain(order2.id);
+
+    // чужой заказ-view закрыт
+    const forbidden = await request(app).get(`/api/orders/${order2.id}`).set(auth(buyer1.token));
+    expect(forbidden.status).toBe(403);
+
+    const listAdmin = await request(app).get("/api/orders").set(auth(admin.token));
+    const idsAdmin = listAdmin.body.orders.map((o: any) => o.id);
+    expect(idsAdmin).toContain(order1.id);
+    expect(idsAdmin).toContain(order2.id);
+
+    const viewOther = await request(app).get(`/api/orders/${order2.id}`).set(auth(admin.token));
+    expect(viewOther.status).toBe(200);
+  });
+});

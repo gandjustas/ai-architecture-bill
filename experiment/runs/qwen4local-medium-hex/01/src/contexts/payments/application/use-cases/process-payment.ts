@@ -1,0 +1,62 @@
+import { Payment, PaymentMethod } from '../../domain/payment';
+import { PaymentRepository, PaymentGateway, PayPalGateway } from '../ports';
+import { randomId } from '../../../../shared/ids';
+
+export interface ProcessPaymentInput {
+  orderId: string;
+  amountKopecks: number;
+  method: PaymentMethod;
+  cardNumber?: string;
+  paypalEmail?: string;
+}
+
+/**
+ * Use case: проведение платежа.
+ * Способ оплаты выбирает покупатель; дальше use case маршрутизирует запрос
+ * к нужному порту шлюза (карточный — одношаговый, PayPal — двухшаговый).
+ */
+export class ProcessPayment {
+  constructor(
+    private readonly deps: {
+      payments: PaymentRepository;
+      cardGateway: PaymentGateway;
+      paypalGateway: PayPalGateway;
+    }
+  ) {}
+
+  async execute(input: ProcessPaymentInput): Promise<Payment> {
+    const payment = Payment.create({
+      id: randomId(),
+      orderId: input.orderId,
+      amountKopecks: input.amountKopecks,
+      method: input.method,
+      cardNumber: input.cardNumber,
+      paypalEmail: input.paypalEmail,
+    });
+
+    const result =
+      payment.method === 'card'
+        ? await this.deps.cardGateway.charge({
+            orderId: payment.orderId,
+            amountKopecks: payment.amountKopecks,
+            // Полный номер карты в домене не храним — передаём его шлюзу из входных данных.
+            cardNumber: input.cardNumber ?? '',
+          })
+        : await this.chargeByPayPal(payment);
+
+    if (result.success) payment.markSucceeded();
+    else payment.markFailed();
+
+    await this.deps.payments.save(payment);
+    return payment;
+  }
+
+  private async chargeByPayPal(payment: Payment) {
+    // Двухшаговый API PayPal: сначала создаём платёж, затем захватываем средства.
+    const created = await this.deps.paypalGateway.createPayment({
+      amountKopecks: payment.amountKopecks,
+      payerEmail: payment.paypalEmail ?? '',
+    });
+    return this.deps.paypalGateway.capturePayment(created.id);
+  }
+}

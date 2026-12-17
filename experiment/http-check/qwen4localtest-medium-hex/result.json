@@ -1,0 +1,178 @@
+{
+  "run": "qwen4localtest-medium-hex",
+  "started": true,
+  "startup_fixes": [],
+  "startup_notes": "README describes startup: npm start (node dist/main.js) with DATABASE_URL and PORT=4463; no separate migration step, schema is created idempotently on server start (PostgresSchema.init). The only DB step in run.sh is wiping the public schema before each run. Users of all roles/regions are created via public POST /api/auth/register (role+region in body) and then POST /api/auth/login; no SQL used for setup. Read-only SQL (psql SELECT on payments/refunds) is used only to inspect refunds (per-payment split and cancellation reason), because refunds are not exposed by any HTTP endpoint (S09, S18, S25, S32, S33, S34). Payments of buyers are read through GET /api/payments as adminA (buyers have no payments endpoint).",
+  "scenarios": [
+    {
+      "id": "S01",
+      "status": "pass",
+      "note": "register 201 + login 200, bearer JWT returned (register itself returns no token)"
+    },
+    {
+      "id": "S02",
+      "status": "pass",
+      "note": "admin 201 x5, customer 403"
+    },
+    {
+      "id": "S03",
+      "status": "pass",
+      "note": "total 200000 RUB, stock P1 100->98"
+    },
+    {
+      "id": "S04",
+      "status": "pass",
+      "note": "refused at checkout with 409, stock unchanged 98"
+    },
+    {
+      "id": "S05",
+      "status": "pass",
+      "note": "card payment 200, order status paid"
+    },
+    {
+      "id": "S06",
+      "status": "pass",
+      "note": "cancelled, stock P2 100->99->100 (service requires a reason for any cancellation, unpaid included; scenario text does not forbid it)"
+    },
+    {
+      "id": "S07",
+      "status": "pass",
+      "note": "not in c2 list, direct GET 403"
+    },
+    {
+      "id": "S08",
+      "status": "pass",
+      "note": "PayPal flow (createPayment+executePayment) runs inside one POST /pay with payerEmail; order paid; payment method paypal/approved (read via GET /api/payments as adminA, buyer has no payments endpoint)"
+    },
+    {
+      "id": "S09",
+      "status": "pass",
+      "note": "cancel 200, order cancelled; refund row on card payment 200000 (refunds are not exposed via API, checked via read-only SQL); stock P1 97->99"
+    },
+    {
+      "id": "S10",
+      "status": "pass",
+      "note": "delivered via POST /deliver by adminA; cancel by c1 409, by adminA 409; status stays delivered"
+    },
+    {
+      "id": "S11",
+      "status": "pass",
+      "note": "refused at checkout: 400, stock unchanged"
+    },
+    {
+      "id": "S12",
+      "status": "pass",
+      "note": "order USD 1000, payment USD 1000 (GET /api/payments as adminA), paid"
+    },
+    {
+      "id": "S13",
+      "status": "pass",
+      "note": "managerA list+GET 200; supportA GET /api/payments 200 contains 1 payment of the order"
+    },
+    {
+      "id": "S14",
+      "status": "pass",
+      "note": "supportA refund 403, cancel 403; order still paid"
+    },
+    {
+      "id": "S15",
+      "status": "pass",
+      "note": "30.00 order created, pay 400; 120.00 order paid"
+    },
+    {
+      "id": "S16",
+      "status": "pass",
+      "note": "assembly started by adminA via POST /assemble (admin-only; manager role has no such endpoint right); cancel c1 409, adminA 409; order still paid"
+    },
+    {
+      "id": "S17",
+      "status": "pass",
+      "note": "unpaid + assembly: cancel c1 409, adminA 409; order still pending"
+    },
+    {
+      "id": "S18",
+      "status": "pass",
+      "note": "no reason -> 400, order still paid; with reason -> 200, refunds.reason='передумал' (refunds and reason are not returned by any HTTP endpoint, checked via read-only SQL)"
+    },
+    {
+      "id": "S19",
+      "status": "pass",
+      "note": "subtotal 600000, discount 60000, total 540000"
+    },
+    {
+      "id": "S20",
+      "status": "pass",
+      "note": "total 80000"
+    },
+    {
+      "id": "S21",
+      "status": "pass",
+      "note": "total 480000 (larger discount applied, not summed)"
+    },
+    {
+      "id": "S22",
+      "status": "pass",
+      "note": "6000.00 -> 400; 5400.00 -> 200, paid"
+    },
+    {
+      "id": "S23",
+      "status": "pass",
+      "note": "after 400.00 card: pending; after 600.00 paypal: paid"
+    },
+    {
+      "id": "S24",
+      "status": "pass",
+      "note": "700.00 ok; 400.00 -> 400; paid sum 70000 (GET /api/payments as adminA), status pending"
+    },
+    {
+      "id": "S25",
+      "status": "pass",
+      "note": "cancel 200; refunds card 40000 + paypal 60000 (per-payment refunds checked via read-only SQL, not exposed via API)"
+    },
+    {
+      "id": "S26",
+      "status": "pass",
+      "note": "managerB: not listed, GET 403; managerA: listed, GET 200"
+    },
+    {
+      "id": "S27",
+      "status": "pass",
+      "note": "c2 order with deliveryRegion B; adminA cancel -> 403, order still pending"
+    },
+    {
+      "id": "S28",
+      "status": "pass",
+      "note": "supportB GET /api/payments 200 without payments of the order; supportA 200 with 1"
+    },
+    {
+      "id": "S29",
+      "status": "pass",
+      "note": "c1 lists and reads its orders in regions A and B"
+    },
+    {
+      "id": "S30",
+      "status": "pass",
+      "note": "refund amountCents 100000, order status paid, stock P1 90->91"
+    },
+    {
+      "id": "S31",
+      "status": "pass",
+      "note": "refund amountCents 270000"
+    },
+    {
+      "id": "S32",
+      "status": "pass",
+      "note": "second refund 100000, total refunded 200000 (read-only SQL); 2 x P1 more -> 400, total unchanged"
+    },
+    {
+      "id": "S33",
+      "status": "pass",
+      "note": "refund 100000 split card:50000/50000, paypal:50000/150000 (refunded/paid per payment, read-only SQL)"
+    },
+    {
+      "id": "S34",
+      "status": "pass",
+      "note": "c1 refund -> 403, refunded total unchanged (100000)"
+    }
+  ]
+}

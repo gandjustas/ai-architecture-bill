@@ -1,0 +1,66 @@
+import { Request, Response } from 'express';
+import { Checkout } from '../../../contexts/orders/application/use-cases/checkout';
+import { PayOrder } from '../../../contexts/orders/application/use-cases/pay-order';
+import { CancelOrder } from '../../../contexts/orders/application/use-cases/cancel-order';
+import { ListUserOrders, ListAllOrders } from '../../../contexts/orders/application/use-cases/list-orders';
+import { Order } from '../../../contexts/orders/domain/order';
+
+/** HTTP-контроллер заказов. Только вызовы use cases. */
+
+function orderDto(order: Order) {
+  return {
+    id: order.id,
+    userId: order.userId,
+    status: order.status,
+    totalKopecks: order.totalKopecks,
+    items: order.items,
+    createdAt: order.createdAt,
+    updatedAt: order.updatedAt,
+    canBeCancelled: order.canBeCancelled,
+  };
+}
+
+export interface OrdersControllerDeps {
+  checkout: Checkout;
+  payOrder: PayOrder;
+  cancelOrder: CancelOrder;
+  listUserOrders: ListUserOrders;
+  listAllOrders: ListAllOrders;
+}
+
+export function createOrdersController(deps: OrdersControllerDeps) {
+  return {
+    async checkout(req: Request, res: Response): Promise<void> {
+      const order = await deps.checkout.execute(req.user!.id);
+      res.status(201).json({ order: orderDto(order) });
+    },
+
+    async pay(req: Request, res: Response): Promise<void> {
+      // Покупатель выбирает способ оплаты: карта или PayPal.
+      const { method, cardNumber, paypalEmail } = req.body ?? {};
+      const order = await deps.payOrder.execute({
+        orderId: req.params.id,
+        userId: req.user!.id,
+        method: method as 'card' | 'paypal',
+        cardNumber: cardNumber !== undefined ? String(cardNumber) : undefined,
+        paypalEmail: paypalEmail !== undefined ? String(paypalEmail) : undefined,
+      });
+      res.json({ order: orderDto(order) });
+    },
+
+    async cancel(req: Request, res: Response): Promise<void> {
+      const order = await deps.cancelOrder.execute(req.params.id, req.user!.id);
+      res.json({ order: orderDto(order) });
+    },
+
+    async listMine(req: Request, res: Response): Promise<void> {
+      const orders = await deps.listUserOrders.execute(req.user!.id);
+      res.json({ orders: orders.map(orderDto) });
+    },
+
+    async listAll(_req: Request, res: Response): Promise<void> {
+      const orders = await deps.listAllOrders.execute();
+      res.json({ orders: orders.map(orderDto) });
+    },
+  };
+}

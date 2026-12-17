@@ -1,0 +1,48 @@
+
+> shop-order-service@1.0.0 test
+> vitest run
+
+[33mThe CJS build of Vite's Node API is deprecated. See https://vite.dev/guide/troubleshooting.html#vite-cjs-node-api-deprecated for more details.[39m
+
+[1m[7m[36m RUN [39m[27m[22m [36mv2.1.9 [39m[90mD:/Projects/sber-arch-conf-2026/experiment/build-check/qwen4localtest-medium-free[39m
+
+[90mstdout[2m | test/shop.test.ts[2m > [22m[2mmulti-currency[2m > [22m[2morder, payment and refund run in the order currency (USD, card)
+[22m[39m[notification:stub] to=buyer-26-1797509281178@example.com: Order #1 has been cancelled. Reason: test cancellation. The payment was refunded via the original payment provider.
+
+[90mstdout[2m | test/shop.test.ts[2m > [22m[2morders[2m > [22m[2mcancels unpaid order and returns stock
+[22m[39m[notification:stub] to=buyer-55-1797509282281@example.com: Order #10 has been cancelled. Reason: test cancellation.
+
+[90mstdout[2m | test/shop.test.ts[2m > [22m[2morders[2m > [22m[2mcancels paid order: refund via same provider, stock returned, buyer notified
+[22m[39m[notification:stub] to=buyer-58-1797509282375@example.com: Order #11 has been cancelled. Reason: customer changed mind. The payment was refunded via the original payment provider.
+
+[90mstdout[2m | test/shop.test.ts[2m > [22m[2morders[2m > [22m[2mrefund for paypal-paid order goes through paypal provider
+[22m[39m[notification:stub] to=buyer-61-1797509282503@example.com: Order #12 has been cancelled. Reason: test cancellation. The payment was refunded via the original payment provider.
+
+[90mstdout[2m | test/shop.test.ts[2m > [22m[2mroles: manager and support[2m > [22m[2madmin can cancel any order; manager cannot
+[22m[39m[notification:stub] to=buyer-81-1797509283273@example.com: Order #17 has been cancelled. Reason: test cancellation.
+
+[90mstdout[2m | test/shop.test.ts[2m > [22m[2mcancellation rules with assembly[2m > [22m[2mrequires a cancellation reason
+[22m[39m[notification:stub] to=buyer-104-1797509284008@example.com: Order #26 has been cancelled. Reason: out of stock at warehouse.
+
+[90mstdout[2m | test/shop.test.ts[2m > [22m[2mcancellation rules with assembly[2m > [22m[2mpaid order can still be cancelled before assembly starts
+[22m[39m[notification:stub] to=buyer-120-1797509284556@example.com: Order #30 has been cancelled. Reason: found a cheaper price. The payment was refunded via the original payment provider.
+
+[90mstdout[2m | test/shop.test.ts[2m > [22m[2morder discounts[2m > [22m[2mpayment, minimum-amount rule and refund work with discounted total
+[22m[39m[notification:stub] to=buyer-136-1797509285045@example.com: Order #36 has been cancelled. Reason: discounted order cancel. The payment was refunded via the original payment provider.
+
+[90mstdout[2m | test/shop.test.ts[2m > [22m[2mpartial payments[2m > [22m[2mcancelling a partially paid order refunds all successful payments
+[22m[39m[notification:stub] to=buyer-158-1797509285889@example.com: Order #43 has been cancelled. Reason: partial order cancel. The payment was refunded via the original payment provider.
+
+[90mstdout[2m | test/shop.test.ts[2m > [22m[2mregional access[2m > [22m[2mmanager and admin see and cancel only orders of their region
+[22m[39m[notification:stub] to=buyer-173-1797509286382@example.com: Order #45 has been cancelled. Reason: right region.
+
+[90mstdout[2m | test/shop.test.ts[2m > [22m[2mpartial refunds by order items[2m > [22m[2mcannot refund items of a cancelled order or without payments
+[22m[39m[notification:stub] to=buyer-208-1797509287588@example.com: Order #57 has been cancelled. Reason: cancel first.
+
+ [32m✓[39m test/shop.test.ts [2m([22m[2m64 tests[22m[2m)[22m[33m 7391[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[32m64 passed[39m[22m[90m (64)[39m
+[2m   Start at [22m 15:07:59
+[2m   Duration [22m 7.93s[2m (transform 130ms, setup 0ms, collect 330ms, tests 7.39s, environment 0ms, prepare 68ms)[22m
+

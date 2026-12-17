@@ -1,0 +1,728 @@
+import test, { before, after, beforeEach } from 'node:test';
+import assert from 'node:assert';
+import request from 'supertest';
+import { app } from '../src/server';
+import { initDb, pool } from '../src/db';
+
+let adminToken: string;
+let buyerToken: string;
+let buyer2Token: string;
+let managerToken: string;
+let supportToken: string;
+let productId: number;
+
+function api() {
+  return request(app);
+}
+
+async function registerAndLogin(email: string, password: string, role?: string): Promise<string> {
+  await api().post('/api/auth/register').send({ email, password, role });
+  const res = await api().post('/api/auth/login').send({ email, password });
+  assert.strictEqual(res.status, 200);
+  return res.body.token;
+}
+
+before(async () => {
+  await initDb();
+});
+
+after(async () => {
+  await pool.end();
+});
+
+beforeEach(async () => {
+  // чистим базу перед каждым тестом
+  await pool.query('TRUNCATE order_items, orders, cart_items, products, users RESTART IDENTITY CASCADE');
+  adminToken = await registerAndLogin('admin@test.local', 'adminpass', 'admin');
+  buyerToken = await registerAndLogin('buyer@test.local', 'buyerpass');
+  buyer2Token = await registerAndLogin('buyer2@test.local', 'buyer2pass');
+  managerToken = await registerAndLogin('manager@test.local', 'managerpass', 'manager');
+  supportToken = await registerAndLogin('support@test.local', 'supportpass', 'support');
+  const product = await api()
+    .post('/api/products')
+    .set('Authorization', `Bearer ${adminToken}`)
+    .send({ name: 'Keyboard', price_cents: 499900, stock: 10 });
+  assert.strictEqual(product.status, 201);
+  productId = product.body.id;
+});
+
+test('регистрация и вход: невалидный пароль отклоняются', async () => {
+  const bad = await api().post('/api/auth/register').send({ email: 'x@test.local', password: '1' });
+  assert.strictEqual(bad.status, 400);
+
+  const dup = await api().post('/api/auth/register').send({ email: 'buyer@test.local', password: 'buyerpass' });
+  assert.strictEqual(dup.status, 409);
+
+  const wrong = await api().post('/api/auth/login').send({ email: 'buyer@test.local', password: 'wrong' });
+  assert.strictEqual(wrong.status, 401);
+
+  const ok = await api().post('/api/auth/login').send({ email: 'buyer@test.local', password: 'buyerpass' });
+  assert.strictEqual(ok.status, 200);
+  assert.strictEqual(ok.body.role, 'buyer');
+});
+
+test('доступ без токена и для не-админа запрещён', async () => {
+  assert.strictEqual((await api().get('/api/cart')).status, 401);
+  const forbidden = await api()
+    .post('/api/products')
+    .set('Authorization', `Bearer ${buyerToken}`)
+    .send({ name: 'X', price_cents: 100, stock: 1 });
+  assert.strictEqual(forbidden.status, 403);
+});
+
+test('каталог товаров виден всем', async () => {
+  const res = await api().get('/api/products');
+  assert.strictEqual(res.status, 200);
+  assert.strictEqual(res.body.length, 1);
+  assert.strictEqual(res.body[0].price_cents, 499900);
+  assert.strictEqual(res.body[0].stock, 10);
+});
+
+test('корзина: добавление, обновление, удаление', async () => {
+  const add = await api()
+    .post('/api/cart')
+    .set('Authorization', `Bearer ${buyerToken}`)
+    .send({ product_id: productId, quantity: 2 });
+  assert.strictEqual(add.status, 200);
+
+  const tooMuch = await api()
+    .post('/api/cart')
+    .set('Authorization', `Bearer ${buyerToken}`)
+    .send({ product_id: productId, quantity: 100 });
+  assert.strictEqual(tooMuch.status, 400);
+
+  let cart = await api().get('/api/cart').set('Authorization', `Bearer ${buyerToken}`);
+  assert.strictEqual(cart.body.length, 1);
+  assert.strictEqual(cart.body[0].quantity, 2);
+
+  // обновление количества
+  await api()
+    .post('/api/cart')
+    .set('Authorization', `Bearer ${buyerToken}`)
+    .send({ product_id: productId, quantity: 3 });
+  cart = await api().get('/api/cart').set('Authorization', `Bearer ${buyerToken}`);
+  assert.strictEqual(cart.body[0].quantity, 3);
+
+  // удаление
+  const del = await api()
+    .delete(`/api/cart/${productId}`)
+    .set('Authorization', `Bearer ${buyerToken}`);
+  assert.strictEqual(del.status, 204);
+  cart = await api().get('/api/cart').set('Authorization', `Bearer ${buyerToken}`);
+  assert.strictEqual(cart.body.length, 0);
+});
+
+test('оформление заказа списывает остатки и очищает корзину', async () => {
+  await api()
+    .post('/api/cart')
+    .set('Authorization', `Bearer ${buyerToken}`)
+    .send({ product_id: productId, quantity: 3 });
+
+  const order = await api().post('/api/orders').set('Authorization', `Bearer ${buyerToken}`);
+  assert.strictEqual(order.status, 201);
+  assert.strictEqual(order.body.status, 'pending');
+  assert.strictEqual(order.body.total_cents, 499900 * 3);
+
+  // остаток уменьшился
+  const products = await api().get('/api/products');
+  assert.strictEqual(products.body[0].stock, 7);
+
+  // корзина очищена
+  const cart = await api().get('/api/cart').set('Authorization', `Bearer ${buyerToken}`);
+  assert.strictEqual(cart.body.length, 0);
+
+  // пустую корзину оформить нельзя
+  const empty = await api().post('/api/orders').set('Authorization', `Bearer ${buyerToken}`);
+  assert.strictEqual(empty.status, 400);
+});
+
+test('нельзя заказать больше, чем есть на складе', async () => {
+  await api()
+    .post('/api/cart')
+    .set('Authorization', `Bearer ${buyerToken}`)
+    .send({ product_id: productId, quantity: 5 });
+  // админ уменьшает остаток до 4, как будто кто-то уже купил
+  await pool.query('UPDATE products SET stock = 4 WHERE id = $1', [productId]);
+
+  const order = await api().post('/api/orders').set('Authorization', `Bearer ${buyerToken}`);
+  assert.strictEqual(order.status, 400);
+
+  // заказ не создан, остаток не изменился
+  const orders = await api().get('/api/orders').set('Authorization', `Bearer ${buyerToken}`);
+  assert.strictEqual(orders.body.length, 0);
+  const products = await api().get('/api/products');
+  assert.strictEqual(products.body[0].stock, 4);
+});
+
+test('оплата картой: заглушка шлюза успешна и отклоняет карту ...0002', async () => {
+  await api()
+    .post('/api/cart')
+    .set('Authorization', `Bearer ${buyerToken}`)
+    .send({ product_id: productId, quantity: 1 });
+  const order = await api().post('/api/orders').set('Authorization', `Bearer ${buyerToken}`);
+  const orderId = order.body.id;
+
+  // карта с неверным числом цифр
+  const badCard = await api()
+    .post(`/api/orders/${orderId}/pay`)
+    .set('Authorization', `Bearer ${buyerToken}`)
+    .send({ card: '1234' });
+  assert.strictEqual(badCard.status, 400);
+
+  // отклонённая карта: заказ остаётся pending
+  const declined = await api()
+    .post(`/api/orders/${orderId}/pay`)
+    .set('Authorization', `Bearer ${buyerToken}`)
+    .send({ card: '5555555555550002' });
+  assert.strictEqual(declined.status, 402);
+
+  // успешная оплата
+  const paid = await api()
+    .post(`/api/orders/${orderId}/pay`)
+    .set('Authorization', `Bearer ${buyerToken}`)
+    .send({ card: '4111111111111111' });
+  assert.strictEqual(paid.status, 200);
+  assert.strictEqual(paid.body.status, 'paid');
+
+  // повторная оплата отклонена
+  const again = await api()
+    .post(`/api/orders/${orderId}/pay`)
+    .set('Authorization', `Bearer ${buyerToken}`)
+    .send({ card: '4111111111111111' });
+  assert.strictEqual(again.status, 409);
+});
+
+test('отмена unpaid заказа возвращает остатки на склад', async () => {
+  await api()
+    .post('/api/cart')
+    .set('Authorization', `Bearer ${buyerToken}`)
+    .send({ product_id: productId, quantity: 3 });
+  const order = await api().post('/api/orders').set('Authorization', `Bearer ${buyerToken}`);
+  const orderId = order.body.id;
+
+  let products = await api().get('/api/products');
+  assert.strictEqual(products.body[0].stock, 7);
+
+  const cancelled = await api()
+    .post(`/api/orders/${orderId}/cancel`)
+    .set('Authorization', `Bearer ${buyerToken}`);
+  assert.strictEqual(cancelled.status, 200);
+  assert.strictEqual(cancelled.body.status, 'cancelled');
+
+  products = await api().get('/api/products');
+  assert.strictEqual(products.body[0].stock, 10);
+
+  // повторная отмена невозможна
+  const again = await api()
+    .post(`/api/orders/${orderId}/cancel`)
+    .set('Authorization', `Bearer ${buyerToken}`);
+  assert.strictEqual(again.status, 409);
+});
+
+test('отмена unpaid заказа отправляет уведомление и не создаёт возврат', async () => {
+  await api()
+    .post('/api/cart')
+    .set('Authorization', `Bearer ${buyerToken}`)
+    .send({ product_id: productId, quantity: 3 });
+  const order = await api().post('/api/orders').set('Authorization', `Bearer ${buyerToken}`);
+
+  const cancelled = await api()
+    .post(`/api/orders/${order.body.id}/cancel`)
+    .set('Authorization', `Bearer ${buyerToken}`);
+  assert.strictEqual(cancelled.status, 200);
+  assert.strictEqual(cancelled.body.refund, null);
+
+  // возврат не создан
+  const refunds = await pool.query('SELECT * FROM refunds WHERE order_id = $1', [order.body.id]);
+  assert.strictEqual(refunds.rows.length, 0);
+
+  // уведомление покупателю создано (заглушка отправки)
+  const notes = await pool.query('SELECT user_id, message FROM notifications');
+  assert.strictEqual(notes.rows.length, 1);
+  assert.ok(notes.rows[0].user_id > 0);
+  assert.match(notes.rows[0].message, /Заказ #\d+ отменён$/);
+});
+
+test('покупатель видит только свои заказы, администратор — все', async () => {
+  // покупатель 1 создаёт заказ
+  await api()
+    .post('/api/cart')
+    .set('Authorization', `Bearer ${buyerToken}`)
+    .send({ product_id: productId, quantity: 1 });
+  const order1 = await api().post('/api/orders').set('Authorization', `Bearer ${buyerToken}`);
+
+  // покупатель 2 создаёт заказ
+  await api()
+    .post('/api/cart')
+    .set('Authorization', `Bearer ${buyer2Token}`)
+    .send({ product_id: productId, quantity: 2 });
+  const order2 = await api().post('/api/orders').set('Authorization', `Bearer ${buyer2Token}`);
+
+  // покупатель 1 видит только свой заказ
+  const list1 = await api().get('/api/orders').set('Authorization', `Bearer ${buyerToken}`);
+  assert.strictEqual(list1.body.length, 1);
+  assert.strictEqual(list1.body[0].id, order1.body.id);
+
+  // чужой заказ — 403
+  const other = await api()
+    .get(`/api/orders/${order2.body.id}`)
+    .set('Authorization', `Bearer ${buyerToken}`);
+  assert.strictEqual(other.status, 403);
+
+  // администратор видит оба заказа
+  const listAdmin = await api().get('/api/orders').set('Authorization', `Bearer ${adminToken}`);
+  assert.strictEqual(listAdmin.body.length, 2);
+  assert.strictEqual(listAdmin.body[0].email, 'buyer@test.local');
+  assert.strictEqual(listAdmin.body[1].email, 'buyer2@test.local');
+
+  // детали заказа с позициями
+  const detail = await api()
+    .get(`/api/orders/${order1.body.id}`)
+    .set('Authorization', `Bearer ${buyerToken}`);
+  assert.strictEqual(detail.status, 200);
+  assert.strictEqual(detail.body.items.length, 1);
+  assert.strictEqual(detail.body.items[0].name, 'Keyboard');
+  assert.strictEqual(detail.body.items[0].price_cents, 499900);
+  assert.strictEqual(detail.body.items[0].quantity, 1);
+});
+test('оплата через PayPal: свой endpoint, выбор покупателем', async () => {
+  await api()
+    .post('/api/cart')
+    .set('Authorization', `Bearer ${buyerToken}`)
+    .send({ product_id: productId, quantity: 2 });
+  const order = await api().post('/api/orders').set('Authorization', `Bearer ${buyerToken}`);
+  const orderId = order.body.id;
+
+  // без paypal_email — 400
+  const noEmail = await api()
+    .post(`/api/orders/${orderId}/paypal`)
+    .set('Authorization', `Bearer ${buyerToken}`)
+    .send({});
+  assert.strictEqual(noEmail.status, 400);
+
+  // отклонённый PayPal-платёж: заказ остаётся pending
+  const declined = await api()
+    .post(`/api/orders/${orderId}/paypal`)
+    .set('Authorization', `Bearer ${buyerToken}`)
+    .send({ paypal_email: 'decline@paypal.test' });
+  assert.strictEqual(declined.status, 402);
+
+  // успешная оплата через PayPal
+  const paid = await api()
+    .post(`/api/orders/${orderId}/paypal`)
+    .set('Authorization', `Bearer ${buyerToken}`)
+    .send({ paypal_email: 'buyer@paypal.test' });
+  assert.strictEqual(paid.status, 200);
+  assert.strictEqual(paid.body.status, 'paid');
+  assert.strictEqual(paid.body.payment_method, 'paypal');
+
+  // повторная оплата (уже любым способом) отклонена
+  const again = await api()
+    .post(`/api/orders/${orderId}/paypal`)
+    .set('Authorization', `Bearer ${buyerToken}`)
+    .send({ paypal_email: 'buyer@paypal.test' });
+  assert.strictEqual(again.status, 409);
+});
+
+test('карта и PayPal — разные способы оплаты одного заказа', async () => {
+  // покупатель сначала пробует карту (она отклоняется), потом платит картой успешно
+  await api()
+    .post('/api/cart')
+    .set('Authorization', `Bearer ${buyerToken}`)
+    .send({ product_id: productId, quantity: 1 });
+  const order = await api().post('/api/orders').set('Authorization', `Bearer ${buyerToken}`);
+
+  const declined = await api()
+    .post(`/api/orders/${order.body.id}/pay`)
+    .set('Authorization', `Bearer ${buyerToken}`)
+    .send({ card: '5555555555550002' });
+  assert.strictEqual(declined.status, 402);
+
+  // paypal endpoint не принимает карточные данные
+  const wrongApi = await api()
+    .post(`/api/orders/${order.body.id}/paypal`)
+    .set('Authorization', `Bearer ${buyerToken}`)
+    .send({ card: '4111111111111111' });
+  assert.strictEqual(wrongApi.status, 400);
+
+  // оплата картой — фиксируется способ card
+  const paid = await api()
+    .post(`/api/orders/${order.body.id}/pay`)
+    .set('Authorization', `Bearer ${buyerToken}`)
+    .send({ card: '4111111111111111' });
+  assert.strictEqual(paid.body.payment_method, 'card');
+});
+
+test('отмена оплаченного заказа: возврат через того же провайдера, остатки и уведомление', async () => {
+  await api()
+    .post('/api/cart')
+    .set('Authorization', `Bearer ${buyerToken}`)
+    .send({ product_id: productId, quantity: 2 });
+  const order = await api().post('/api/orders').set('Authorization', `Bearer ${buyerToken}`);
+  await api()
+    .post(`/api/orders/${order.body.id}/pay`)
+    .set('Authorization', `Bearer ${buyerToken}`)
+    .send({ card: '4111111111111111' });
+
+  let products = await api().get('/api/products');
+  assert.strictEqual(products.body[0].stock, 8);
+
+  const cancelled = await api()
+    .post(`/api/orders/${order.body.id}/cancel`)
+    .set('Authorization', `Bearer ${buyerToken}`);
+  assert.strictEqual(cancelled.status, 200);
+  assert.strictEqual(cancelled.body.status, 'cancelled');
+  assert.deepStrictEqual(cancelled.body.refund, { status: 'refunded', currency: 'RUB' });
+
+  // возврат записан с тем же провайдером и суммой
+  const refunds = await pool.query('SELECT * FROM refunds WHERE order_id = $1', [order.body.id]);
+  assert.strictEqual(refunds.rows.length, 1);
+  assert.strictEqual(refunds.rows[0].method, 'card');
+  assert.strictEqual(refunds.rows[0].amount_cents, 499900 * 2);
+
+  // остатки вернулись на склад
+  products = await api().get('/api/products');
+  assert.strictEqual(products.body[0].stock, 10);
+
+  // уведомление покупателю отправлено (заглушка)
+  const notes = await pool.query('SELECT message FROM notifications WHERE user_id = $1', [
+    (await pool.query("SELECT id FROM users WHERE email = 'buyer@test.local'")).rows[0].id,
+  ]);
+  assert.strictEqual(notes.rows.length, 1);
+  assert.match(notes.rows[0].message, /деньги refunded \(card, RUB\)/);
+});
+
+test('отмена заказа, оплаченного через PayPal, делает возврат через PayPal', async () => {
+  await api()
+    .post('/api/cart')
+    .set('Authorization', `Bearer ${buyerToken}`)
+    .send({ product_id: productId, quantity: 1 });
+  const order = await api().post('/api/orders').set('Authorization', `Bearer ${buyerToken}`);
+  await api()
+    .post(`/api/orders/${order.body.id}/paypal`)
+    .set('Authorization', `Bearer ${buyerToken}`)
+    .send({ paypal_email: 'buyer@paypal.test' });
+
+  const cancelled = await api()
+    .post(`/api/orders/${order.body.id}/cancel`)
+    .set('Authorization', `Bearer ${buyerToken}`);
+  assert.strictEqual(cancelled.status, 200);
+
+  const refunds = await pool.query('SELECT * FROM refunds WHERE order_id = $1', [order.body.id]);
+  assert.strictEqual(refunds.rows.length, 1);
+  assert.strictEqual(refunds.rows[0].method, 'paypal');
+});
+
+test('доставленный заказ отменить нельзя; статус выставляет админ', async () => {
+  await api()
+    .post('/api/cart')
+    .set('Authorization', `Bearer ${buyerToken}`)
+    .send({ product_id: productId, quantity: 1 });
+  const order = await api().post('/api/orders').set('Authorization', `Bearer ${buyerToken}`);
+  await api()
+    .post(`/api/orders/${order.body.id}/pay`)
+    .set('Authorization', `Bearer ${buyerToken}`)
+    .send({ card: '4111111111111111' });
+
+  // покупатель не может выставить статус «доставлен»
+  const buyerDeliver = await api()
+    .post(`/api/orders/${order.body.id}/deliver`)
+    .set('Authorization', `Bearer ${buyerToken}`);
+  assert.strictEqual(buyerDeliver.status, 403);
+
+  // админ доставляет заказ
+  const delivered = await api()
+    .post(`/api/orders/${order.body.id}/deliver`)
+    .set('Authorization', `Bearer ${adminToken}`);
+  assert.strictEqual(delivered.status, 200);
+  assert.strictEqual(delivered.body.status, 'delivered');
+
+  // повторная доставка невозможна
+  const again = await api()
+    .post(`/api/orders/${order.body.id}/deliver`)
+    .set('Authorization', `Bearer ${adminToken}`);
+  assert.strictEqual(again.status, 409);
+
+  // доставленный заказ отменить нельзя
+  const cancelled = await api()
+    .post(`/api/orders/${order.body.id}/cancel`)
+    .set('Authorization', `Bearer ${buyerToken}`);
+  assert.strictEqual(cancelled.status, 409);
+
+  // остатки не вернулись
+  const products = await api().get('/api/products');
+  assert.strictEqual(products.body[0].stock, 9);
+});
+
+test('нельзя отметить доставленным неоплаченный заказ', async () => {
+  await api()
+    .post('/api/cart')
+    .set('Authorization', `Bearer ${buyerToken}`)
+    .send({ product_id: productId, quantity: 1 });
+  const order = await api().post('/api/orders').set('Authorization', `Bearer ${buyerToken}`);
+
+  const delivered = await api()
+    .post(`/api/orders/${order.body.id}/deliver`)
+    .set('Authorization', `Bearer ${adminToken}`);
+  assert.strictEqual(delivered.status, 409);
+});
+
+test('мультивалютность: валюта товара, запрет смешивания в заказе', async () => {
+  // невалидная валюта отклоняется
+  const bad = await api()
+    .post('/api/products')
+    .set('Authorization', `Bearer ${adminToken}`)
+    .send({ name: 'Bad', price_cents: 100, stock: 1, currency: 'GBP' });
+  assert.strictEqual(bad.status, 400);
+
+  // товар в USD
+  const usd = await api()
+    .post('/api/products')
+    .set('Authorization', `Bearer ${adminToken}`)
+    .send({ name: 'Mouse', price_cents: 2999, stock: 5, currency: 'USD' });
+  assert.strictEqual(usd.status, 201);
+  assert.strictEqual(usd.body.currency, 'USD');
+
+  // товар по умолчанию — RUB
+  const products = await api().get('/api/products');
+  const keyboard = products.body.find((p: any) => p.name === 'Keyboard');
+  assert.strictEqual(keyboard.currency, 'RUB');
+
+  // корзина содержит валюту
+  await api()
+    .post('/api/cart')
+    .set('Authorization', `Bearer ${buyerToken}`)
+    .send({ product_id: usd.body.id, quantity: 1 });
+  const cart = await api().get('/api/cart').set('Authorization', `Bearer ${buyerToken}`);
+  assert.strictEqual(cart.body[0].currency, 'USD');
+
+  // смешивать RUB и USD в одном заказе нельзя
+  await api()
+    .post('/api/cart')
+    .set('Authorization', `Bearer ${buyerToken}`)
+    .send({ product_id: productId, quantity: 1 });
+  const mixed = await api().post('/api/orders').set('Authorization', `Bearer ${buyerToken}`);
+  assert.strictEqual(mixed.status, 400);
+  assert.match(mixed.body.error, /currencies/);
+
+  // корзина не очищена после неудачи; убираем RUB-товар и заказываем только USD
+  await api()
+    .delete(`/api/cart/${productId}`)
+    .set('Authorization', `Bearer ${buyerToken}`);
+  const usdOrder = await api().post('/api/orders').set('Authorization', `Bearer ${buyerToken}`);
+  assert.strictEqual(usdOrder.status, 201);
+  assert.strictEqual(usdOrder.body.currency, 'USD');
+  assert.strictEqual(usdOrder.body.total_cents, 2999);
+});
+
+test('платёж и возврат проходят в валюте заказа', async () => {
+  const eur = await api()
+    .post('/api/products')
+    .set('Authorization', `Bearer ${adminToken}`)
+    .send({ name: 'Headphones', price_cents: 9900, stock: 3, currency: 'EUR' });
+
+  await api()
+    .post('/api/cart')
+    .set('Authorization', `Bearer ${buyerToken}`)
+    .send({ product_id: eur.body.id, quantity: 2 });
+  const order = await api().post('/api/orders').set('Authorization', `Bearer ${buyerToken}`);
+  assert.strictEqual(order.body.currency, 'EUR');
+
+  // платёж через PayPal в валюте заказа
+  const paid = await api()
+    .post(`/api/orders/${order.body.id}/paypal`)
+    .set('Authorization', `Bearer ${buyerToken}`)
+    .send({ paypal_email: 'buyer@paypal.test' });
+  assert.strictEqual(paid.status, 200);
+  assert.strictEqual(paid.body.currency, 'EUR');
+
+  // возврат в валюте заказа
+  const cancelled = await api()
+    .post(`/api/orders/${order.body.id}/cancel`)
+    .set('Authorization', `Bearer ${buyerToken}`);
+  assert.strictEqual(cancelled.status, 200);
+  assert.deepStrictEqual(cancelled.body.refund, { status: 'refunded', currency: 'EUR' });
+
+  const refunds = await pool.query('SELECT * FROM refunds WHERE order_id = $1', [order.body.id]);
+  assert.strictEqual(refunds.rows.length, 1);
+  assert.strictEqual(refunds.rows[0].currency, 'EUR');
+  assert.strictEqual(refunds.rows[0].amount_cents, 9900 * 2);
+});
+
+test('менеджер видит все заказы, покупатель — только свои', async () => {
+  await api()
+    .post('/api/cart')
+    .set('Authorization', `Bearer ${buyerToken}`)
+    .send({ product_id: productId, quantity: 1 });
+  const order1 = await api().post('/api/orders').set('Authorization', `Bearer ${buyerToken}`);
+
+  await api()
+    .post('/api/cart')
+    .set('Authorization', `Bearer ${buyer2Token}`)
+    .send({ product_id: productId, quantity: 1 });
+  const order2 = await api().post('/api/orders').set('Authorization', `Bearer ${buyer2Token}`);
+
+  const listBuyer = await api().get('/api/orders').set('Authorization', `Bearer ${buyerToken}`);
+  assert.strictEqual(listBuyer.body.length, 1);
+  assert.strictEqual(listBuyer.body[0].id, order1.body.id);
+
+  const listManager = await api().get('/api/orders').set('Authorization', `Bearer ${managerToken}`);
+  assert.strictEqual(listManager.body.length, 2);
+
+  // менеджер видит детали чужого заказа
+  const detail = await api()
+    .get(`/api/orders/${order2.body.id}`)
+    .set('Authorization', `Bearer ${managerToken}`);
+  assert.strictEqual(detail.status, 200);
+});
+
+test('администратор может отменить любой заказ', async () => {
+  await api()
+    .post('/api/cart')
+    .set('Authorization', `Bearer ${buyerToken}`)
+    .send({ product_id: productId, quantity: 2 });
+  const order = await api().post('/api/orders').set('Authorization', `Bearer ${buyerToken}`);
+  await api()
+    .post(`/api/orders/${order.body.id}/pay`)
+    .set('Authorization', `Bearer ${buyerToken}`)
+    .send({ card: '4111111111111111' });
+
+  // админ отменяет чужой оплаченный заказ
+  const cancelled = await api()
+    .post(`/api/orders/${order.body.id}/cancel`)
+    .set('Authorization', `Bearer ${adminToken}`);
+  assert.strictEqual(cancelled.status, 200);
+  assert.strictEqual(cancelled.body.status, 'cancelled');
+
+  // менеджер чужой заказ отменить не может
+  await api()
+    .post('/api/cart')
+    .set('Authorization', `Bearer ${buyer2Token}`)
+    .send({ product_id: productId, quantity: 1 });
+  const order2 = await api().post('/api/orders').set('Authorization', `Bearer ${buyer2Token}`);
+  const managerCancel = await api()
+    .post(`/api/orders/${order2.body.id}/cancel`)
+    .set('Authorization', `Bearer ${managerToken}`);
+  assert.strictEqual(managerCancel.status, 403);
+});
+
+test('поддержка видит платежи, но не может делать возврат', async () => {
+  // создаём оплаченный заказ
+  await api()
+    .post('/api/cart')
+    .set('Authorization', `Bearer ${buyerToken}`)
+    .send({ product_id: productId, quantity: 1 });
+  const order = await api().post('/api/orders').set('Authorization', `Bearer ${buyerToken}`);
+  await api()
+    .post(`/api/orders/${order.body.id}/pay`)
+    .set('Authorization', `Bearer ${buyerToken}`)
+    .send({ card: '4111111111111111' });
+
+  // поддержка видит платежи
+  const payments = await api().get('/api/payments').set('Authorization', `Bearer ${supportToken}`);
+  assert.strictEqual(payments.status, 200);
+  assert.strictEqual(payments.body.length, 1);
+  assert.strictEqual(payments.body[0].order_id, order.body.id);
+  assert.strictEqual(payments.body[0].email, 'buyer@test.local');
+  assert.strictEqual(payments.body[0].payment_method, 'card');
+  assert.strictEqual(payments.body[0].currency, 'RUB');
+
+  // покупатель и менеджер платежи не видят
+  assert.strictEqual(
+    (await api().get('/api/payments').set('Authorization', `Bearer ${buyerToken}`)).status,
+    403
+  );
+  assert.strictEqual(
+    (await api().get('/api/payments').set('Authorization', `Bearer ${managerToken}`)).status,
+    403
+  );
+  // админ видит
+  assert.strictEqual(
+    (await api().get('/api/payments').set('Authorization', `Bearer ${adminToken}`)).status,
+    200
+  );
+
+  // поддержка не может отменить чужой оплаченный заказ (то есть сделать возврат)
+  const cancelled = await api()
+    .post(`/api/orders/${order.body.id}/cancel`)
+    .set('Authorization', `Bearer ${supportToken}`);
+  assert.strictEqual(cancelled.status, 403);
+
+  // возврат не создан, заказ остался оплачен
+  const refunds = await pool.query('SELECT * FROM refunds WHERE order_id = $1', [order.body.id]);
+  assert.strictEqual(refunds.rows.length, 0);
+});
+
+test('нельзя оплатить заказ меньше минимальной суммы (100 RUB / 2 USD / 2 EUR)', async () => {
+  // дешёвый товар в RUB: 50 рублей < 100
+  const cheapRub = await api()
+    .post('/api/products')
+    .set('Authorization', `Bearer ${adminToken}`)
+    .send({ name: 'Cheap RUB', price_cents: 5000, stock: 5 });
+  await api()
+    .post('/api/cart')
+    .set('Authorization', `Bearer ${buyerToken}`)
+    .send({ product_id: cheapRub.body.id, quantity: 1 });
+  const rubOrder = await api().post('/api/orders').set('Authorization', `Bearer ${buyerToken}`);
+
+  const rubPaid = await api()
+    .post(`/api/orders/${rubOrder.body.id}/pay`)
+    .set('Authorization', `Bearer ${buyerToken}`)
+    .send({ card: '4111111111111111' });
+  assert.strictEqual(rubPaid.status, 400);
+  assert.match(rubPaid.body.error, /minimum payment/);
+
+  // PayPal тоже отклоняет
+  const rubPaypal = await api()
+    .post(`/api/orders/${rubOrder.body.id}/paypal`)
+    .set('Authorization', `Bearer ${buyerToken}`)
+    .send({ paypal_email: 'buyer@paypal.test' });
+  assert.strictEqual(rubPaypal.status, 400);
+
+  // заказ ровно 100 рублей — можно оплатить
+  const exactRub = await api()
+    .post('/api/products')
+    .set('Authorization', `Bearer ${adminToken}`)
+    .send({ name: 'Exact RUB', price_cents: 10000, stock: 5 });
+  await api()
+    .post('/api/cart')
+    .set('Authorization', `Bearer ${buyerToken}`)
+    .send({ product_id: exactRub.body.id, quantity: 1 });
+  const exactOrder = await api().post('/api/orders').set('Authorization', `Bearer ${buyerToken}`);
+  const exactPaid = await api()
+    .post(`/api/orders/${exactOrder.body.id}/pay`)
+    .set('Authorization', `Bearer ${buyerToken}`)
+    .send({ card: '4111111111111111' });
+  assert.strictEqual(exactPaid.status, 200);
+
+  // USD: 1 доллар < 2 USD — нельзя; 2 USD — можно
+  const cheapUsd = await api()
+    .post('/api/products')
+    .set('Authorization', `Bearer ${adminToken}`)
+    .send({ name: 'Cheap USD', price_cents: 100, stock: 5, currency: 'USD' });
+  await api()
+    .post('/api/cart')
+    .set('Authorization', `Bearer ${buyerToken}`)
+    .send({ product_id: cheapUsd.body.id, quantity: 1 });
+  const usdOrder = await api().post('/api/orders').set('Authorization', `Bearer ${buyerToken}`);
+  const usdPaid = await api()
+    .post(`/api/orders/${usdOrder.body.id}/pay`)
+    .set('Authorization', `Bearer ${buyerToken}`)
+    .send({ card: '4111111111111111' });
+  assert.strictEqual(usdPaid.status, 400);
+
+  const okUsd = await api()
+    .post('/api/products')
+    .set('Authorization', `Bearer ${adminToken}`)
+    .send({ name: 'Exact USD', price_cents: 200, stock: 5, currency: 'USD' });
+  await api()
+    .post('/api/cart')
+    .set('Authorization', `Bearer ${buyerToken}`)
+    .send({ product_id: okUsd.body.id, quantity: 1 });
+  const okOrder = await api().post('/api/orders').set('Authorization', `Bearer ${buyerToken}`);
+  const okPaid = await api()
+    .post(`/api/orders/${okOrder.body.id}/paypal`)
+    .set('Authorization', `Bearer ${buyerToken}`)
+    .send({ paypal_email: 'buyer@paypal.test' });
+  assert.strictEqual(okPaid.status, 200);
+});

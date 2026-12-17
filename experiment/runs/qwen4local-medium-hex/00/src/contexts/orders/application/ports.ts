@@ -1,0 +1,54 @@
+import { Order } from '../domain/order';
+import { Cart } from '../domain/cart';
+
+/**
+ * bounded context: orders — порты.
+ *
+ * Взаимодействие с другими контекстами — только через эти явно объявленные
+ * интерфейсы (или события). Реализации — в infrastructure/adapters.
+ */
+
+export interface OrderRepository {
+  save(order: Order): Promise<void>;
+  findById(id: string): Promise<Order | null>;
+  findByUserId(userId: string): Promise<Order[]>;
+  findAll(): Promise<Order[]>;
+}
+
+export interface CartRepository {
+  findByUserId(userId: string): Promise<Cart>;
+  save(cart: Cart): Promise<void>;
+}
+
+/** Информация о товаре, необходимая контексту orders. */
+export interface CatalogProductInfo {
+  id: string;
+  name: string;
+  priceKopecks: number;
+  stock: number;
+  active: boolean;
+}
+
+/** Порт чтения/изменения каталога (реализуется адаптером поверх контекста catalog). */
+export interface CatalogGateway {
+  getProducts(ids: string[]): Promise<CatalogProductInfo[]>;
+  decreaseStock(entries: { productId: string; quantity: number }[]): Promise<void>;
+  increaseStock(entries: { productId: string; quantity: number }[]): Promise<void>;
+}
+
+export interface ChargePaymentInput {
+  orderId: string;
+  userId: string;
+  amountKopecks: number;
+  cardNumber: string;
+}
+
+export interface ChargePaymentResult {
+  success: boolean;
+  reason?: string;
+}
+
+/** Порт оплаты заказа (реализуется адаптером поверх контекста payments). */
+export interface PaymentClient {
+  charge(input: ChargePaymentInput): Promise<ChargePaymentResult>;
+}

@@ -1,0 +1,103 @@
+-- Users: buyers and administrators
+CREATE TABLE IF NOT EXISTS users (
+    id            BIGSERIAL PRIMARY KEY,
+    email         TEXT NOT NULL UNIQUE,
+    password_hash TEXT NOT NULL,
+    name          TEXT NOT NULL,
+    role          TEXT NOT NULL DEFAULT 'buyer' CHECK (role IN ('buyer', 'manager', 'support', 'admin')),
+    created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- Migration for databases created before the manager/support roles existed.
+ALTER TABLE users DROP CONSTRAINT IF EXISTS users_role_check;
+ALTER TABLE users ADD CONSTRAINT users_role_check
+    CHECK (role IN ('buyer', 'manager', 'support', 'admin'));
+
+-- Product catalog. Prices are stored in kopecks (integer).
+CREATE TABLE IF NOT EXISTS products (
+    id           BIGSERIAL PRIMARY KEY,
+    title        TEXT NOT NULL,
+    description  TEXT,
+    price_cents  BIGINT NOT NULL CHECK (price_cents >= 0),
+    currency     TEXT NOT NULL DEFAULT 'RUB' CHECK (currency IN ('RUB', 'USD', 'EUR')),
+    stock        INTEGER NOT NULL DEFAULT 0 CHECK (stock >= 0),
+    created_at   TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- Migration for databases created before the currency column existed.
+ALTER TABLE products ADD COLUMN IF NOT EXISTS currency TEXT NOT NULL DEFAULT 'RUB';
+DO $$ BEGIN
+    ALTER TABLE products ADD CONSTRAINT products_currency_check
+    CHECK (currency IN ('RUB', 'USD', 'EUR'));
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+
+-- Shopping cart (one row per user+product)
+CREATE TABLE IF NOT EXISTS cart_items (
+    id         BIGSERIAL PRIMARY KEY,
+    user_id    BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    product_id BIGINT NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+    quantity   INTEGER NOT NULL CHECK (quantity > 0),
+    UNIQUE (user_id, product_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_cart_items_user ON cart_items(user_id);
+
+DO $$ BEGIN
+    CREATE TYPE order_status AS ENUM ('pending_payment', 'paid', 'cancelled', 'delivered');
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+
+-- Migration for databases created before the 'delivered' status existed
+-- (requires PostgreSQL 12+).
+ALTER TYPE order_status ADD VALUE IF NOT EXISTS 'delivered';
+
+CREATE TABLE IF NOT EXISTS orders (
+    id           BIGSERIAL PRIMARY KEY,
+    user_id      BIGINT NOT NULL REFERENCES users(id),
+    status       order_status NOT NULL DEFAULT 'pending_payment',
+    total_cents  BIGINT NOT NULL CHECK (total_cents >= 0),
+    currency     TEXT NOT NULL DEFAULT 'RUB' CHECK (currency IN ('RUB', 'USD', 'EUR')),
+    created_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+    paid_at      TIMESTAMPTZ,
+    cancelled_at TIMESTAMPTZ,
+    cancel_reason TEXT,
+    delivered_at TIMESTAMPTZ,
+    assembly_started BOOLEAN NOT NULL DEFAULT false,
+    assembly_started_at TIMESTAMPTZ,
+    payment_method TEXT CHECK (payment_method IN ('card', 'paypal')),
+    payment_id   TEXT,
+    refund_id    TEXT,
+    refunded_at  TIMESTAMPTZ
+);
+
+-- Migration for databases created before the payment_method column existed.
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS payment_method TEXT;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS delivered_at TIMESTAMPTZ;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS currency TEXT NOT NULL DEFAULT 'RUB';
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS payment_id TEXT;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS refund_id TEXT;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS refunded_at TIMESTAMPTZ;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS cancel_reason TEXT;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS assembly_started BOOLEAN NOT NULL DEFAULT false;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS assembly_started_at TIMESTAMPTZ;
+DO $$ BEGIN
+    ALTER TABLE orders ADD CONSTRAINT orders_currency_check
+    CHECK (currency IN ('RUB', 'USD', 'EUR'));
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+DO $$ BEGIN
+    ALTER TABLE orders ADD CONSTRAINT orders_payment_method_check
+    CHECK (payment_method IN ('card', 'paypal'));
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+
+CREATE INDEX IF NOT EXISTS idx_orders_user ON orders(user_id);
+
+-- Order line items (snapshot of product data at the moment of purchase)
+CREATE TABLE IF NOT EXISTS order_items (
+    id               BIGSERIAL PRIMARY KEY,
+    order_id         BIGINT NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
+    product_id       BIGINT REFERENCES products(id),
+    title            TEXT NOT NULL,
+    unit_price_cents BIGINT NOT NULL CHECK (unit_price_cents >= 0),
+    quantity         INTEGER NOT NULL CHECK (quantity > 0)
+);
+
+CREATE INDEX IF NOT EXISTS idx_order_items_order ON order_items(order_id);

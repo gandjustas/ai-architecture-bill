@@ -1,0 +1,128 @@
+# shop-service
+
+Веб-сервис управления заказами интернет-магазина.
+Стек: Node.js, TypeScript, Express, PostgreSQL.
+
+## Запуск
+
+1. Создайте базу данных и примените схему:
+
+   ```bash
+   createdb shop
+   psql "$DATABASE_URL" -f schema.sql
+   ```
+
+   Если база уже создана со старой схемой:
+
+   ```sql
+   ALTER TABLE products ADD COLUMN IF NOT EXISTS currency TEXT NOT NULL DEFAULT 'RUB'
+     CHECK (currency IN ('RUB', 'USD', 'EUR'));
+   ALTER TABLE orders ADD COLUMN IF NOT EXISTS currency TEXT NOT NULL DEFAULT 'RUB'
+     CHECK (currency IN ('RUB', 'USD', 'EUR'));
+   ALTER TABLE orders ALTER COLUMN status TYPE TEXT;
+   ALTER TABLE orders DROP CONSTRAINT orders_status_check;
+   ALTER TABLE orders ADD CONSTRAINT orders_status_check
+     CHECK (status IN ('pending', 'paid', 'delivered', 'cancelled'));
+   ALTER TABLE orders ADD COLUMN IF NOT EXISTS payment_method TEXT
+     CHECK (payment_method IN ('card', 'paypal'));
+   ALTER TABLE orders ADD COLUMN IF NOT EXISTS payment_transaction_id TEXT;
+   ALTER TABLE users DROP CONSTRAINT IF EXISTS users_role_check;
+   ALTER TABLE users ADD CONSTRAINT users_role_check
+     CHECK (role IN ('buyer', 'manager', 'support', 'admin'));
+   ```
+
+   Таблицу `payments` для уже созданной базы:
+
+   ```sql
+   CREATE TABLE IF NOT EXISTS payments (
+       id             SERIAL PRIMARY KEY,
+       order_id       INTEGER NOT NULL REFERENCES orders(id),
+       method         TEXT NOT NULL CHECK (method IN ('card', 'paypal')),
+       transaction_id TEXT NOT NULL,
+       amount_cents   INTEGER NOT NULL,
+       currency       TEXT NOT NULL,
+       created_at     TIMESTAMPTZ NOT NULL DEFAULT now()
+   );
+   ```
+
+2. Настройте переменные окружения (файл `.env`):
+
+   ```
+   DATABASE_URL=postgres://user:password@localhost:5432/shop
+   JWT_SECRET=длинный-секретный-ключ
+   PORT=3000
+   ```
+
+3. Установите зависимости и запустите:
+
+   ```bash
+   npm install
+   npm run dev      # разработка
+   npm run build && npm start   # продакшн
+   ```
+
+4. Назначьте роли пользователей через SQL (роль по умолчанию — `buyer`):
+
+   ```sql
+   UPDATE users SET role = 'admin'   WHERE email = 'admin@example.com';
+   UPDATE users SET role = 'manager' WHERE email = 'manager@example.com';
+   UPDATE users SET role = 'support' WHERE email = 'support@example.com';
+   ```
+
+Все цены хранятся в копейках (целые числа). Товары бывают в валютах RUB, USD, EUR
+(колонка `currency`, по умолчанию RUB). В одном заказе не может быть товаров в разных
+валютах; платёж и возврат проходят в валюте заказа.
+
+## Бизнес-правила
+- В одном заказе не могут быть товары в разных валютах.
+- Заказ нельзя оплатить, если его сумма меньше минимальной для валюты заказа:
+  100 RUB, 2 USD или 2 EUR (иначе — 400 при оплате).
+- Отменить можно только недоставленный заказ (`pending` или `paid`).
+
+## Роли
+- `buyer` — покупатель: видит только свои заказы, отменяет свои заказы;
+- `manager` — менеджер: видит все заказы;
+- `support` — поддержка: видит платежи, но не может делать возвраты (возврат возможен только через отмену заказа, а отменить чужой заказ может лишь администратор);
+- `admin` — администратор: всё вышеперечисленное + управление товарами, отметка доставки и отмена любых заказов.
+
+## API
+
+Все запросы/ответы — JSON. К защищённым эндпоинтам передавайте токен:
+`Authorization: Bearer <token>`.
+
+### Аутентификация
+- `POST /api/auth/register` — `{ email, password }` — регистрация (роль `buyer`)
+- `POST /api/auth/login` — `{ email, password }` — вход, возвращает `{ token }`
+
+### Каталог
+- `GET /api/products` — список товаров (доступен всем)
+- `POST /api/products` — `{ title, price_cents, currency?, stock }` — только админ
+  (`currency` — одна из `RUB`, `USD`, `EUR`, по умолчанию `RUB`)
+- `PUT /api/products/:id` — только админ
+- `DELETE /api/products/:id` — только админ
+
+### Корина (покупатель)
+- `GET /api/cart` — содержимое корзины
+- `POST /api/cart` — `{ productId, qty }` — добавить товар
+- `DELETE /api/cart/:productId` — убрать товар
+
+### Заказы
+- `POST /api/orders` — оформить заказ из корзины (списывает остатки, статус `pending`).
+  Все товары корзины должны быть в одной валюте — валюта сохраняется в заказе.
+- `POST /api/orders/:id/pay` — оплата, статус `paid`. Покупатель выбирает способ в теле запроса:
+  - `{ "method": "card" }` — оплата картой (заглушка карточного шлюза), метод по умолчанию
+  - `{ "method": "paypal" }` — оплата через PayPal (заглушка PayPal API)
+- `POST /api/orders/:id/deliver` — пометить заказ доставленным (статус `delivered`), только администратор
+- `POST /api/orders/:id/cancel` — отмена заказа (только пока не доставлен):
+  - отменить чужой заказ может только администратор (свои — покупатель);
+  - остатки возвращаются на склад;
+  - если заказ оплачен — создаётся возврат через того же провайдера, которым платили;
+  - покупателю отправляется уведомление (отправка — заглушка в консоль)
+- `GET /api/orders` — покупатель видит свои заказы, менеджер и администратор видят все
+- `GET /api/payments` — список платежей; доступно только поддержке и администратору
+
+### Статусы заказа
+- `pending` — ожидает оплаты
+- `paid` — оплачен
+- `delivered` — доставлен (после этого отменить нельзя)
+- `cancelled` — отменён

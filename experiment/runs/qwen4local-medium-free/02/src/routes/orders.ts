@@ -1,0 +1,399 @@
+import { Router } from 'express';
+import { pool, query } from '../db';
+import { HttpError, parseId } from '../utils/http';
+import { asyncHandler } from '../utils/asyncHandler';
+import { requireAuth } from '../middleware/auth';
+import { processCardPayment, refundCardPayment } from '../services/paymentGateway';
+import { createPayPalPayment, refundPayPalPayment } from '../services/paypalGateway';
+import { sendOrderCancelledNotification } from '../services/notifications';
+
+export const ordersRouter = Router();
+
+export type PaymentMethod = 'card' | 'paypal';
+
+interface OrderItemRow {
+  product_id: number | null;
+  title: string;
+  unit_price_cents: string | number;
+  quantity: number;
+}
+
+interface OrderRow {
+  id: number;
+  user_id: number;
+  status: string;
+  total_cents: string | number;
+  created_at: Date;
+  paid_at: Date | null;
+  cancelled_at: Date | null;
+  delivered_at: Date | null;
+  payment_method: PaymentMethod | null;
+  items?: OrderItemRow[];
+}
+
+export function serializeOrder(row: OrderRow) {
+  return {
+    id: Number(row.id),
+    userId: Number(row.user_id),
+    status: row.status,
+    totalCents: Number(row.total_cents),
+    createdAt: row.created_at,
+    paidAt: row.paid_at,
+    cancelledAt: row.cancelled_at,
+    deliveredAt: row.delivered_at,
+    paymentMethod: row.payment_method ?? null,
+    items: (row.items ?? []).map((item) => ({
+      productId: item.product_id === null ? null : Number(item.product_id),
+      title: item.title,
+      unitPriceCents: Number(item.unit_price_cents),
+      quantity: Number(item.quantity),
+    })),
+  };
+}
+
+const ORDER_ITEMS_SQL = `(
+  SELECT COALESCE(
+    json_agg(
+      json_build_object(
+        'product_id', oi.product_id,
+        'title', oi.title,
+        'unit_price_cents', oi.unit_price_cents,
+        'quantity', oi.quantity
+      ) ORDER BY oi.id
+    ) FILTER (WHERE oi.id IS NOT NULL),
+    '[]'
+  )
+  FROM order_items oi WHERE oi.order_id = o.id
+)`;
+
+async function fetchOrders(whereSql: string, params: unknown[]): Promise<OrderRow[]> {
+  const result = await pool.query(
+    `SELECT o.id, o.user_id, o.status, o.total_cents, o.created_at,
+            o.paid_at, o.cancelled_at, o.delivered_at, o.payment_method, ${ORDER_ITEMS_SQL} AS items
+     FROM orders o
+     ${whereSql}
+     ORDER BY o.created_at DESC, o.id DESC`,
+    params,
+  );
+  return result.rows;
+}
+
+// POST /api/orders — create an order from the cart (stock is deducted)
+ordersRouter.post(
+  '/',
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const userId = req.user!.id;
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+
+      const cartResult = await client.query(
+        `SELECT ci.product_id, ci.quantity, p.title, p.price_cents
+         FROM cart_items ci
+         JOIN products p ON p.id = ci.product_id
+         WHERE ci.user_id = $1
+         ORDER BY ci.id`,
+        [userId],
+      );
+      if (cartResult.rowCount === 0) {
+        await client.query('ROLLBACK');
+        throw new HttpError(400, 'Cart is empty');
+      }
+
+      // Lock product rows in a deterministic order to avoid deadlocks.
+      const productIds = cartResult.rows
+        .map((row) => Number(row.product_id))
+        .sort((a, b) => a - b);
+      const stockResult = await client.query(
+        'SELECT id, stock FROM products WHERE id = ANY($1::bigint[]) FOR UPDATE',
+        [productIds],
+      );
+      const stockMap = new Map<number, number>(
+        stockResult.rows.map((row) => [Number(row.id), Number(row.stock)]),
+      );
+
+      for (const item of cartResult.rows) {
+        const productId = Number(item.product_id);
+        const requested = Number(item.quantity);
+        const available = stockMap.get(productId) ?? 0;
+        if (available < requested) {
+          await client.query('ROLLBACK');
+          throw new HttpError(
+            409,
+            `Not enough stock for "${item.title}": requested ${requested}, available ${available}`,
+          );
+        }
+      }
+
+      let totalCents = 0;
+      for (const item of cartResult.rows) {
+        totalCents += Number(item.price_cents) * Number(item.quantity);
+      }
+
+      const orderResult = await client.query(
+        `INSERT INTO orders (user_id, total_cents)
+         VALUES ($1, $2)
+         RETURNING id, user_id, status, total_cents, created_at, paid_at, cancelled_at, delivered_at, payment_method`,
+        [userId, totalCents],
+      );
+      const order = orderResult.rows[0];
+
+      for (const item of cartResult.rows) {
+        await client.query(
+          'UPDATE products SET stock = stock - $1 WHERE id = $2',
+          [item.quantity, item.product_id],
+        );
+        await client.query(
+          `INSERT INTO order_items (order_id, product_id, title, unit_price_cents, quantity)
+           VALUES ($1, $2, $3, $4, $5)`,
+          [
+            order.id,
+            item.product_id,
+            item.title,
+            item.price_cents,
+            item.quantity,
+          ],
+        );
+      }
+
+      await client.query('DELETE FROM cart_items WHERE user_id = $1', [userId]);
+      await client.query('COMMIT');
+
+      res.status(201).json({ order: serializeOrder({ ...order, items: [] }) });
+    } catch (err) {
+      await client.query('ROLLBACK').catch(() => undefined);
+      throw err;
+    } finally {
+      client.release();
+    }
+  }),
+);
+
+// GET /api/orders — the buyer sees their own orders
+ordersRouter.get(
+  '/',
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const orders = await fetchOrders('WHERE o.user_id = $1', [req.user!.id]);
+    res.json({ orders: orders.map(serializeOrder) });
+  }),
+);
+
+// GET /api/orders/:id — buyer sees their order, admin sees any order
+ordersRouter.get(
+  '/:id',
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const id = parseId(req.params.id);
+    const orders = await fetchOrders('WHERE o.id = $1', [id]);
+    const order = orders[0];
+    if (!order) throw new HttpError(404, 'Order not found');
+    if (req.user!.role !== 'admin' && Number(order.user_id) !== req.user!.id) {
+      throw new HttpError(403, 'Access denied');
+    }
+    res.json({ order: serializeOrder(order) });
+  }),
+);
+
+// POST /api/orders/:id/pay — pay for an order. The buyer chooses the method:
+// either { card: { number, expiry, cvv } } or { paypal: { email } }.
+ordersRouter.post(
+  '/:id/pay',
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const id = parseId(req.params.id);
+    const body = req.body ?? {};
+    const hasCard = body.card !== undefined;
+    const hasPaypal = body.paypal !== undefined;
+    if (hasCard && hasPaypal) {
+      throw new HttpError(400, 'Choose exactly one payment method: "card" or "paypal"');
+    }
+    if (!hasCard && !hasPaypal) {
+      throw new HttpError(400, 'Specify payment method: "card" or "paypal"');
+    }
+
+    const updated = await pool.query(
+      `UPDATE orders
+       SET status = 'paid', paid_at = now()
+       WHERE id = $1 AND user_id = $2 AND status = 'pending_payment'
+       RETURNING id, total_cents`,
+      [id, req.user!.id],
+    );
+    if (!updated.rowCount) {
+      const existing = await pool.query(
+        'SELECT id, user_id, status FROM orders WHERE id = $1',
+        [id],
+      );
+      if (!existing.rows[0]) throw new HttpError(404, 'Order not found');
+      if (Number(existing.rows[0].user_id) !== req.user!.id) {
+        throw new HttpError(403, 'Access denied');
+      }
+      throw new HttpError(409, `Order cannot be paid: status is "${existing.rows[0].status}"`);
+    }
+
+    const amountCents = Number(updated.rows[0].total_cents);
+
+    // The buyer chooses the gateway; each one has its own API shape.
+    let method: PaymentMethod;
+    let payment: { success: boolean; error?: string; transactionId?: string; paymentId?: string; status?: string };
+    if (hasCard) {
+      method = 'card';
+      payment = await processCardPayment(id, amountCents, body.card);
+    } else {
+      method = 'paypal';
+      payment = await createPayPalPayment({
+        orderId: id,
+        amountCents,
+        payerEmail: String(body.paypal?.email ?? ''),
+      });
+    }
+
+    if (!payment.success) {
+      // Roll the status back so the order can be retried.
+      await pool.query(
+        `UPDATE orders SET status = 'pending_payment', paid_at = NULL WHERE id = $1`,
+        [id],
+      );
+      throw new HttpError(402, payment.error ?? 'Payment failed');
+    }
+
+    await pool.query('UPDATE orders SET payment_method = $1 WHERE id = $2', [
+      method,
+      id,
+    ]);
+
+    const result = await pool.query(
+      `SELECT o.id, o.user_id, o.status, o.total_cents, o.created_at,
+              o.paid_at, o.cancelled_at, o.delivered_at, o.payment_method, ${ORDER_ITEMS_SQL} AS items
+       FROM orders o WHERE o.id = $1`,
+      [id],
+    );
+    const paymentPayload =
+      method === 'card'
+        ? { method, transactionId: payment.transactionId }
+        : { method, paymentId: payment.paymentId, status: payment.status };
+    res.json({
+      order: serializeOrder(result.rows[0]),
+      payment: paymentPayload,
+    });
+  }),
+);
+
+// POST /api/orders/:id/cancel — cancel an order (unpaid or paid).
+// - delivered and already cancelled orders cannot be cancelled;
+// - stock is always returned to the warehouse;
+// - if the order was paid, a refund is created via the same provider
+//   that was used for payment (card / PayPal gateway stub);
+// - the buyer receives a notification (stub).
+ordersRouter.post(
+  '/:id/cancel',
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const id = parseId(req.params.id);
+    const isAdmin = req.user!.role === 'admin';
+
+    const client = await pool.connect();
+    let wasPaid = false;
+    let paymentMethod: PaymentMethod | null = null;
+    let totalCents = 0;
+    let buyerId = 0;
+    try {
+      await client.query('BEGIN');
+
+      const locked = await client.query(
+        'SELECT id, user_id, status, total_cents, payment_method FROM orders WHERE id = $1 FOR UPDATE',
+        [id],
+      );
+      const order = locked.rows[0];
+      if (!order) {
+        await client.query('ROLLBACK');
+        throw new HttpError(404, 'Order not found');
+      }
+      if (!isAdmin && Number(order.user_id) !== req.user!.id) {
+        await client.query('ROLLBACK');
+        throw new HttpError(403, 'Access denied');
+      }
+      if (order.status === 'delivered') {
+        await client.query('ROLLBACK');
+        throw new HttpError(409, 'Delivered orders cannot be cancelled');
+      }
+      if (order.status === 'cancelled') {
+        await client.query('ROLLBACK');
+        throw new HttpError(409, 'Order is already cancelled');
+      }
+
+      wasPaid = order.status === 'paid';
+      paymentMethod = order.payment_method ?? null;
+      totalCents = Number(order.total_cents);
+      buyerId = Number(order.user_id);
+
+      // Return stock to the warehouse.
+      await client.query(
+        `UPDATE products p
+         SET stock = stock + oi.quantity
+         FROM order_items oi
+         WHERE oi.order_id = $1 AND oi.product_id = p.id`,
+        [id],
+      );
+      await client.query(
+        `UPDATE orders SET status = 'cancelled', cancelled_at = now() WHERE id = $1`,
+        [id],
+      );
+
+      await client.query('COMMIT');
+    } catch (err) {
+      await client.query('ROLLBACK').catch(() => undefined);
+      throw err;
+    } finally {
+      client.release();
+    }
+
+    // Refund and notification happen after the order state is committed.
+    let refund: { method: PaymentMethod; refundId?: string; status?: string } | null = null;
+    if (wasPaid) {
+      if (paymentMethod === 'card') {
+        const result = await refundCardPayment(id, totalCents);
+        if (result.success) {
+          refund = { method: 'card', refundId: result.refundId };
+        } else {
+          console.error(
+            `Order ${id}: card refund failed: ${result.error}. Manual refund required.`,
+          );
+        }
+      } else if (paymentMethod === 'paypal') {
+        const result = await refundPayPalPayment(id, totalCents);
+        if (result.success) {
+          refund = { method: 'paypal', refundId: result.refundId, status: result.status };
+        } else {
+          console.error(
+            `Order ${id}: PayPal refund failed: ${result.error}. Manual refund required.`,
+          );
+        }
+      } else {
+        console.warn(
+          `Order ${id} is paid but has no payment_method; refund skipped.`,
+        );
+      }
+    }
+
+    const buyer = await query('SELECT email, name FROM users WHERE id = $1', [
+      buyerId,
+    ]);
+    if (buyer.rows[0]) {
+      await sendOrderCancelledNotification(buyer.rows[0], {
+        orderId: id,
+        totalCents,
+        refunded: refund !== null,
+        paymentMethod,
+      });
+    }
+
+    res.json({
+      message: wasPaid
+        ? 'Paid order cancelled, stock returned and refund initiated'
+        : 'Order cancelled, stock returned',
+      refund,
+    });
+  }),
+);

@@ -1,0 +1,375 @@
+import { Router } from "express";
+import { query, withTransaction } from "../db";
+import { requireAuth, requireAdmin } from "../auth";
+import { getCart } from "./cart";
+import { charge, refund } from "../paymentGateway";
+import * as paypal from "../paypalGateway";
+import { sendOrderCancellationNotice } from "../notifications";
+
+export const ordersRouter = Router();
+
+ordersRouter.use(requireAuth);
+
+async function loadOrder(orderId: number) {
+  const orderResult = await query(
+    `SELECT o.id, o.user_id, o.status, o.total_cents, o.currency, o.created_at,
+            u.email AS user_email
+     FROM orders o
+     JOIN users u ON u.id = o.user_id
+     WHERE o.id = $1`,
+    [orderId]
+  );
+  if (orderResult.rowCount === 0) return null;
+  const order = orderResult.rows[0];
+  const items = await query(
+    `SELECT product_id, product_name, price_cents, quantity
+     FROM order_items WHERE order_id = $1 ORDER BY product_id`,
+    [orderId]
+  );
+  return { ...order, items: items.rows };
+}
+
+// покупатель видит только свои заказы; администратор и менеджер видят все;
+// поддержка с заказами не работает (смотрит платежи через /api/payments)
+ordersRouter.get("/", async (req, res) => {
+  const role = req.user!.role;
+  if (role === "support") {
+    res.status(403).json({ error: "support role has no access to orders; use /api/payments" });
+    return;
+  }
+  const seeAll = role === "admin" || role === "manager";
+  const result = seeAll
+    ? await query(
+        `SELECT o.id, o.user_id, o.status, o.total_cents, o.currency, o.created_at, u.email AS user_email
+         FROM orders o JOIN users u ON u.id = o.user_id
+         ORDER BY o.id`
+      )
+    : await query(
+        `SELECT id, user_id, status, total_cents, currency, created_at
+         FROM orders WHERE user_id = $1 ORDER BY id`,
+        [req.user!.id]
+      );
+  res.json({ orders: result.rows });
+});
+
+ordersRouter.get("/:id", async (req, res) => {
+  const orderId = Number(req.params.id);
+  if (!Number.isInteger(orderId)) {
+    res.status(400).json({ error: "invalid order id" });
+    return;
+  }
+  const order = await loadOrder(orderId);
+  if (!order) {
+    res.status(404).json({ error: "order not found" });
+    return;
+  }
+  const role = req.user!.role;
+  if (role === "support") {
+    res.status(403).json({ error: "support role has no access to orders; use /api/payments" });
+    return;
+  }
+  if (order.user_id !== req.user!.id && role !== "admin" && role !== "manager") {
+    res.status(403).json({ error: "access denied" });
+    return;
+  }
+  res.json({ order });
+});
+
+// оформление заказа из корзины со списанием остатков
+ordersRouter.post("/", async (req, res) => {
+  const userId = req.user!.id;
+  try {
+    const order = await withTransaction(async (client) => {
+      const cart = await client.query(
+        `SELECT ci.product_id, ci.quantity, p.name, p.price_cents, p.currency, p.stock
+         FROM cart_items ci
+         JOIN products p ON p.id = ci.product_id
+         WHERE ci.user_id = $1
+         ORDER BY ci.product_id
+         FOR UPDATE OF ci`,
+        [userId]
+      );
+      if (cart.rowCount === 0) {
+        throw Object.assign(new Error("cart is empty"), { status: 400 });
+      }
+
+      // в одном заказе не может быть товаров в разных валютах
+      const currencies = new Set(cart.rows.map((r: any) => r.currency));
+      if (currencies.size > 1) {
+        throw Object.assign(
+          new Error("order cannot mix products in different currencies"),
+          { status: 409 }
+        );
+      }
+      const orderCurrency = cart.rows[0].currency;
+
+      let total = 0;
+      const lines: { product_id: number; product_name: string; price_cents: number; quantity: number }[] = [];
+      for (const row of cart.rows) {
+        // блокируем строку товара и проверяем остаток
+        const locked = await client.query(
+          "SELECT stock FROM products WHERE id = $1 FOR UPDATE",
+          [row.product_id]
+        );
+        if (locked.rowCount === 0) {
+          throw Object.assign(new Error(`product ${row.product_id} not found`), { status: 404 });
+        }
+        if (locked.rows[0].stock < row.quantity) {
+          throw Object.assign(
+            new Error(`not enough stock for "${row.name}": available ${locked.rows[0].stock}`),
+            { status: 409 }
+          );
+        }
+        total += row.price_cents * row.quantity;
+        lines.push({
+          product_id: row.product_id,
+          product_name: row.name,
+          price_cents: row.price_cents,
+          quantity: row.quantity,
+        });
+      }
+
+      const orderResult = await client.query(
+        `INSERT INTO orders (user_id, total_cents, currency) VALUES ($1, $2, $3)
+         RETURNING id, user_id, status, total_cents, currency, created_at`,
+        [userId, total, orderCurrency]
+      );
+      const orderRow = orderResult.rows[0];
+
+      for (const line of lines) {
+        await client.query(
+          `INSERT INTO order_items (order_id, product_id, product_name, price_cents, quantity)
+           VALUES ($1, $2, $3, $4, $5)`,
+          [orderRow.id, line.product_id, line.product_name, line.price_cents, line.quantity]
+        );
+        await client.query("UPDATE products SET stock = stock - $2 WHERE id = $1", [
+          line.product_id,
+          line.quantity,
+        ]);
+      }
+
+      await client.query("DELETE FROM cart_items WHERE user_id = $1", [userId]);
+      return orderRow;
+    });
+
+    res.status(201).json({ order: await loadOrder(order.id) });
+  } catch (e: any) {
+    const status = e.status ?? 500;
+    res.status(status).json({ error: e.message ?? "internal error" });
+  }
+});
+
+// оплата заказа: картой или через PayPal (шлюзы-заглушки), способ выбирает покупатель
+ordersRouter.post("/:id/pay", async (req, res) => {
+  const orderId = Number(req.params.id);
+  if (!Number.isInteger(orderId)) {
+    res.status(400).json({ error: "invalid order id" });
+    return;
+  }
+  const { method, card_number, paypal_email } = req.body ?? {};
+  const paymentMethod = method === undefined ? "card" : method;
+  if (paymentMethod !== "card" && paymentMethod !== "paypal") {
+    res.status(400).json({ error: "method must be 'card' or 'paypal'" });
+    return;
+  }
+  if (paymentMethod === "card" && card_number !== undefined && typeof card_number !== "string") {
+    res.status(400).json({ error: "card_number must be a string" });
+    return;
+  }
+  if (paymentMethod === "paypal" && (typeof paypal_email !== "string" || paypal_email.trim() === "")) {
+    res.status(400).json({ error: "paypal_email is required for paypal payment" });
+    return;
+  }
+
+  const orderResult = await query("SELECT id, user_id, status, total_cents, currency FROM orders WHERE id = $1", [
+    orderId,
+  ]);
+  if (orderResult.rowCount === 0) {
+    res.status(404).json({ error: "order not found" });
+    return;
+  }
+  const order = orderResult.rows[0];
+  if (order.user_id !== req.user!.id && req.user!.role !== "admin") {
+    res.status(403).json({ error: "access denied" });
+    return;
+  }
+  if (order.status !== "awaiting_payment") {
+    res.status(409).json({ error: `order cannot be paid in status "${order.status}"` });
+    return;
+  }
+
+  let success = false;
+  let gatewayRef: string | null = null;
+  let declineReason: string | undefined;
+
+  if (paymentMethod === "paypal") {
+    // API PayPal: создание платежа, затем его выполнение (списание); в валюте заказа
+    const created = await paypal.createPayment({
+      orderId,
+      amountCents: order.total_cents,
+      currency: order.currency,
+    });
+    const executed = await paypal.executePayment({
+      paypalPaymentId: created.paypal_payment_id,
+      paypalEmail: paypal_email,
+    });
+    success = executed.success;
+    gatewayRef = executed.paypal_transaction_id ?? created.paypal_payment_id;
+    declineReason = executed.decline_reason;
+  } else {
+    const result = await charge({
+      orderId,
+      amountCents: order.total_cents,
+      currency: order.currency,
+      cardNumber: card_number,
+    });
+    success = result.success;
+    gatewayRef = result.gatewayRef ?? null;
+    declineReason = result.declineReason;
+  }
+
+  await query(
+    "INSERT INTO payments (order_id, amount_cents, method, currency, status, gateway_ref) VALUES ($1, $2, $3, $4, $5, $6)",
+    [orderId, order.total_cents, paymentMethod, order.currency, success ? "success" : "declined", gatewayRef]
+  );
+
+  if (!success) {
+    res.status(402).json({ error: "payment declined", reason: declineReason, method: paymentMethod });
+    return;
+  }
+  await query("UPDATE orders SET status = 'paid' WHERE id = $1", [orderId]);
+  res.json({
+    order: await loadOrder(orderId),
+    payment: { status: "success", method: paymentMethod, gateway_ref: gatewayRef },
+  });
+});
+
+// админ отмечает заказ доставленным (только из статуса "paid")
+ordersRouter.post("/:id/deliver", requireAdmin, async (req, res) => {
+  const orderId = Number(req.params.id);
+  if (!Number.isInteger(orderId)) {
+    res.status(400).json({ error: "invalid order id" });
+    return;
+  }
+  try {
+    await withTransaction(async (client) => {
+      const locked = await client.query("SELECT * FROM orders WHERE id = $1 FOR UPDATE", [orderId]);
+      if (locked.rowCount === 0) {
+        throw Object.assign(new Error("order not found"), { status: 404 });
+      }
+      const row = locked.rows[0];
+      if (row.status !== "paid") {
+        throw Object.assign(
+          new Error(`order cannot be delivered in status "${row.status}"`),
+          { status: 409 }
+        );
+      }
+      await client.query("UPDATE orders SET status = 'delivered' WHERE id = $1", [orderId]);
+    });
+    res.json({ order: await loadOrder(orderId) });
+  } catch (e: any) {
+    const status = e.status ?? 500;
+    res.status(status).json({ error: e.message ?? "internal error" });
+  }
+});
+
+// отмена заказа:
+// - awaiting_payment: просто возврат остатков на склад;
+// - paid: возврат денег через того же провайдера, которым платили (refund),
+//   возврат остатков и уведомление покупателю (заглушка);
+// - delivered/cancelled: отмена невозможна
+ordersRouter.post("/:id/cancel", async (req, res) => {
+  const orderId = Number(req.params.id);
+  if (!Number.isInteger(orderId)) {
+    res.status(400).json({ error: "invalid order id" });
+    return;
+  }
+  try {
+    const result = await withTransaction(async (client) => {
+      const locked = await client.query("SELECT * FROM orders WHERE id = $1 FOR UPDATE", [orderId]);
+      if (locked.rowCount === 0) {
+        throw Object.assign(new Error("order not found"), { status: 404 });
+      }
+      const row = locked.rows[0];
+      // отменить чужой заказ может только администратор; менеджер и поддержка — нет
+      if (row.user_id !== req.user!.id && req.user!.role !== "admin") {
+        throw Object.assign(new Error("access denied"), { status: 403 });
+      }
+      if (row.status === "delivered") {
+        throw Object.assign(new Error("delivered order cannot be cancelled"), { status: 409 });
+      }
+      if (row.status === "cancelled") {
+        throw Object.assign(new Error("order already cancelled"), { status: 409 });
+      }
+
+      // возврат остатков на склад
+      const items = await client.query("SELECT product_id, quantity FROM order_items WHERE order_id = $1", [
+        orderId,
+      ]);
+      for (const item of items.rows) {
+        await client.query("UPDATE products SET stock = stock + $2 WHERE id = $1", [
+          item.product_id,
+          item.quantity,
+        ]);
+      }
+
+      // refund через того же провайдера, которым оплачивали заказ
+      let refundInfo: { method: string; amount_cents: number; currency: string; gateway_ref: string | null } | null = null;
+      if (row.status === "paid") {
+        const payment = await client.query(
+          `SELECT id, amount_cents, method, currency, gateway_ref
+           FROM payments
+           WHERE order_id = $1 AND status = 'success'
+           ORDER BY id DESC LIMIT 1`,
+          [orderId]
+        );
+        if (payment.rowCount === 0) {
+          throw Object.assign(new Error("no successful payment found for paid order"), { status: 500 });
+        }
+        const p = payment.rows[0];
+        let refundResult: { success: boolean; ref?: string; reason?: string };
+        if (p.method === "paypal") {
+          const r = await paypal.refundPayment({
+            paypalTransactionId: p.gateway_ref ?? "",
+            amountCents: p.amount_cents,
+            currency: p.currency,
+          });
+          refundResult = { success: r.success, ref: r.paypal_refund_id, reason: r.decline_reason };
+        } else {
+          const r = await refund({
+            orderId,
+            amountCents: p.amount_cents,
+            currency: p.currency,
+            gatewayRef: p.gateway_ref,
+          });
+          refundResult = { success: r.success, ref: r.refundId, reason: r.declineReason };
+        }
+        if (!refundResult.success) {
+          throw Object.assign(new Error(`refund failed: ${refundResult.reason ?? "unknown"}`), { status: 502 });
+        }
+        await client.query(
+          "INSERT INTO refunds (order_id, amount_cents, method, currency, status, gateway_ref) VALUES ($1, $2, $3, $4, 'refunded', $5)",
+          [orderId, p.amount_cents, p.method, p.currency, refundResult.ref ?? null]
+        );
+        refundInfo = { method: p.method, amount_cents: p.amount_cents, currency: p.currency, gateway_ref: refundResult.ref ?? null };
+      }
+
+      await client.query("UPDATE orders SET status = 'cancelled' WHERE id = $1", [orderId]);
+      return { userId: row.user_id, refunded: refundInfo !== null, refund: refundInfo };
+    });
+
+    // уведомление покупателю (заглушка) — после успешной отмены
+    const userResult = await query("SELECT email FROM users WHERE id = $1", [result.userId]);
+    const email = userResult.rows[0]?.email ?? "unknown";
+    const notification = await sendOrderCancellationNotice(result.userId, orderId, email, result.refunded);
+
+    res.json({
+      order: await loadOrder(orderId),
+      refund: result.refund,
+      notification,
+    });
+  } catch (e: any) {
+    const status = e.status ?? 500;
+    res.status(status).json({ error: e.message ?? "internal error" });
+  }
+});

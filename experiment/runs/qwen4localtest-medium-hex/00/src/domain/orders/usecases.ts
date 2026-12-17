@@ -1,0 +1,229 @@
+import { randomUUID } from 'crypto';
+import { Actor, isAdmin } from '../shared/actor';
+import {
+  BadRequestError,
+  ConflictError,
+  ForbiddenError,
+  NotFoundError,
+  OutOfStockError,
+  PaymentDeclinedError,
+} from '../shared/errors';
+import { createOrder, Order, OrderItem } from './order';
+import {
+  CartRepository,
+  CatalogGateway,
+  OrderRepository,
+  PaymentService,
+} from './ports';
+
+function assertQuantity(value: unknown): number {
+  if (typeof value !== 'number' || !Number.isInteger(value) || value <= 0) {
+    throw new BadRequestError('Quantity must be a positive integer');
+  }
+  return value;
+}
+
+// ---------------------------------------------------------------- cart ----
+
+export class GetCartUseCase {
+  constructor(private readonly carts: CartRepository) {}
+
+  async execute(actor: Actor) {
+    return this.carts.get(actor.id);
+  }
+}
+
+export class AddToCartUseCase {
+  constructor(
+    private readonly carts: CartRepository,
+    private readonly catalog: CatalogGateway,
+  ) {}
+
+  async execute(actor: Actor, input: { productId: string; quantity: number }): Promise<void> {
+    const quantity = assertQuantity(input?.quantity);
+    const product = await this.catalog.getProduct(String(input?.productId ?? ''));
+    if (!product) {
+      throw new NotFoundError('Product not found');
+    }
+    await this.carts.addItem(actor.id, { productId: product.id, quantity });
+  }
+}
+
+export class RemoveFromCartUseCase {
+  constructor(private readonly carts: CartRepository) {}
+
+  async execute(actor: Actor, productId: string): Promise<void> {
+    await this.carts.removeItem(actor.id, productId);
+  }
+}
+
+export class ClearCartUseCase {
+  constructor(private readonly carts: CartRepository) {}
+
+  async execute(actor: Actor): Promise<void> {
+    await this.carts.clear(actor.id);
+  }
+}
+
+// ------------------------------------------------------------ checkout ----
+
+export class CheckoutUseCase {
+  constructor(
+    private readonly carts: CartRepository,
+    private readonly orders: OrderRepository,
+    private readonly catalog: CatalogGateway,
+  ) {}
+
+  /**
+   * Converts the cart into a pending order.
+   *
+   * Stock is reserved item by item through the CatalogGateway (atomic
+   * conditional updates). If any reservation fails, previously reserved
+   * quantities are released back (compensating action), so the catalog
+   * stock stays consistent.
+   */
+  async execute(actor: Actor): Promise<Order> {
+    const cart = await this.carts.get(actor.id);
+    if (cart.items.length === 0) {
+      throw new BadRequestError('Cart is empty');
+    }
+
+    const reserved: { productId: string; quantity: number }[] = [];
+    const items: OrderItem[] = [];
+
+    const releaseAll = async (): Promise<void> => {
+      for (const r of reserved) {
+        await this.catalog.release(r.productId, r.quantity);
+      }
+    };
+
+    for (const item of cart.items) {
+      const quantity = assertQuantity(item.quantity);
+      const product = await this.catalog.getProduct(item.productId);
+      if (!product) {
+        await releaseAll();
+        throw new NotFoundError(`Product ${item.productId} not found`);
+      }
+      try {
+        await this.catalog.reserve(product.id, quantity);
+        reserved.push({ productId: product.id, quantity });
+      } catch (error) {
+        if (error instanceof OutOfStockError) {
+          // Compensating action: give back everything reserved so far.
+          await releaseAll();
+        }
+        throw error;
+      }
+      items.push({
+        productId: product.id,
+        name: product.name,
+        priceCents: product.priceCents,
+        quantity,
+      });
+    }
+
+    const order = createOrder(actor.id, items, randomUUID());
+    try {
+      await this.orders.save(order);
+    } catch (error) {
+      await releaseAll();
+      throw error;
+    }
+    await this.carts.clear(actor.id);
+    return order;
+  }
+}
+
+// --------------------------------------------------------------- pay -----
+
+export class PayOrderUseCase {
+  constructor(
+    private readonly orders: OrderRepository,
+    private readonly payments: PaymentService,
+  ) {}
+
+  async execute(actor: Actor, orderId: string, cardNumber: string): Promise<Order> {
+    const order = await this.loadOwnOrder(actor, orderId);
+    if (order.status !== 'pending') {
+      throw new ConflictError(`Only pending orders can be paid (current status: ${order.status})`);
+    }
+
+    const result = await this.payments.pay({
+      orderId: order.id,
+      amountCents: order.totalCents,
+      cardNumber: String(cardNumber ?? ''),
+    });
+
+    if (!result.approved) {
+      throw new PaymentDeclinedError();
+    }
+    await this.orders.setStatus(order.id, 'paid');
+    return { ...order, status: 'paid' };
+  }
+
+  private async loadOwnOrder(actor: Actor, orderId: string): Promise<Order> {
+    const order = await this.orders.findById(orderId);
+    if (!order) {
+      throw new NotFoundError('Order not found');
+    }
+    if (order.userId !== actor.id && !isAdmin(actor)) {
+      throw new ForbiddenError('This order belongs to another user');
+    }
+    return order;
+  }
+}
+
+// ------------------------------------------------------------ cancel -----
+
+export class CancelOrderUseCase {
+  constructor(
+    private readonly orders: OrderRepository,
+    private readonly catalog: CatalogGateway,
+  ) {}
+
+  /** Cancels a pending order and returns reserved goods to stock. */
+  async execute(actor: Actor, orderId: string): Promise<Order> {
+    const order = await this.orders.findById(orderId);
+    if (!order) {
+      throw new NotFoundError('Order not found');
+    }
+    if (order.userId !== actor.id && !isAdmin(actor)) {
+      throw new ForbiddenError('This order belongs to another user');
+    }
+    if (order.status !== 'pending') {
+      throw new ConflictError(`Only pending orders can be cancelled (current status: ${order.status})`);
+    }
+
+    for (const item of order.items) {
+      await this.catalog.release(item.productId, item.quantity);
+    }
+    await this.orders.setStatus(order.id, 'cancelled');
+    return { ...order, status: 'cancelled' };
+  }
+}
+
+// -------------------------------------------------------------- view ----
+
+export class ListOrdersUseCase {
+  constructor(private readonly orders: OrderRepository) {}
+
+  /** Buyers see only their own orders; administrators see all orders. */
+  async execute(actor: Actor): Promise<Order[]> {
+    return isAdmin(actor) ? this.orders.findAll() : this.orders.findByUser(actor.id);
+  }
+}
+
+export class GetOrderUseCase {
+  constructor(private readonly orders: OrderRepository) {}
+
+  async execute(actor: Actor, orderId: string): Promise<Order> {
+    const order = await this.orders.findById(orderId);
+    if (!order) {
+      throw new NotFoundError('Order not found');
+    }
+    if (order.userId !== actor.id && !isAdmin(actor)) {
+      throw new ForbiddenError('This order belongs to another user');
+    }
+    return order;
+  }
+}

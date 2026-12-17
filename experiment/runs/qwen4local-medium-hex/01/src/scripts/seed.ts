@@ -1,0 +1,67 @@
+import 'dotenv/config';
+import { getPool, closePool } from '../infrastructure/db/pool';
+import { runMigrations } from '../infrastructure/db/migrate';
+import { PgUserRepository } from '../infrastructure/postgres/user-repository';
+import { PgProductRepository } from '../infrastructure/postgres/product-repository';
+import { ScryptPasswordHasher } from '../infrastructure/auth/scrypt-password-hasher';
+import { User } from '../contexts/users/domain/user';
+import { Product } from '../contexts/catalog/domain/product';
+import { randomId } from '../shared/ids';
+
+/**
+ * Скрипт начального наполнения: создаёт администратора и несколько товаров.
+ * Запуск: npm run seed
+ */
+async function seed(): Promise<void> {
+  await runMigrations();
+
+  const pool = getPool();
+  const users = new PgUserRepository(pool);
+  const products = new PgProductRepository(pool);
+  const hasher = new ScryptPasswordHasher();
+
+  // Администратор по умолчанию (пароль можно изменить в .env: SEED_ADMIN_PASSWORD).
+  const adminEmail = process.env.SEED_ADMIN_EMAIL ?? 'admin@shop.local';
+  const adminPassword = process.env.SEED_ADMIN_PASSWORD ?? 'admin-password-123';
+  if (!(await users.findByEmail(adminEmail))) {
+    const admin = User.create({
+      id: randomId(),
+      email: adminEmail,
+      name: 'Администратор',
+      passwordHash: await hasher.hash(adminPassword),
+      role: 'admin',
+    });
+    await users.save(admin);
+    console.log(`Создан администратор: ${adminEmail} / ${adminPassword}`);
+  } else {
+    console.log('Администратор уже существует');
+  }
+
+  // Демо-товары.
+  const demoProducts = [
+    { name: 'Клавиатура механическая', priceKopecks: 899000, stock: 25 },
+    { name: 'Мышь беспроводная', priceKopecks: 249900, stock: 60 },
+    { name: 'Монитор 27"', priceKopecks: 2599000, stock: 10 },
+    { name: 'Наушники накладные', priceKopecks: 499900, stock: 40 },
+  ];
+  for (const item of demoProducts) {
+    const existing = (await products.findAll()).find((p) => p.name === item.name);
+    if (existing) continue;
+    const product = Product.create({
+      id: randomId(),
+      name: item.name,
+      priceKopecks: item.priceKopecks,
+      stock: item.stock,
+    });
+    await products.save(product);
+    console.log(`Создан товар: ${item.name}`);
+  }
+
+  await closePool();
+  console.log('Seed завершён');
+}
+
+seed().catch((err) => {
+  console.error('Ошибка seed:', err);
+  process.exit(1);
+});

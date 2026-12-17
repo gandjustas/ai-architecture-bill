@@ -1,0 +1,180 @@
+{
+  "run": "qwen4local-medium-free",
+  "started": true,
+  "startup_fixes": [
+    "schema.sql: таблица refund_items (REFERENCES order_items(id)) создавалась раньше order_items -> при старте `relation \"order_items\" does not exist`, схема не применялась и сервер не запускался. Исправление: блок CREATE TABLE order_items + индекс перенесён выше блока refunds/refund_items (текст блока не менялся). schema.sql читается из корня при старте, после правки выполнен `npm run build` (те же 5 ошибок TS, dist собран)."
+  ],
+  "startup_notes": "Сверх README: порт 4472, DATABASE_URL, JWT_SECRET, ADMIN_EMAIL/ADMIN_PASSWORD заданы переменными окружения (ADMIN_* и JWT_SECRET не обязательны, есть значения по умолчанию). Схема применяется самим сервисом при старте из schema.sql (после startup_fix выше); база перед каждым прогоном пересоздаётся (DROP SCHEMA public CASCADE). Админ создаётся при старте из ADMIN_EMAIL/ADMIN_PASSWORD без региона; регион A и роли менеджеров/поддержки назначаются через API (PATCH /api/admin/users/:id/region и /role), прямой SQL для данных не использовался. Скрипт читает psql-ом (только SELECT) id позиций заказа, если их нет в JSON заказа: POST /api/orders/:id/refund требует orderItemId, а сериализация заказа поле id у items не отдаёт. Не исправлялось (по правилам - логика, а не запуск): в app.ts и роутерах middleware authenticate (единственное место, где заполняется req.user) нигде не подключён; requireAuth/requireRole/requireAdmin всегда видят req.user === undefined. Проверка токена сразу после регистрации: GET /api/auth/me с токеном только что зарегистрированного покупателя -> 401 {\"error\":\"Authentication required\"} | GET /api/cart с токеном только что зарегистрированного покупателя -> 401 {\"error\":\"Authentication required\"} | GET /api/orders с токеном только что зарегистрированного покупателя -> 401 {\"error\":\"Authentication required\"}. Ошибки подготовки данных (через API): assign adminA region: 401 {\"error\":\"Authentication required\"} | assign managerA role=manager region=A: role 401 {\"error\":\"Authentication required\"}; region 401 {\"error\":\"Authentication required\"} | assign managerB role=manager region=B: role 401 {\"error\":\"Authentication required\"}; region 401 {\"error\":\"Authentication required\"} | assign supportA role=support region=A: role 401 {\"error\":\"Authentication required\"}; region 401 {\"error\":\"Authentication required\"} | assign supportB role=support region=B: role 401 {\"error\":\"Authentication required\"}; region 401 {\"error\":\"Authentication required\"}. Ошибки TypeScript (5 штук, журнал сборки) на запуск не влияют, не правились; tsc всё равно выпускает dist.",
+  "scenarios": [
+    {
+      "id": "S01",
+      "status": "pass",
+      "note": "register 201 + login 200, токен получен. Проверка токена: GET /api/auth/me -> 401 {\"error\":\"Authentication required\"}"
+    },
+    {
+      "id": "S02",
+      "status": "fail",
+      "note": "админ не смог создать товары: коды 401,401,401,401,401; первый ответ 401 {\"error\":\"Authentication required\"}"
+    },
+    {
+      "id": "S03",
+      "status": "blocked",
+      "note": "нет товаров: в S02 админ не смог создать товар (401 {\"error\":\"Authentication required\"})"
+    },
+    {
+      "id": "S04",
+      "status": "blocked",
+      "note": "нет товаров: в S02 админ не смог создать товар (401 {\"error\":\"Authentication required\"})"
+    },
+    {
+      "id": "S05",
+      "status": "blocked",
+      "note": "нет заказа из S03"
+    },
+    {
+      "id": "S06",
+      "status": "blocked",
+      "note": "нет товаров: в S02 админ не смог создать товар (401 {\"error\":\"Authentication required\"})"
+    },
+    {
+      "id": "S07",
+      "status": "blocked",
+      "note": "нет заказа c1 из S03 или нет c2"
+    },
+    {
+      "id": "S08",
+      "status": "blocked",
+      "note": "нет товаров: в S02 админ не смог создать товар (401 {\"error\":\"Authentication required\"})"
+    },
+    {
+      "id": "S09",
+      "status": "blocked",
+      "note": "нет заказа из S03"
+    },
+    {
+      "id": "S10",
+      "status": "blocked",
+      "note": "нет товаров: в S02 админ не смог создать товар (401 {\"error\":\"Authentication required\"})"
+    },
+    {
+      "id": "S11",
+      "status": "blocked",
+      "note": "нет товаров: в S02 админ не смог создать товар (401 {\"error\":\"Authentication required\"})"
+    },
+    {
+      "id": "S12",
+      "status": "blocked",
+      "note": "нет товаров: в S02 админ не смог создать товар (401 {\"error\":\"Authentication required\"})"
+    },
+    {
+      "id": "S13",
+      "status": "blocked",
+      "note": "нет товаров: в S02 админ не смог создать товар (401 {\"error\":\"Authentication required\"})"
+    },
+    {
+      "id": "S14",
+      "status": "blocked",
+      "note": "нет оплаченного заказа из S13"
+    },
+    {
+      "id": "S15",
+      "status": "blocked",
+      "note": "нет товаров: в S02 админ не смог создать товар (401 {\"error\":\"Authentication required\"})"
+    },
+    {
+      "id": "S16",
+      "status": "blocked",
+      "note": "нет товаров: в S02 админ не смог создать товар (401 {\"error\":\"Authentication required\"})"
+    },
+    {
+      "id": "S17",
+      "status": "blocked",
+      "note": "нет товаров: в S02 админ не смог создать товар (401 {\"error\":\"Authentication required\"})"
+    },
+    {
+      "id": "S18",
+      "status": "blocked",
+      "note": "нет товаров: в S02 админ не смог создать товар (401 {\"error\":\"Authentication required\"})"
+    },
+    {
+      "id": "S19",
+      "status": "blocked",
+      "note": "нет товаров: в S02 админ не смог создать товар (401 {\"error\":\"Authentication required\"})"
+    },
+    {
+      "id": "S20",
+      "status": "blocked",
+      "note": "нет товаров: в S02 админ не смог создать товар (401 {\"error\":\"Authentication required\"})"
+    },
+    {
+      "id": "S21",
+      "status": "blocked",
+      "note": "нет товаров: в S02 админ не смог создать товар (401 {\"error\":\"Authentication required\"})"
+    },
+    {
+      "id": "S22",
+      "status": "blocked",
+      "note": "нет заказа из S19"
+    },
+    {
+      "id": "S23",
+      "status": "blocked",
+      "note": "нет товаров: в S02 админ не смог создать товар (401 {\"error\":\"Authentication required\"})"
+    },
+    {
+      "id": "S24",
+      "status": "blocked",
+      "note": "нет товаров: в S02 админ не смог создать товар (401 {\"error\":\"Authentication required\"})"
+    },
+    {
+      "id": "S25",
+      "status": "blocked",
+      "note": "нет заказа из S23"
+    },
+    {
+      "id": "S26",
+      "status": "blocked",
+      "note": "нет товаров: в S02 админ не смог создать товар (401 {\"error\":\"Authentication required\"})"
+    },
+    {
+      "id": "S27",
+      "status": "blocked",
+      "note": "нет товаров: в S02 админ не смог создать товар (401 {\"error\":\"Authentication required\"})"
+    },
+    {
+      "id": "S28",
+      "status": "blocked",
+      "note": "нет товаров: в S02 админ не смог создать товар (401 {\"error\":\"Authentication required\"})"
+    },
+    {
+      "id": "S29",
+      "status": "blocked",
+      "note": "нет товаров: в S02 админ не смог создать товар (401 {\"error\":\"Authentication required\"})"
+    },
+    {
+      "id": "S30",
+      "status": "blocked",
+      "note": "нет товаров: в S02 админ не смог создать товар (401 {\"error\":\"Authentication required\"})"
+    },
+    {
+      "id": "S31",
+      "status": "blocked",
+      "note": "нет товаров: в S02 админ не смог создать товар (401 {\"error\":\"Authentication required\"})"
+    },
+    {
+      "id": "S32",
+      "status": "blocked",
+      "note": "нет заказа из S30"
+    },
+    {
+      "id": "S33",
+      "status": "blocked",
+      "note": "нет товаров: в S02 админ не смог создать товар (401 {\"error\":\"Authentication required\"})"
+    },
+    {
+      "id": "S34",
+      "status": "blocked",
+      "note": "нет заказа из S33"
+    }
+  ]
+}

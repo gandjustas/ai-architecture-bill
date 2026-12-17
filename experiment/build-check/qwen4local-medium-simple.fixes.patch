@@ -1,0 +1,13 @@
+diff --git a/src/index.ts b/src/index.ts
+index 04276f6..8512d13 100644
+--- a/src/index.ts
++++ b/src/index.ts
+@@ -8,7 +8,7 @@ const app = express();
+ app.use(express.json());
+ 
+ const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+-const JWT_SECRET = proces…CRET || 'dev-secret-change-me';
++const JWT_SECRET = process.env.JWT_SECRET || 'dev-secret-change-me';
+ 
+ // ---------- типы ----------
+ 

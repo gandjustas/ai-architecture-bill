@@ -1,0 +1,738 @@
+import request from "supertest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { createApp } from "../src/app";
+import { migrate, truncateAll } from "../src/schema";
+import { pool } from "../src/db";
+
+const app = createApp();
+
+let counter = 0;
+function unique(prefix: string) {
+  counter += 1;
+  return `${prefix}-${counter}-${Date.now()}`;
+}
+
+interface Session {
+  token: string;
+  userId: number;
+  email: string;
+  role: string;
+}
+
+async function register(email: string, password = "secret123", adminSecret?: string): Promise<Session> {
+  const body: Record<string, string> = { email, password };
+  if (adminSecret) body.adminSecret = adminSecret;
+  const res = await request(app).post("/api/auth/register").send(body);
+  expect(res.status).toBe(201);
+  return { token: res.body.token, userId: res.body.user.id, email, role: res.body.user.role };
+}
+
+async function login(email: string, password: string) {
+  const res = await request(app).post("/api/auth/login").send({ email, password });
+  return res;
+}
+
+function auth(token: string) {
+  return { Authorization: `Bearer ${token}` };
+}
+
+async function createProduct(token: string, opts: { price: number; stock: number; name?: string; currency?: string }) {
+  const body: Record<string, unknown> = { name: opts.name ?? unique("product"), price_cents: opts.price, stock: opts.stock };
+  if (opts.currency) body.currency = opts.currency;
+  const res = await request(app)
+    .post("/api/products")
+    .set(auth(token))
+    .send(body);
+  expect(res.status).toBe(201);
+  return res.body.product as { id: number; price_cents: number; stock: number; currency: string };
+}
+
+async function getProductStock(productId: number): Promise<number> {
+  const { rows } = await pool.query("SELECT stock FROM products WHERE id = $1", [productId]);
+  return rows[0].stock;
+}
+
+beforeAll(async () => {
+  await migrate();
+  await truncateAll();
+});
+
+afterAll(async () => {
+  await pool.end();
+});
+
+describe("auth", () => {
+  it("registers a buyer and logs in", async () => {
+    const email = unique("buyer") + "@example.com";
+    const session = await register(email);
+    expect(session.role).toBe("buyer");
+
+    const res = await login(email, "secret123");
+    expect(res.status).toBe(200);
+    expect(res.body.token).toBeTruthy();
+    expect(res.body.user.email).toBe(email);
+  });
+
+  it("rejects login with wrong password", async () => {
+    const email = unique("buyer") + "@example.com";
+    await register(email);
+    const res = await login(email, "wrong-pass");
+    expect(res.status).toBe(401);
+  });
+
+  it("rejects duplicate email", async () => {
+    const email = unique("buyer") + "@example.com";
+    await register(email);
+    const res = await request(app).post("/api/auth/register").send({ email, password: "secret123" });
+    expect(res.status).toBe(409);
+  });
+
+  it("registers admin with admin secret", async () => {
+    const email = unique("admin") + "@example.com";
+    const session = await register(email, "secret123", process.env.ADMIN_SECRET ?? "admin-secret");
+    expect(session.role).toBe("admin");
+  });
+
+  it("requires token for protected endpoints", async () => {
+    const res = await request(app).get("/api/products");
+    expect(res.status).toBe(401);
+    const res2 = await request(app).get("/api/products").set(auth("garbage.token"));
+    expect(res2.status).toBe(401);
+  });
+});
+
+describe("catalog", () => {
+  it("admin creates product, buyer cannot", async () => {
+    const admin = await register(unique("admin") + "@example.com", "secret123", process.env.ADMIN_SECRET ?? "admin-secret");
+    const buyer = await register(unique("buyer") + "@example.com");
+
+    const created = await createProduct(admin.token, { price: 199900, stock: 10, name: unique("widget") });
+    expect(created.price_cents).toBe(199900);
+    expect(created.stock).toBe(10);
+
+    const forbidden = await request(app)
+      .post("/api/products")
+      .set(auth(buyer.token))
+      .send({ name: "nope", price_cents: 100, stock: 1 });
+    expect(forbidden.status).toBe(403);
+
+    const list = await request(app).get("/api/products").set(auth(buyer.token));
+    expect(list.status).toBe(200);
+    expect(list.body.products.some((p: any) => p.id === created.id)).toBe(true);
+  });
+
+  it("validates product payload", async () => {
+    const admin = await register(unique("admin") + "@example.com", "secret123", process.env.ADMIN_SECRET ?? "admin-secret");
+    const res = await request(app)
+      .post("/api/products")
+      .set(auth(admin.token))
+      .send({ name: "bad", price_cents: -5, stock: 1 });
+    expect(res.status).toBe(400);
+  });
+});
+
+describe("cart", () => {
+  it("add, update and remove items", async () => {
+    const admin = await register(unique("admin") + "@example.com", "secret123", process.env.ADMIN_SECRET ?? "admin-secret");
+    const buyer = await register(unique("buyer") + "@example.com");
+    const product = await createProduct(admin.token, { price: 25000, stock: 5 });
+
+    const add = await request(app).post("/api/cart").set(auth(buyer.token)).send({ product_id: product.id, quantity: 2 });
+    expect(add.status).toBe(201);
+    expect(add.body.total_cents).toBe(50000);
+    expect(add.body.items).toHaveLength(1);
+
+    // повторное добавление суммируется
+    const add2 = await request(app).post("/api/cart").set(auth(buyer.token)).send({ product_id: product.id, quantity: 1 });
+    expect(add2.body.items[0].quantity).toBe(3);
+
+    const patch = await request(app).patch(`/api/cart/${product.id}`).set(auth(buyer.token)).send({ quantity: 2 });
+    expect(patch.body.items[0].quantity).toBe(2);
+
+    const del = await request(app).delete(`/api/cart/${product.id}`).set(auth(buyer.token));
+    expect(del.body.items).toHaveLength(0);
+    expect(del.body.total_cents).toBe(0);
+  });
+
+  it("rejects quantity above stock", async () => {
+    const admin = await register(unique("admin") + "@example.com", "secret123", process.env.ADMIN_SECRET ?? "admin-secret");
+    const buyer = await register(unique("buyer") + "@example.com");
+    const product = await createProduct(admin.token, { price: 1000, stock: 2 });
+
+    const res = await request(app).post("/api/cart").set(auth(buyer.token)).send({ product_id: product.id, quantity: 3 });
+    expect(res.status).toBe(409);
+  });
+});
+
+describe("multi-currency", () => {
+  async function adminAndBuyer() {
+    const admin = await register(unique("admin") + "@example.com", "secret123", process.env.ADMIN_SECRET ?? "admin-secret");
+    const buyer = await register(unique("buyer") + "@example.com");
+    return { admin, buyer };
+  }
+
+  it("products carry currency; invalid currency rejected", async () => {
+    const { admin } = await adminAndBuyer();
+
+    const usd = await createProduct(admin.token, { price: 1999, stock: 5, currency: "USD" });
+    expect(usd.currency).toBe("USD");
+    const eur = await createProduct(admin.token, { price: 2499, stock: 5, currency: "EUR" });
+    expect(eur.currency).toBe("EUR");
+    const rubDefault = await createProduct(admin.token, { price: 1000, stock: 5 });
+    expect(rubDefault.currency).toBe("RUB");
+
+    const bad = await request(app)
+      .post("/api/products")
+      .set(auth(admin.token))
+      .send({ name: "bad", price_cents: 100, stock: 1, currency: "GBP" });
+    expect(bad.status).toBe(400);
+
+    const list = await request(app).get("/api/products").set(auth(admin.token));
+    const byId = Object.fromEntries(list.body.products.map((p: any) => [p.id, p]));
+    expect(byId[usd.id].currency).toBe("USD");
+    expect(byId[eur.id].currency).toBe("EUR");
+  });
+
+  it("cart rejects mixing products in different currencies", async () => {
+    const { admin, buyer } = await adminAndBuyer();
+    const rub = await createProduct(admin.token, { price: 10000, stock: 5, currency: "RUB" });
+    const usd = await createProduct(admin.token, { price: 1000, stock: 5, currency: "USD" });
+
+    const addRub = await request(app).post("/api/cart").set(auth(buyer.token)).send({ product_id: rub.id, quantity: 1 });
+    expect(addRub.status).toBe(201);
+    expect(addRub.body.currency).toBe("RUB");
+
+    const addUsd = await request(app).post("/api/cart").set(auth(buyer.token)).send({ product_id: usd.id, quantity: 1 });
+    expect(addUsd.status).toBe(409);
+
+    // тот же валюта — можно
+    const rub2 = await createProduct(admin.token, { price: 5000, stock: 5, currency: "RUB" });
+    const addRub2 = await request(app).post("/api/cart").set(auth(buyer.token)).send({ product_id: rub2.id, quantity: 1 });
+    expect(addRub2.status).toBe(201);
+    expect(addRub2.body.currency).toBe("RUB");
+    expect(addRub2.body.total_cents).toBe(15000);
+  });
+
+  it("order, payment and refund run in the order currency (USD, card)", async () => {
+    const { admin, buyer } = await adminAndBuyer();
+    const usd = await createProduct(admin.token, { price: 250000, stock: 4, currency: "USD" });
+    await request(app).post("/api/cart").set(auth(buyer.token)).send({ product_id: usd.id, quantity: 2 });
+
+    const order = (await request(app).post("/api/orders").set(auth(buyer.token))).body.order;
+    expect(order.currency).toBe("USD");
+    expect(order.total_cents).toBe(500000);
+
+    const pay = await request(app)
+      .post(`/api/orders/${order.id}/pay`)
+      .set(auth(buyer.token))
+      .send({ card_number: "4111111111111111" });
+    expect(pay.status).toBe(200);
+
+    const payment = await pool.query("SELECT currency, amount_cents FROM payments WHERE order_id = $1", [order.id]);
+    expect(payment.rows[0].currency).toBe("USD");
+    expect(payment.rows[0].amount_cents).toBe(500000);
+
+    const cancel = await request(app).post(`/api/orders/${order.id}/cancel`).set(auth(buyer.token));
+    expect(cancel.status).toBe(200);
+    expect(cancel.body.refund.currency).toBe("USD");
+    const refundRow = await pool.query("SELECT currency, amount_cents FROM refunds WHERE order_id = $1", [order.id]);
+    expect(refundRow.rows[0].currency).toBe("USD");
+    expect(refundRow.rows[0].amount_cents).toBe(500000);
+    expect(await getProductStock(usd.id)).toBe(4);
+  });
+
+  it("paypal payment runs in the order currency (EUR)", async () => {
+    const { admin, buyer } = await adminAndBuyer();
+    const eur = await createProduct(admin.token, { price: 9900, stock: 3, currency: "EUR" });
+    await request(app).post("/api/cart").set(auth(buyer.token)).send({ product_id: eur.id, quantity: 1 });
+    const order = (await request(app).post("/api/orders").set(auth(buyer.token))).body.order;
+    expect(order.currency).toBe("EUR");
+
+    const pay = await request(app)
+      .post(`/api/orders/${order.id}/pay`)
+      .set(auth(buyer.token))
+      .send({ method: "paypal", paypal_email: "buyer@example.com" });
+    expect(pay.status).toBe(200);
+
+    const payment = await pool.query("SELECT currency FROM payments WHERE order_id = $1", [order.id]);
+    expect(payment.rows[0].currency).toBe("EUR");
+  });
+});
+
+describe("orders", () => {
+  async function setupBuyerWithProduct() {
+    const admin = await register(unique("admin") + "@example.com", "secret123", process.env.ADMIN_SECRET ?? "admin-secret");
+    const buyer = await register(unique("buyer") + "@example.com");
+    const product = await createProduct(admin.token, { price: 10000, stock: 10 });
+    await request(app).post("/api/cart").set(auth(buyer.token)).send({ product_id: product.id, quantity: 3 });
+    return { admin, buyer, product };
+  }
+
+  it("checkout creates order, deducts stock and empties cart", async () => {
+    const { buyer, product } = await setupBuyerWithProduct();
+
+    const res = await request(app).post("/api/orders").set(auth(buyer.token));
+    expect(res.status).toBe(201);
+    expect(res.body.order.status).toBe("awaiting_payment");
+    expect(res.body.order.currency).toBe("RUB");
+    expect(res.body.order.total_cents).toBe(30000);
+    expect(res.body.order.items[0].quantity).toBe(3);
+
+    expect(await getProductStock(product.id)).toBe(7);
+
+    const cart = await request(app).get("/api/cart").set(auth(buyer.token));
+    expect(cart.body.items).toHaveLength(0);
+  });
+
+  it("checkout with empty cart fails", async () => {
+    const buyer = await register(unique("buyer") + "@example.com");
+    const res = await request(app).post("/api/orders").set(auth(buyer.token));
+    expect(res.status).toBe(400);
+  });
+
+  it("checkout fails when stock is insufficient", async () => {
+    const admin = await register(unique("admin") + "@example.com", "secret123", process.env.ADMIN_SECRET ?? "admin-secret");
+    const buyer = await register(unique("buyer") + "@example.com");
+    const other0 = await register(unique("buyer") + "@example.com");
+    const product = await createProduct(admin.token, { price: 1000, stock: 1 });
+
+    await request(app).post("/api/cart").set(auth(buyer.token)).send({ product_id: product.id, quantity: 1 });
+    await request(app).post("/api/cart").set(auth(other0.token)).send({ product_id: product.id, quantity: 1 });
+
+    // первый покупатель успевает оформить заказ и забирает единственный экземпляр
+    const first = await request(app).post("/api/orders").set(auth(buyer.token));
+    expect(first.status).toBe(201);
+    // у второго покупателя в корзине 1 шт., но остаток уже 0 — его чек-аут падает
+    const second = await request(app).post("/api/orders").set(auth(other0.token));
+    expect(second.status).toBe(409);
+    expect(await getProductStock(product.id)).toBe(0);
+  });
+
+  it("pays order with card through gateway stub", async () => {
+    const { buyer, product } = await setupBuyerWithProduct();
+    const order = (await request(app).post("/api/orders").set(auth(buyer.token))).body.order;
+
+    const pay = await request(app)
+      .post(`/api/orders/${order.id}/pay`)
+      .set(auth(buyer.token))
+      .send({ card_number: "4111111111111111" });
+    expect(pay.status).toBe(200);
+    expect(pay.body.order.status).toBe("paid");
+    expect(pay.body.payment.status).toBe("success");
+
+    // повторная оплата невозможна
+    const again = await request(app)
+      .post(`/api/orders/${order.id}/pay`)
+      .set(auth(buyer.token))
+      .send({ card_number: "4111111111111111" });
+    expect(again.status).toBe(409);
+
+    expect(await getProductStock(product.id)).toBe(7);
+  });
+
+  it("declined card leaves order unpaid", async () => {
+    const { buyer } = await setupBuyerWithProduct();
+    const order = (await request(app).post("/api/orders").set(auth(buyer.token))).body.order;
+
+    const pay = await request(app)
+      .post(`/api/orders/${order.id}/pay`)
+      .set(auth(buyer.token))
+      .send({ card_number: "4111111111110002" });
+    expect(pay.status).toBe(402);
+
+    const view = await request(app).get(`/api/orders/${order.id}`).set(auth(buyer.token));
+    expect(view.body.order.status).toBe("awaiting_payment");
+  });
+
+  it("pays order via PayPal when buyer chooses paypal", async () => {
+    const { buyer, product } = await setupBuyerWithProduct();
+    const order = (await request(app).post("/api/orders").set(auth(buyer.token))).body.order;
+
+    const pay = await request(app)
+      .post(`/api/orders/${order.id}/pay`)
+      .set(auth(buyer.token))
+      .send({ method: "paypal", paypal_email: "buyer@example.com" });
+    expect(pay.status).toBe(200);
+    expect(pay.body.order.status).toBe("paid");
+    expect(pay.body.payment.method).toBe("paypal");
+    expect(pay.body.payment.status).toBe("success");
+    expect(await getProductStock(product.id)).toBe(7);
+  });
+
+  it("declined PayPal payment leaves order unpaid", async () => {
+    const { buyer } = await setupBuyerWithProduct();
+    const order = (await request(app).post("/api/orders").set(auth(buyer.token))).body.order;
+
+    const pay = await request(app)
+      .post(`/api/orders/${order.id}/pay`)
+      .set(auth(buyer.token))
+      .send({ method: "paypal", paypal_email: "someone@rejected.example.com" });
+    expect(pay.status).toBe(402);
+
+    const view = await request(app).get(`/api/orders/${order.id}`).set(auth(buyer.token));
+    expect(view.body.order.status).toBe("awaiting_payment");
+  });
+
+  it("validates payment method selection", async () => {
+    const { buyer } = await setupBuyerWithProduct();
+    const order = (await request(app).post("/api/orders").set(auth(buyer.token))).body.order;
+
+    const badMethod = await request(app)
+      .post(`/api/orders/${order.id}/pay`)
+      .set(auth(buyer.token))
+      .send({ method: "bitcoin" });
+    expect(badMethod.status).toBe(400);
+
+    const noEmail = await request(app)
+      .post(`/api/orders/${order.id}/pay`)
+      .set(auth(buyer.token))
+      .send({ method: "paypal" });
+    expect(noEmail.status).toBe(400);
+
+    // явный выбор карты работает как раньше
+    const card = await request(app)
+      .post(`/api/orders/${order.id}/pay`)
+      .set(auth(buyer.token))
+      .send({ method: "card", card_number: "4111111111111111" });
+    expect(card.status).toBe(200);
+    expect(card.body.payment.method).toBe("card");
+  });
+
+  it("cancels unpaid order and returns stock", async () => {
+    const { buyer, product } = await setupBuyerWithProduct();
+    const order = (await request(app).post("/api/orders").set(auth(buyer.token))).body.order;
+    expect(await getProductStock(product.id)).toBe(7);
+
+    const cancel = await request(app).post(`/api/orders/${order.id}/cancel`).set(auth(buyer.token));
+    expect(cancel.status).toBe(200);
+    expect(cancel.body.order.status).toBe("cancelled");
+    expect(await getProductStock(product.id)).toBe(10);
+
+    // повторная отмена невозможна
+    const again = await request(app).post(`/api/orders/${order.id}/cancel`).set(auth(buyer.token));
+    expect(again.status).toBe(409);
+  });
+
+  it("cancels paid order: refund via same provider, stock returned, buyer notified", async () => {
+    const { buyer, product } = await setupBuyerWithProduct();
+    const order = (await request(app).post("/api/orders").set(auth(buyer.token))).body.order;
+    await request(app)
+      .post(`/api/orders/${order.id}/pay`)
+      .set(auth(buyer.token))
+      .send({ card_number: "4111111111111111" });
+
+    const cancel = await request(app).post(`/api/orders/${order.id}/cancel`).set(auth(buyer.token));
+    expect(cancel.status).toBe(200);
+    expect(cancel.body.order.status).toBe("cancelled");
+
+    // деньги возвращены через карточного провайдера
+    expect(cancel.body.refund).toBeTruthy();
+    expect(cancel.body.refund.method).toBe("card");
+    expect(cancel.body.refund.amount_cents).toBe(30000);
+
+    // остатки возвращены на склад
+    expect(await getProductStock(product.id)).toBe(10);
+
+    // уведомление покупателю отправлено (заглушка)
+    expect(cancel.body.notification.sent).toBe(true);
+    const notices = await pool.query(
+      "SELECT user_id, order_id, type FROM notifications WHERE order_id = $1",
+      [order.id]
+    );
+    expect(notices.rowCount).toBe(1);
+    expect(notices.rows[0].user_id).toBe(buyer.userId);
+    expect(notices.rows[0].type).toBe("order_cancelled");
+
+    // повторная отмена невозможна
+    const again = await request(app).post(`/api/orders/${order.id}/cancel`).set(auth(buyer.token));
+    expect(again.status).toBe(409);
+  });
+
+  it("refund for paypal-paid order goes through paypal provider", async () => {
+    const { buyer, product } = await setupBuyerWithProduct();
+    const order = (await request(app).post("/api/orders").set(auth(buyer.token))).body.order;
+    await request(app)
+      .post(`/api/orders/${order.id}/pay`)
+      .set(auth(buyer.token))
+      .send({ method: "paypal", paypal_email: "buyer@example.com" });
+
+    const cancel = await request(app).post(`/api/orders/${order.id}/cancel`).set(auth(buyer.token));
+    expect(cancel.status).toBe(200);
+    expect(cancel.body.order.status).toBe("cancelled");
+    expect(cancel.body.refund.method).toBe("paypal");
+    expect(cancel.body.refund.gateway_ref).toMatch(/^pprf-/);
+    expect(await getProductStock(product.id)).toBe(10);
+    expect(cancel.body.notification.sent).toBe(true);
+  });
+
+  it("delivered order cannot be cancelled; delivery set by admin only", async () => {
+    const admin = await register(unique("admin") + "@example.com", "secret123", process.env.ADMIN_SECRET ?? "admin-secret");
+    const { buyer, product } = await setupBuyerWithProduct();
+    const order = (await request(app).post("/api/orders").set(auth(buyer.token))).body.order;
+
+    // покупатель не может сам отметить доставку
+    const buyerDeliver = await request(app).post(`/api/orders/${order.id}/deliver`).set(auth(buyer.token));
+    expect(buyerDeliver.status).toBe(403);
+
+    // неоплаченный заказ нельзя доставить
+    const earlyDeliver = await request(app).post(`/api/orders/${order.id}/deliver`).set(auth(admin.token));
+    expect(earlyDeliver.status).toBe(409);
+
+    // оплачиваем и доставляем
+    await request(app)
+      .post(`/api/orders/${order.id}/pay`)
+      .set(auth(buyer.token))
+      .send({ card_number: "4111111111111111" });
+    const deliver = await request(app).post(`/api/orders/${order.id}/deliver`).set(auth(admin.token));
+    expect(deliver.status).toBe(200);
+    expect(deliver.body.order.status).toBe("delivered");
+
+    // доставленный заказ отменить нельзя
+    const cancel = await request(app).post(`/api/orders/${order.id}/cancel`).set(auth(buyer.token));
+    expect(cancel.status).toBe(409);
+    const adminCancel = await request(app).post(`/api/orders/${order.id}/cancel`).set(auth(admin.token));
+    expect(adminCancel.status).toBe(409);
+
+    // остатки не возвращались
+    expect(await getProductStock(product.id)).toBe(7);
+  });
+
+  it("buyer sees only own orders, admin sees all", async () => {
+    const admin = await register(unique("admin") + "@example.com", "secret123", process.env.ADMIN_SECRET ?? "admin-secret");
+    const buyer1 = await register(unique("buyer") + "@example.com");
+    const buyer2 = await register(unique("buyer") + "@example.com");
+    const product = await createProduct(admin.token, { price: 5000, stock: 20 });
+
+    for (const buyer of [buyer1, buyer2]) {
+      await request(app).post("/api/cart").set(auth(buyer.token)).send({ product_id: product.id, quantity: 1 });
+    }
+    const order1 = (await request(app).post("/api/orders").set(auth(buyer1.token))).body.order;
+    const order2 = (await request(app).post("/api/orders").set(auth(buyer2.token))).body.order;
+
+    const list1 = await request(app).get("/api/orders").set(auth(buyer1.token));
+    expect(list1.status).toBe(200);
+    const ids1 = list1.body.orders.map((o: any) => o.id);
+    expect(ids1).toContain(order1.id);
+    expect(ids1).not.toContain(order2.id);
+
+    // чужой заказ-view закрыт
+    const forbidden = await request(app).get(`/api/orders/${order2.id}`).set(auth(buyer1.token));
+    expect(forbidden.status).toBe(403);
+
+    const listAdmin = await request(app).get("/api/orders").set(auth(admin.token));
+    const idsAdmin = listAdmin.body.orders.map((o: any) => o.id);
+    expect(idsAdmin).toContain(order1.id);
+    expect(idsAdmin).toContain(order2.id);
+
+    const viewOther = await request(app).get(`/api/orders/${order2.id}`).set(auth(admin.token));
+    expect(viewOther.status).toBe(200);
+  });
+});
+
+describe("roles: manager and support", () => {
+  const MANAGER_SECRET = process.env.MANAGER_SECRET ?? "manager-secret";
+  const SUPPORT_SECRET = process.env.SUPPORT_SECRET ?? "support-secret";
+
+  async function registerManager() {
+    const email = unique("manager") + "@example.com";
+    const res = await request(app)
+      .post("/api/auth/register")
+      .send({ email, password: "secret123", role: "manager", managerSecret: MANAGER_SECRET });
+    expect(res.status).toBe(201);
+    expect(res.body.user.role).toBe("manager");
+    return { token: res.body.token, userId: res.body.user.id } as Session;
+  }
+
+  async function registerSupport() {
+    const email = unique("support") + "@example.com";
+    const res = await request(app)
+      .post("/api/auth/register")
+      .send({ email, password: "secret123", role: "support", supportSecret: SUPPORT_SECRET });
+    expect(res.status).toBe(201);
+    expect(res.body.user.role).toBe("support");
+    return { token: res.body.token, userId: res.body.user.id } as Session;
+  }
+
+  async function setupOrdersWithPayment() {
+    const admin = await register(unique("admin") + "@example.com", "secret123", process.env.ADMIN_SECRET ?? "admin-secret");
+    const buyer = await register(unique("buyer") + "@example.com");
+    const product = await createProduct(admin.token, { price: 7700, stock: 5, currency: "USD" });
+    await request(app).post("/api/cart").set(auth(buyer.token)).send({ product_id: product.id, quantity: 2 });
+    const order = (await request(app).post("/api/orders").set(auth(buyer.token))).body.order;
+    return { admin, buyer, product, order };
+  }
+
+  it("registers manager and support with secrets; wrong secret gives buyer", async () => {
+    await registerManager();
+    await registerSupport();
+
+    const email = unique("buyer") + "@example.com";
+    const wrongSecret = await request(app)
+      .post("/api/auth/register")
+      .send({ email, password: "secret123", role: "manager", managerSecret: "wrong" });
+    expect(wrongSecret.status).toBe(201);
+    expect(wrongSecret.body.user.role).toBe("buyer");
+  });
+
+  it("manager sees all orders and details of any order", async () => {
+    const manager = await registerManager();
+    const { buyer, order } = await setupOrdersWithPayment();
+
+    const listManager = await request(app).get("/api/orders").set(auth(manager.token));
+    expect(listManager.status).toBe(200);
+    expect(listManager.body.orders.map((o: any) => o.id)).toContain(order.id);
+
+    const listBuyer = await request(app).get("/api/orders").set(auth(buyer.token));
+    expect(listBuyer.body.orders.map((o: any) => o.id)).toContain(order.id);
+
+    // менеджер видит чужой заказ детально
+    const view = await request(app).get(`/api/orders/${order.id}`).set(auth(manager.token));
+    expect(view.status).toBe(200);
+    expect(view.body.order.user_email).toBe(buyer.email);
+  });
+
+  it("admin can cancel any order; manager cannot", async () => {
+    const admin = await register(unique("admin") + "@example.com", "secret123", process.env.ADMIN_SECRET ?? "admin-secret");
+    const manager = await registerManager();
+    const { buyer, product, order } = await setupOrdersWithPayment();
+    expect(await getProductStock(product.id)).toBe(3);
+
+    // менеджер отменить чужой заказ не может
+    const managerCancel = await request(app).post(`/api/orders/${order.id}/cancel`).set(auth(manager.token));
+    expect(managerCancel.status).toBe(403);
+
+    // администратор отменяет любой заказ
+    const adminCancel = await request(app).post(`/api/orders/${order.id}/cancel`).set(auth(admin.token));
+    expect(adminCancel.status).toBe(200);
+    expect(adminCancel.body.order.status).toBe("cancelled");
+    expect(await getProductStock(product.id)).toBe(5);
+  });
+
+  it("support sees payments but cannot refund or access orders", async () => {
+    const support = await registerSupport();
+    const { buyer, order } = await setupOrdersWithPayment();
+
+    // оплачиваем заказ покупателем
+    await request(app)
+      .post(`/api/orders/${order.id}/pay`)
+      .set(auth(buyer.token))
+      .send({ card_number: "4111111111111111" });
+
+    // поддержка видит платежи
+    const payments = await request(app).get("/api/payments").set(auth(support.token));
+    expect(payments.status).toBe(200);
+    const payment = payments.body.payments.find((p: any) => p.order_id === order.id);
+    expect(payment).toBeTruthy();
+    expect(payment.amount_cents).toBe(15400);
+    expect(payment.currency).toBe("USD");
+    expect(payment.method).toBe("card");
+    expect(payment.status).toBe("success");
+    expect(payment.user_email).toBe(buyer.email);
+
+    // поддержка не видит заказы
+    const ordersList = await request(app).get("/api/orders").set(auth(support.token));
+    expect(ordersList.status).toBe(403);
+    const orderView = await request(app).get(`/api/orders/${order.id}`).set(auth(support.token));
+    expect(orderView.status).toBe(403);
+
+    // поддержка не может отменить/сделать возврат чужого заказа
+    const cancel = await request(app).post(`/api/orders/${order.id}/cancel`).set(auth(support.token));
+    expect(cancel.status).toBe(403);
+
+    // покупатель платежи не видит
+    const buyerPayments = await request(app).get("/api/payments").set(auth(buyer.token));
+    expect(buyerPayments.status).toBe(403);
+  });
+});
+
+describe("minimum payable amount", () => {
+  async function adminAndBuyer() {
+    const admin = await register(unique("admin") + "@example.com", "secret123", process.env.ADMIN_SECRET ?? "admin-secret");
+    const buyer = await register(unique("buyer") + "@example.com");
+    return { admin, buyer };
+  }
+
+  async function orderWithTotal(adminToken: string, buyerToken: string, price: number, quantity: number, currency?: string) {
+    const product = await createProduct(adminToken, { price, stock: 10, currency });
+    await request(app).post("/api/cart").set(auth(buyerToken)).send({ product_id: product.id, quantity });
+    const order = (await request(app).post("/api/orders").set(auth(buyerToken))).body.order;
+    expect(order.total_cents).toBe(price * quantity);
+    return order;
+  }
+
+  it("rejects payment below 100 RUB but allows exactly 100 RUB", async () => {
+    const { admin, buyer } = await adminAndBuyer();
+
+    // 99.99 RUB — меньше минимума
+    const small = await orderWithTotal(admin.token, buyer.token, 3333, 3); // 9999 копеек
+    const paySmall = await request(app)
+      .post(`/api/orders/${small.id}/pay`)
+      .set(auth(buyer.token))
+      .send({ card_number: "4111111111111111" });
+    expect(paySmall.status).toBe(422);
+    const viewSmall = await request(app).get(`/api/orders/${small.id}`).set(auth(buyer.token));
+    expect(viewSmall.body.order.status).toBe("awaiting_payment");
+
+    // 100.00 RUB — граница, оплата проходит
+    const exact = await orderWithTotal(admin.token, buyer.token, 10000, 1);
+    const payExact = await request(app)
+      .post(`/api/orders/${exact.id}/pay`)
+      .set(auth(buyer.token))
+      .send({ card_number: "4111111111111111" });
+    expect(payExact.status).toBe(200);
+    expect(payExact.body.order.status).toBe("paid");
+  });
+
+  it("rejects payment below 2 USD equivalent", async () => {
+    const { admin, buyer } = await adminAndBuyer();
+
+    const small = await orderWithTotal(admin.token, buyer.token, 199, 1, "USD");
+    const paySmall = await request(app)
+      .post(`/api/orders/${small.id}/pay`)
+      .set(auth(buyer.token))
+      .send({ card_number: "4111111111111111" });
+    expect(paySmall.status).toBe(422);
+
+    const exact = await orderWithTotal(admin.token, buyer.token, 200, 1, "USD");
+    const payExact = await request(app)
+      .post(`/api/orders/${exact.id}/pay`)
+      .set(auth(buyer.token))
+      .send({ method: "paypal", paypal_email: "buyer@example.com" });
+    expect(payExact.status).toBe(200);
+  });
+
+  it("rejects payment below 2 EUR equivalent", async () => {
+    const { admin, buyer } = await adminAndBuyer();
+
+    const small = await orderWithTotal(admin.token, buyer.token, 199, 1, "EUR");
+    const paySmall = await request(app)
+      .post(`/api/orders/${small.id}/pay`)
+      .set(auth(buyer.token))
+      .send({ card_number: "4111111111111111" });
+    expect(paySmall.status).toBe(422);
+
+    const exact = await orderWithTotal(admin.token, buyer.token, 200, 1, "EUR");
+    const payExact = await request(app)
+      .post(`/api/orders/${exact.id}/pay`)
+      .set(auth(buyer.token))
+      .send({ card_number: "4111111111111111" });
+    expect(payExact.status).toBe(200);
+  });
+
+  it("minimum applies to both card and paypal", async () => {
+    const { admin, buyer } = await adminAndBuyer();
+    const order = await orderWithTotal(admin.token, buyer.token, 5000, 1); // 50 RUB
+
+    const payCard = await request(app)
+      .post(`/api/orders/${order.id}/pay`)
+      .set(auth(buyer.token))
+      .send({ card_number: "4111111111111111" });
+    expect(payCard.status).toBe(422);
+
+    const payPaypal = await request(app)
+      .post(`/api/orders/${order.id}/pay`)
+      .set(auth(buyer.token))
+      .send({ method: "paypal", paypal_email: "buyer@example.com" });
+    expect(payPaypal.status).toBe(422);
+  });
+});

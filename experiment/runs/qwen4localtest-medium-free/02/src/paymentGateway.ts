@@ -1,0 +1,58 @@
+/**
+ * Заглушка платёжного шлюза.
+ * Условие заглушки: карта, оканчивающаяся на "0002", отклоняется;
+ * остальные карты (и отсутствие номера) — успешная оплата.
+ */
+export interface ChargeRequest {
+  orderId: number;
+  amountCents: number;
+  cardNumber?: string;
+}
+
+export interface ChargeResult {
+  success: boolean;
+  gatewayRef?: string;
+  declineReason?: string;
+}
+
+export async function charge(req: ChargeRequest): Promise<ChargeResult> {
+  // имитация сетевой задержки шлюза
+  await new Promise((r) => setTimeout(r, 5));
+
+  const digits = (req.cardNumber ?? "").replace(/\D/g, "");
+  if (digits.endsWith("0002")) {
+    return { success: false, declineReason: "card declined by issuer" };
+  }
+  if (req.amountCents <= 0) {
+    return { success: false, declineReason: "invalid amount" };
+  }
+  return { success: true, gatewayRef: `gw-${req.orderId}-${Date.now()}` };
+}
+
+export interface RefundRequest {
+  orderId: number;
+  amountCents: number;
+  gatewayRef?: string | null;
+}
+
+export interface RefundResult {
+  success: boolean;
+  refundId?: string;
+  declineReason?: string;
+}
+
+/**
+ * Заглушка возврата через карточный шлюз.
+ * Успешен, если сумма корректна и исходная операция найдена по gatewayRef.
+ */
+export async function refund(req: RefundRequest): Promise<RefundResult> {
+  await new Promise((r) => setTimeout(r, 5));
+
+  if (req.amountCents <= 0) {
+    return { success: false, declineReason: "invalid amount" };
+  }
+  if (!req.gatewayRef) {
+    return { success: false, declineReason: "original transaction not found" };
+  }
+  return { success: true, refundId: `rf-${req.orderId}-${Date.now()}` };
+}

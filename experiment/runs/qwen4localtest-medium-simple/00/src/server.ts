@@ -1,0 +1,383 @@
+import express, { Request, Response, NextFunction } from 'express';
+import crypto from 'crypto';
+import { pool } from './db';
+
+// обёртка для async-обработчиков: ошибки уходят в error middleware
+type Handler = (req: Request, res: Response) => Promise<void>;
+const h = (fn: Handler) => (req: Request, res: Response, next: NextFunction) =>
+  fn(req, res).catch(next);
+
+interface UserRow {
+  id: number;
+  email: string;
+  role: 'buyer' | 'admin';
+}
+
+declare global {
+  // eslint-disable-next-line @typescript-eslint/no-namespace
+  namespace Express {
+    interface Request {
+      user?: UserRow;
+    }
+  }
+}
+
+function hashPassword(password: string): string {
+  const salt = crypto.randomBytes(16).toString('hex');
+  const hash = crypto.scryptSync(password, salt, 64).toString('hex');
+  return `${salt}:${hash}`;
+}
+
+function verifyPassword(password: string, stored: string): boolean {
+  const [salt, hash] = stored.split(':');
+  const candidate = crypto.scryptSync(password, salt, 64);
+  return crypto.timingSafeEqual(Buffer.from(hash, 'hex'), candidate);
+}
+
+// middleware: читает Bearer-токен и кладёт пользователя в req.user
+async function auth(req: Request, res: Response, next: NextFunction): Promise<void> {
+  const header = req.headers.authorization || '';
+  const token = header.startsWith('Bearer ') ? header.slice(7) : null;
+  if (!token) {
+    res.status(401).json({ error: 'not authorized' });
+    return;
+  }
+  const result = await pool.query(
+    'SELECT id, email, role FROM users WHERE session_token = $1',
+    [token]
+  );
+  if (result.rows.length === 0) {
+    res.status(401).json({ error: 'not authorized' });
+    return;
+  }
+  req.user = result.rows[0];
+  next();
+}
+
+function requireAdmin(req: Request, res: Response): boolean {
+  if (!req.user || req.user.role !== 'admin') {
+    res.status(403).json({ error: 'admin required' });
+    return false;
+  }
+  return true;
+}
+
+export const app = express();
+app.use(express.json());
+
+// ---------- регистрация и вход ----------
+
+app.post(
+  '/api/auth/register',
+  h(async (req, res) => {
+    const { email, password, role } = req.body || {};
+    if (!email || !password || typeof password !== 'string' || password.length < 4) {
+      res.status(400).json({ error: 'email and password (min 4 chars) required' });
+      return;
+    }
+    const userRole = role === 'admin' ? 'admin' : 'buyer';
+    try {
+      const result = await pool.query(
+        'INSERT INTO users (email, password_hash, role) VALUES ($1, $2, $3) RETURNING id, role',
+        [email, hashPassword(password), userRole]
+      );
+      res.status(201).json({ id: result.rows[0].id, role: result.rows[0].role });
+    } catch (e: any) {
+      if (e.code === '23505') {
+        res.status(409).json({ error: 'email already exists' });
+        return;
+      }
+      throw e;
+    }
+  })
+);
+
+app.post(
+  '/api/auth/login',
+  h(async (req, res) => {
+    const { email, password } = req.body || {};
+    const result = await pool.query('SELECT * FROM users WHERE email = $1', [email]);
+    if (result.rows.length === 0 || !verifyPassword(String(password || ''), result.rows[0].password_hash)) {
+      res.status(401).json({ error: 'invalid credentials' });
+      return;
+    }
+    const token = crypto.randomBytes(24).toString('hex');
+    await pool.query('UPDATE users SET session_token = $1 WHERE id = $2', [token, result.rows[0].id]);
+    res.json({ token, role: result.rows[0].role });
+  })
+);
+
+// ---------- каталог товаров ----------
+
+app.get(
+  '/api/products',
+  h(async (_req, res) => {
+    const result = await pool.query('SELECT id, name, price_cents, stock FROM products ORDER BY id');
+    res.json(result.rows);
+  })
+);
+
+app.post(
+  '/api/products',
+  auth,
+  h(async (req, res) => {
+    if (!requireAdmin(req, res)) return;
+    const { name, price_cents, stock } = req.body || {};
+    if (!name || !Number.isInteger(price_cents) || price_cents < 0 || !Number.isInteger(stock) || stock < 0) {
+      res.status(400).json({ error: 'name, price_cents (int >= 0) and stock (int >= 0) required' });
+      return;
+    }
+    const result = await pool.query(
+      'INSERT INTO products (name, price_cents, stock) VALUES ($1, $2, $3) RETURNING id, name, price_cents, stock',
+      [name, price_cents, stock]
+    );
+    res.status(201).json(result.rows[0]);
+  })
+);
+
+// ---------- корзина ----------
+
+app.get(
+  '/api/cart',
+  auth,
+  h(async (req, res) => {
+    const result = await pool.query(
+      `SELECT p.id AS product_id, p.name, p.price_cents, p.stock, c.quantity
+       FROM cart_items c JOIN products p ON p.id = c.product_id
+       WHERE c.user_id = $1 ORDER BY p.id`,
+      [req.user!.id]
+    );
+    res.json(result.rows);
+  })
+);
+
+// добавить/обновить количество товара в корзине
+app.post(
+  '/api/cart',
+  auth,
+  h(async (req, res) => {
+    const { product_id, quantity } = req.body || {};
+    if (!Number.isInteger(product_id) || !Number.isInteger(quantity) || quantity < 1) {
+      res.status(400).json({ error: 'product_id and quantity (int >= 1) required' });
+      return;
+    }
+    const product = await pool.query('SELECT id, stock FROM products WHERE id = $1', [product_id]);
+    if (product.rows.length === 0) {
+      res.status(404).json({ error: 'product not found' });
+      return;
+    }
+    if (quantity > product.rows[0].stock) {
+      res.status(400).json({ error: 'not enough stock' });
+      return;
+    }
+    await pool.query(
+      `INSERT INTO cart_items (user_id, product_id, quantity) VALUES ($1, $2, $3)
+       ON CONFLICT (user_id, product_id) DO UPDATE SET quantity = $3`,
+      [req.user!.id, product_id, quantity]
+    );
+    res.json({ product_id, quantity });
+  })
+);
+
+app.delete(
+  '/api/cart/:productId',
+  auth,
+  h(async (req, res) => {
+    await pool.query('DELETE FROM cart_items WHERE user_id = $1 AND product_id = $2', [
+      req.user!.id,
+      Number(req.params.productId),
+    ]);
+    res.status(204).end();
+  })
+);
+
+// ---------- заказы ----------
+
+// оформление заказа из корзины со списанием остатков
+app.post(
+  '/api/orders',
+  auth,
+  h(async (req, res) => {
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      const cart = await client.query(
+        `SELECT c.product_id, c.quantity, p.name, p.price_cents
+         FROM cart_items c JOIN products p ON p.id = c.product_id
+         WHERE c.user_id = $1 ORDER BY p.id FOR UPDATE OF c`,
+        [req.user!.id]
+      );
+      if (cart.rows.length === 0) {
+        await client.query('ROLLBACK');
+        res.status(400).json({ error: 'cart is empty' });
+        return;
+      }
+      let total = 0;
+      for (const item of cart.rows) {
+        // списываем остаток атомарно: если остатка не хватает — 0 обновлённых строк
+        const updated = await client.query(
+          'UPDATE products SET stock = stock - $1 WHERE id = $2 AND stock >= $1',
+          [item.quantity, item.product_id]
+        );
+        if (updated.rowCount === 0) {
+          await client.query('ROLLBACK');
+          res.status(400).json({ error: `not enough stock for product ${item.product_id}` });
+          return;
+        }
+        total += item.price_cents * item.quantity;
+      }
+      const order = await client.query(
+        "INSERT INTO orders (user_id, total_cents) VALUES ($1, $2) RETURNING id, status, total_cents, created_at",
+        [req.user!.id, total]
+      );
+      for (const item of cart.rows) {
+        await client.query(
+          'INSERT INTO order_items (order_id, product_id, quantity, price_cents) VALUES ($1, $2, $3, $4)',
+          [order.rows[0].id, item.product_id, item.quantity, item.price_cents]
+        );
+      }
+      await client.query('DELETE FROM cart_items WHERE user_id = $1', [req.user!.id]);
+      await client.query('COMMIT');
+      res.status(201).json(order.rows[0]);
+    } catch (e) {
+      await client.query('ROLLBACK');
+      throw e;
+    } finally {
+      client.release();
+    }
+  })
+);
+
+// оплата картой через заглушку платёжного шлюза:
+// карта, оканчивающаяся на 0002, отклоняется, остальные — успешны
+app.post(
+  '/api/orders/:id/pay',
+  auth,
+  h(async (req, res) => {
+    const order = await pool.query('SELECT * FROM orders WHERE id = $1', [Number(req.params.id)]);
+    if (order.rows.length === 0) {
+      res.status(404).json({ error: 'order not found' });
+      return;
+    }
+    if (order.rows[0].user_id !== req.user!.id && req.user!.role !== 'admin') {
+      res.status(403).json({ error: 'forbidden' });
+      return;
+    }
+    if (order.rows[0].status !== 'pending') {
+      res.status(409).json({ error: `order is already ${order.rows[0].status}` });
+      return;
+    }
+    const card = String((req.body || {}).card || '').replace(/\D/g, '');
+    if (card.length !== 16) {
+      res.status(400).json({ error: 'card number (16 digits) required' });
+      return;
+    }
+    if (card.endsWith('0002')) {
+      res.status(402).json({ error: 'payment declined' });
+      return;
+    }
+    const updated = await pool.query(
+      "UPDATE orders SET status = 'paid', paid_at = now() WHERE id = $1 RETURNING id, status, total_cents, paid_at",
+      [req.params.id]
+    );
+    res.json(updated.rows[0]);
+  })
+);
+
+// отмена неоплаченного заказа с возвратом остатков на склад
+app.post(
+  '/api/orders/:id/cancel',
+  auth,
+  h(async (req, res) => {
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      const locked = await client.query('SELECT * FROM orders WHERE id = $1 FOR UPDATE', [
+        Number(req.params.id),
+      ]);
+      if (locked.rows.length === 0) {
+        await client.query('ROLLBACK');
+        res.status(404).json({ error: 'order not found' });
+        return;
+      }
+      const order = locked.rows[0];
+      if (order.user_id !== req.user!.id && req.user!.role !== 'admin') {
+        await client.query('ROLLBACK');
+        res.status(403).json({ error: 'forbidden' });
+        return;
+      }
+      if (order.status !== 'pending') {
+        await client.query('ROLLBACK');
+        res.status(409).json({ error: `order is already ${order.status}` });
+        return;
+      }
+      const items = await client.query('SELECT product_id, quantity FROM order_items WHERE order_id = $1', [
+        order.id,
+      ]);
+      for (const item of items.rows) {
+        await client.query('UPDATE products SET stock = stock + $1 WHERE id = $2', [
+          item.quantity,
+          item.product_id,
+        ]);
+      }
+      const updated = await client.query(
+        "UPDATE orders SET status = 'cancelled' WHERE id = $1 RETURNING id, status, total_cents",
+        [order.id]
+      );
+      await client.query('COMMIT');
+      res.json(updated.rows[0]);
+    } catch (e) {
+      await client.query('ROLLBACK');
+      throw e;
+    } finally {
+      client.release();
+    }
+  })
+);
+
+// покупатель видит свои заказы, администратор — все
+app.get(
+  '/api/orders',
+  auth,
+  h(async (req, res) => {
+    const result =
+      req.user!.role === 'admin'
+        ? await pool.query(
+            `SELECT o.id, o.user_id, u.email, o.status, o.total_cents, o.created_at, o.paid_at
+             FROM orders o JOIN users u ON u.id = o.user_id ORDER BY o.id`
+          )
+        : await pool.query(
+            'SELECT id, user_id, status, total_cents, created_at, paid_at FROM orders WHERE user_id = $1 ORDER BY id',
+            [req.user!.id]
+          );
+    res.json(result.rows);
+  })
+);
+
+app.get(
+  '/api/orders/:id',
+  auth,
+  h(async (req, res) => {
+    const result = await pool.query('SELECT * FROM orders WHERE id = $1', [Number(req.params.id)]);
+    if (result.rows.length === 0) {
+      res.status(404).json({ error: 'order not found' });
+      return;
+    }
+    if (result.rows[0].user_id !== req.user!.id && req.user!.role !== 'admin') {
+      res.status(403).json({ error: 'forbidden' });
+      return;
+    }
+    const items = await pool.query(
+      `SELECT oi.product_id, p.name, oi.quantity, oi.price_cents
+       FROM order_items oi JOIN products p ON p.id = oi.product_id
+       WHERE oi.order_id = $1 ORDER BY oi.id`,
+      [req.params.id]
+    );
+    res.json({ ...result.rows[0], items: items.rows });
+  })
+);
+
+// общий обработчик ошибок
+app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
+  res.status(500).json({ error: err.message });
+});

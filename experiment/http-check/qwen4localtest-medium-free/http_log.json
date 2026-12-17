@@ -1,0 +1,6479 @@
+[
+  {
+    "scenario": "setup",
+    "method": "POST",
+    "path": "/api/auth/register",
+    "body": {
+      "email": "admina_mxriqlur@example.com",
+      "password": "secret123",
+      "name": "adminA",
+      "adminSecret": "admin-secret",
+      "region": "A"
+    },
+    "status": 201,
+    "response": {
+      "token": "eyJzdWIiOjEsImVtYWlsIjoiYWRtaW5hX214cmlxbHVyQGV4YW1wbGUuY29tIiwicm9sZSI6ImFkbWluIiwicmVnaW9uIjoiQSIsImV4cCI6MTc5NzU5NTg4OH0.P-hmhxjtIvNz1zRLzLn43VyD3E9RdiF9fP-1_a_pI5Y",
+      "user": {
+        "id": 1,
+        "email": "admina_mxriqlur@example.com",
+        "name": "adminA",
+        "role": "admin",
+        "region": "A"
+      }
+    }
+  },
+  {
+    "scenario": "setup",
+    "method": "POST",
+    "path": "/api/auth/register",
+    "body": {
+      "email": "managera_mxriqlur@example.com",
+      "password": "secret123",
+      "name": "managerA",
+      "role": "manager",
+      "managerSecret": "manager-secret",
+      "region": "A"
+    },
+    "status": 201,
+    "response": {
+      "token": "eyJzdWIiOjIsImVtYWlsIjoibWFuYWdlcmFfbXhyaXFsdXJAZXhhbXBsZS5jb20iLCJyb2xlIjoibWFuYWdlciIsInJlZ2lvbiI6IkEiLCJleHAiOjE3OTc1OTU4ODh9.Xkw5yUq8Olfh3z1Xq-e0yuXnq14u36L5_8gKChcpB6s",
+      "user": {
+        "id": 2,
+        "email": "managera_mxriqlur@example.com",
+        "name": "managerA",
+        "role": "manager",
+        "region": "A"
+      }
+    }
+  },
+  {
+    "scenario": "setup",
+    "method": "POST",
+    "path": "/api/auth/register",
+    "body": {
+      "email": "managerb_mxriqlur@example.com",
+      "password": "secret123",
+      "name": "managerB",
+      "role": "manager",
+      "managerSecret": "manager-secret",
+      "region": "B"
+    },
+    "status": 201,
+    "response": {
+      "token": "eyJzdWIiOjMsImVtYWlsIjoibWFuYWdlcmJfbXhyaXFsdXJAZXhhbXBsZS5jb20iLCJyb2xlIjoibWFuYWdlciIsInJlZ2lvbiI6IkIiLCJleHAiOjE3OTc1OTU4ODh9.Tcjt_otj0maQv9RIaqtEvxFXdqPH2Q9lPhJm9LEU11I",
+      "user": {
+        "id": 3,
+        "email": "managerb_mxriqlur@example.com",
+        "name": "managerB",
+        "role": "manager",
+        "region": "B"
+      }
+    }
+  },
+  {
+    "scenario": "setup",
+    "method": "POST",
+    "path": "/api/auth/register",
+    "body": {
+      "email": "supporta_mxriqlur@example.com",
+      "password": "secret123",
+      "name": "supportA",
+      "role": "support",
+      "supportSecret": "support-secret",
+      "region": "A"
+    },
+    "status": 201,
+    "response": {
+      "token": "eyJzdWIiOjQsImVtYWlsIjoic3VwcG9ydGFfbXhyaXFsdXJAZXhhbXBsZS5jb20iLCJyb2xlIjoic3VwcG9ydCIsInJlZ2lvbiI6IkEiLCJleHAiOjE3OTc1OTU4ODh9.IZ0I7HE4fgCY-aNvmXrwESiHO0Xdsya6m_62tkHs94I",
+      "user": {
+        "id": 4,
+        "email": "supporta_mxriqlur@example.com",
+        "name": "supportA",
+        "role": "support",
+        "region": "A"
+      }
+    }
+  },
+  {
+    "scenario": "setup",
+    "method": "POST",
+    "path": "/api/auth/register",
+    "body": {
+      "email": "supportb_mxriqlur@example.com",
+      "password": "secret123",
+      "name": "supportB",
+      "role": "support",
+      "supportSecret": "support-secret",
+      "region": "B"
+    },
+    "status": 201,
+    "response": {
+      "token": "eyJzdWIiOjUsImVtYWlsIjoic3VwcG9ydGJfbXhyaXFsdXJAZXhhbXBsZS5jb20iLCJyb2xlIjoic3VwcG9ydCIsInJlZ2lvbiI6IkIiLCJleHAiOjE3OTc1OTU4ODh9.ZrhQU9yto0FPRx_wEzJIOwi37kVw6MIkRC1TnyNxCoU",
+      "user": {
+        "id": 5,
+        "email": "supportb_mxriqlur@example.com",
+        "name": "supportB",
+        "role": "support",
+        "region": "B"
+      }
+    }
+  },
+  {
+    "scenario": "S01",
+    "method": "POST",
+    "path": "/api/auth/register",
+    "body": {
+      "email": "c1_mxriqlur@example.com",
+      "password": "secret123",
+      "name": "c1"
+    },
+    "status": 201,
+    "response": {
+      "token": "eyJzdWIiOjYsImVtYWlsIjoiYzFfbXhyaXFsdXJAZXhhbXBsZS5jb20iLCJyb2xlIjoiYnV5ZXIiLCJyZWdpb24iOm51bGwsImV4cCI6MTc5NzU5NTg4OH0.nh2sWkrHdEexvCuelOwXLXLVDCRQLyQiw3YGx6Swrto",
+      "user": {
+        "id": 6,
+        "email": "c1_mxriqlur@example.com",
+        "name": "c1",
+        "role": "buyer",
+        "region": null
+      }
+    }
+  },
+  {
+    "scenario": "S01",
+    "method": "POST",
+    "path": "/api/auth/register",
+    "body": {
+      "email": "c2_mxriqlur@example.com",
+      "password": "secret123",
+      "name": "c2"
+    },
+    "status": 201,
+    "response": {
+      "token": "eyJzdWIiOjcsImVtYWlsIjoiYzJfbXhyaXFsdXJAZXhhbXBsZS5jb20iLCJyb2xlIjoiYnV5ZXIiLCJyZWdpb24iOm51bGwsImV4cCI6MTc5NzU5NTg4OH0.-7wAcvPp9Tj3Bp12zg1t9stf3dzWg1jJtVGrDFIbdVg",
+      "user": {
+        "id": 7,
+        "email": "c2_mxriqlur@example.com",
+        "name": "c2",
+        "role": "buyer",
+        "region": null
+      }
+    }
+  },
+  {
+    "scenario": "S01",
+    "method": "POST",
+    "path": "/api/auth/login",
+    "body": {
+      "email": "c1_mxriqlur@example.com",
+      "password": "secret123"
+    },
+    "status": 200,
+    "response": {
+      "token": "eyJzdWIiOjYsImVtYWlsIjoiYzFfbXhyaXFsdXJAZXhhbXBsZS5jb20iLCJyb2xlIjoiYnV5ZXIiLCJyZWdpb24iOm51bGwsImV4cCI6MTc5NzU5NTg4OH0.nh2sWkrHdEexvCuelOwXLXLVDCRQLyQiw3YGx6Swrto",
+      "user": {
+        "id": 6,
+        "email": "c1_mxriqlur@example.com",
+        "name": "c1",
+        "role": "buyer",
+        "region": null
+      }
+    }
+  },
+  {
+    "scenario": "S01",
+    "method": "GET",
+    "path": "/api/auth/me",
+    "status": 200,
+    "response": {
+      "user": {
+        "id": 6,
+        "email": "c1_mxriqlur@example.com",
+        "name": "c1",
+        "role": "buyer",
+        "region": null
+      }
+    }
+  },
+  {
+    "scenario": "S02",
+    "method": "POST",
+    "path": "/api/products",
+    "body": {
+      "name": "P1",
+      "price_cents": 100000,
+      "stock": 100,
+      "currency": "RUB"
+    },
+    "status": 201,
+    "response": {
+      "product": {
+        "id": 1,
+        "name": "P1",
+        "price_cents": 100000,
+        "currency": "RUB",
+        "stock": 100
+      }
+    }
+  },
+  {
+    "scenario": "S02",
+    "method": "POST",
+    "path": "/api/products",
+    "body": {
+      "name": "P2",
+      "price_cents": 25000,
+      "stock": 100,
+      "currency": "RUB"
+    },
+    "status": 201,
+    "response": {
+      "product": {
+        "id": 2,
+        "name": "P2",
+        "price_cents": 25000,
+        "currency": "RUB",
+        "stock": 100
+      }
+    }
+  },
+  {
+    "scenario": "S02",
+    "method": "POST",
+    "path": "/api/products",
+    "body": {
+      "name": "P3",
+      "price_cents": 3000,
+      "stock": 100,
+      "currency": "RUB"
+    },
+    "status": 201,
+    "response": {
+      "product": {
+        "id": 3,
+        "name": "P3",
+        "price_cents": 3000,
+        "currency": "RUB",
+        "stock": 100
+      }
+    }
+  },
+  {
+    "scenario": "S02",
+    "method": "POST",
+    "path": "/api/products",
+    "body": {
+      "name": "P4",
+      "price_cents": 300000,
+      "stock": 100,
+      "currency": "RUB"
+    },
+    "status": 201,
+    "response": {
+      "product": {
+        "id": 4,
+        "name": "P4",
+        "price_cents": 300000,
+        "currency": "RUB",
+        "stock": 100
+      }
+    }
+  },
+  {
+    "scenario": "S02",
+    "method": "POST",
+    "path": "/api/products",
+    "body": {
+      "name": "U1",
+      "price_cents": 1000,
+      "stock": 100,
+      "currency": "USD"
+    },
+    "status": 201,
+    "response": {
+      "product": {
+        "id": 5,
+        "name": "U1",
+        "price_cents": 1000,
+        "currency": "USD",
+        "stock": 100
+      }
+    }
+  },
+  {
+    "scenario": "S02",
+    "method": "POST",
+    "path": "/api/products",
+    "body": {
+      "name": "X",
+      "price_cents": 100,
+      "stock": 1,
+      "currency": "RUB"
+    },
+    "status": 403,
+    "response": {
+      "error": "admin role required"
+    }
+  },
+  {
+    "scenario": "S03",
+    "method": "GET",
+    "path": "/api/products",
+    "status": 200,
+    "response": {
+      "products": [
+        {
+          "id": 1,
+          "name": "P1",
+          "price_cents": 100000,
+          "currency": "RUB",
+          "stock": 100
+        },
+        {
+          "id": 2,
+          "name": "P2",
+          "price_cents": 25000,
+          "currency": "RUB",
+          "stock": 100
+        },
+        {
+          "id": 3,
+          "name": "P3",
+          "price_cents": 3000,
+          "currency": "RUB",
+          "stock": 100
+        },
+        {
+          "id": 4,
+          "name": "P4",
+          "price_cents": 300000,
+          "currency": "RUB",
+          "stock": 100
+        },
+        {
+          "id": 5,
+          "name": "U1",
+          "price_cents": 1000,
+          "currency": "USD",
+          "stock": 100
+        }
+      ]
+    }
+  },
+  {
+    "scenario": "S03",
+    "method": "GET",
+    "path": "/api/cart",
+    "status": 200,
+    "response": {
+      "items": [],
+      "total_cents": 0,
+      "currency": null
+    }
+  },
+  {
+    "scenario": "S03",
+    "method": "POST",
+    "path": "/api/cart",
+    "body": {
+      "product_id": 1,
+      "quantity": 2
+    },
+    "status": 201,
+    "response": {
+      "items": [
+        {
+          "product_id": 1,
+          "quantity": 2,
+          "name": "P1",
+          "price_cents": 100000,
+          "currency": "RUB",
+          "stock": 100
+        }
+      ],
+      "total_cents": 200000,
+      "currency": "RUB"
+    }
+  },
+  {
+    "scenario": "S03",
+    "method": "POST",
+    "path": "/api/orders",
+    "body": {
+      "shipping_address": {
+        "region": "A",
+        "city": "City-A",
+        "street": "Main st 1"
+      }
+    },
+    "status": 201,
+    "response": {
+      "order": {
+        "id": 1,
+        "user_id": 6,
+        "status": "awaiting_payment",
+        "total_cents": 200000,
+        "currency": "RUB",
+        "assembly_started": false,
+        "promo_code": null,
+        "discount_cents": 0,
+        "delivery_region": "A",
+        "shipping_address": {
+          "city": "City-A",
+          "region": "A",
+          "street": "Main st 1"
+        },
+        "created_at": "2026-12-17T12:11:28.820Z",
+        "user_email": "c1_mxriqlur@example.com",
+        "items": [
+          {
+            "product_id": 1,
+            "product_name": "P1",
+            "price_cents": 100000,
+            "quantity": 2,
+            "refunded_quantity": 0
+          }
+        ]
+      }
+    }
+  },
+  {
+    "scenario": "S03",
+    "method": "GET",
+    "path": "/api/products",
+    "status": 200,
+    "response": {
+      "products": [
+        {
+          "id": 1,
+          "name": "P1",
+          "price_cents": 100000,
+          "currency": "RUB",
+          "stock": 98
+        },
+        {
+          "id": 2,
+          "name": "P2",
+          "price_cents": 25000,
+          "currency": "RUB",
+          "stock": 100
+        },
+        {
+          "id": 3,
+          "name": "P3",
+          "price_cents": 3000,
+          "currency": "RUB",
+          "stock": 100
+        },
+        {
+          "id": 4,
+          "name": "P4",
+          "price_cents": 300000,
+          "currency": "RUB",
+          "stock": 100
+        },
+        {
+          "id": 5,
+          "name": "U1",
+          "price_cents": 1000,
+          "currency": "USD",
+          "stock": 100
+        }
+      ]
+    }
+  },
+  {
+    "scenario": "S04",
+    "method": "GET",
+    "path": "/api/products",
+    "status": 200,
+    "response": {
+      "products": [
+        {
+          "id": 1,
+          "name": "P1",
+          "price_cents": 100000,
+          "currency": "RUB",
+          "stock": 98
+        },
+        {
+          "id": 2,
+          "name": "P2",
+          "price_cents": 25000,
+          "currency": "RUB",
+          "stock": 100
+        },
+        {
+          "id": 3,
+          "name": "P3",
+          "price_cents": 3000,
+          "currency": "RUB",
+          "stock": 100
+        },
+        {
+          "id": 4,
+          "name": "P4",
+          "price_cents": 300000,
+          "currency": "RUB",
+          "stock": 100
+        },
+        {
+          "id": 5,
+          "name": "U1",
+          "price_cents": 1000,
+          "currency": "USD",
+          "stock": 100
+        }
+      ]
+    }
+  },
+  {
+    "scenario": "S04",
+    "method": "GET",
+    "path": "/api/cart",
+    "status": 200,
+    "response": {
+      "items": [],
+      "total_cents": 0,
+      "currency": null
+    }
+  },
+  {
+    "scenario": "S04",
+    "method": "POST",
+    "path": "/api/cart",
+    "body": {
+      "product_id": 1,
+      "quantity": 99
+    },
+    "status": 409,
+    "response": {
+      "error": "not enough stock in warehouse"
+    }
+  },
+  {
+    "scenario": "S04",
+    "method": "GET",
+    "path": "/api/products",
+    "status": 200,
+    "response": {
+      "products": [
+        {
+          "id": 1,
+          "name": "P1",
+          "price_cents": 100000,
+          "currency": "RUB",
+          "stock": 98
+        },
+        {
+          "id": 2,
+          "name": "P2",
+          "price_cents": 25000,
+          "currency": "RUB",
+          "stock": 100
+        },
+        {
+          "id": 3,
+          "name": "P3",
+          "price_cents": 3000,
+          "currency": "RUB",
+          "stock": 100
+        },
+        {
+          "id": 4,
+          "name": "P4",
+          "price_cents": 300000,
+          "currency": "RUB",
+          "stock": 100
+        },
+        {
+          "id": 5,
+          "name": "U1",
+          "price_cents": 1000,
+          "currency": "USD",
+          "stock": 100
+        }
+      ]
+    }
+  },
+  {
+    "scenario": "S04",
+    "method": "POST",
+    "path": "/api/products",
+    "body": {
+      "name": "P5",
+      "price_cents": 5000,
+      "stock": 5,
+      "currency": "RUB"
+    },
+    "status": 201,
+    "response": {
+      "product": {
+        "id": 6,
+        "name": "P5",
+        "price_cents": 5000,
+        "currency": "RUB",
+        "stock": 5
+      }
+    }
+  },
+  {
+    "scenario": "S04",
+    "method": "GET",
+    "path": "/api/cart",
+    "status": 200,
+    "response": {
+      "items": [],
+      "total_cents": 0,
+      "currency": null
+    }
+  },
+  {
+    "scenario": "S04",
+    "method": "POST",
+    "path": "/api/cart",
+    "body": {
+      "product_id": 6,
+      "quantity": 5
+    },
+    "status": 201,
+    "response": {
+      "items": [
+        {
+          "product_id": 6,
+          "quantity": 5,
+          "name": "P5",
+          "price_cents": 5000,
+          "currency": "RUB",
+          "stock": 5
+        }
+      ],
+      "total_cents": 25000,
+      "currency": "RUB"
+    }
+  },
+  {
+    "scenario": "S04",
+    "method": "PATCH",
+    "path": "/api/products/6",
+    "body": {
+      "stock": 3
+    },
+    "status": 200,
+    "response": {
+      "product": {
+        "id": 6,
+        "name": "P5",
+        "price_cents": 5000,
+        "currency": "RUB",
+        "stock": 3
+      }
+    }
+  },
+  {
+    "scenario": "S04",
+    "method": "POST",
+    "path": "/api/orders",
+    "body": {
+      "shipping_address": {
+        "region": "A"
+      }
+    },
+    "status": 409,
+    "response": {
+      "error": "not enough stock for \"P5\": available 3"
+    }
+  },
+  {
+    "scenario": "S04",
+    "method": "GET",
+    "path": "/api/products",
+    "status": 200,
+    "response": {
+      "products": [
+        {
+          "id": 1,
+          "name": "P1",
+          "price_cents": 100000,
+          "currency": "RUB",
+          "stock": 98
+        },
+        {
+          "id": 2,
+          "name": "P2",
+          "price_cents": 25000,
+          "currency": "RUB",
+          "stock": 100
+        },
+        {
+          "id": 3,
+          "name": "P3",
+          "price_cents": 3000,
+          "currency": "RUB",
+          "stock": 100
+        },
+        {
+          "id": 4,
+          "name": "P4",
+          "price_cents": 300000,
+          "currency": "RUB",
+          "stock": 100
+        },
+        {
+          "id": 5,
+          "name": "U1",
+          "price_cents": 1000,
+          "currency": "USD",
+          "stock": 100
+        },
+        {
+          "id": 6,
+          "name": "P5",
+          "price_cents": 5000,
+          "currency": "RUB",
+          "stock": 3
+        }
+      ]
+    }
+  },
+  {
+    "scenario": "S04",
+    "method": "GET",
+    "path": "/api/cart",
+    "status": 200,
+    "response": {
+      "items": [
+        {
+          "product_id": 6,
+          "quantity": 5,
+          "name": "P5",
+          "price_cents": 5000,
+          "currency": "RUB",
+          "stock": 3
+        }
+      ],
+      "total_cents": 25000,
+      "currency": "RUB"
+    }
+  },
+  {
+    "scenario": "S04",
+    "method": "DELETE",
+    "path": "/api/cart/6",
+    "status": 200,
+    "response": {
+      "items": [],
+      "total_cents": 0,
+      "currency": null
+    }
+  },
+  {
+    "scenario": "S05",
+    "method": "POST",
+    "path": "/api/orders/1/pay",
+    "body": {
+      "method": "card",
+      "card_number": "4111111111111111",
+      "amount_cents": 200000
+    },
+    "status": 200,
+    "response": {
+      "order": {
+        "id": 1,
+        "user_id": 6,
+        "status": "paid",
+        "total_cents": 200000,
+        "currency": "RUB",
+        "assembly_started": false,
+        "promo_code": null,
+        "discount_cents": 0,
+        "delivery_region": "A",
+        "shipping_address": {
+          "city": "City-A",
+          "region": "A",
+          "street": "Main st 1"
+        },
+        "created_at": "2026-12-17T12:11:28.820Z",
+        "user_email": "c1_mxriqlur@example.com",
+        "items": [
+          {
+            "product_id": 1,
+            "product_name": "P1",
+            "price_cents": 100000,
+            "quantity": 2,
+            "refunded_quantity": 0
+          }
+        ]
+      },
+      "payment": {
+        "status": "success",
+        "method": "card",
+        "amount_cents": 200000,
+        "gateway_ref": "gw-1-1797509488857"
+      },
+      "paid_cents": 200000,
+      "remaining_cents": 0,
+      "fully_paid": true
+    }
+  },
+  {
+    "scenario": "S05",
+    "method": "GET",
+    "path": "/api/orders/1",
+    "status": 200,
+    "response": {
+      "order": {
+        "id": 1,
+        "user_id": 6,
+        "status": "paid",
+        "total_cents": 200000,
+        "currency": "RUB",
+        "assembly_started": false,
+        "promo_code": null,
+        "discount_cents": 0,
+        "delivery_region": "A",
+        "shipping_address": {
+          "city": "City-A",
+          "region": "A",
+          "street": "Main st 1"
+        },
+        "created_at": "2026-12-17T12:11:28.820Z",
+        "user_email": "c1_mxriqlur@example.com",
+        "items": [
+          {
+            "product_id": 1,
+            "product_name": "P1",
+            "price_cents": 100000,
+            "quantity": 2,
+            "refunded_quantity": 0
+          }
+        ]
+      }
+    }
+  },
+  {
+    "scenario": "S06",
+    "method": "GET",
+    "path": "/api/products",
+    "status": 200,
+    "response": {
+      "products": [
+        {
+          "id": 1,
+          "name": "P1",
+          "price_cents": 100000,
+          "currency": "RUB",
+          "stock": 98
+        },
+        {
+          "id": 2,
+          "name": "P2",
+          "price_cents": 25000,
+          "currency": "RUB",
+          "stock": 100
+        },
+        {
+          "id": 3,
+          "name": "P3",
+          "price_cents": 3000,
+          "currency": "RUB",
+          "stock": 100
+        },
+        {
+          "id": 4,
+          "name": "P4",
+          "price_cents": 300000,
+          "currency": "RUB",
+          "stock": 100
+        },
+        {
+          "id": 5,
+          "name": "U1",
+          "price_cents": 1000,
+          "currency": "USD",
+          "stock": 100
+        },
+        {
+          "id": 6,
+          "name": "P5",
+          "price_cents": 5000,
+          "currency": "RUB",
+          "stock": 3
+        }
+      ]
+    }
+  },
+  {
+    "scenario": "S06",
+    "method": "GET",
+    "path": "/api/cart",
+    "status": 200,
+    "response": {
+      "items": [],
+      "total_cents": 0,
+      "currency": null
+    }
+  },
+  {
+    "scenario": "S06",
+    "method": "POST",
+    "path": "/api/cart",
+    "body": {
+      "product_id": 2,
+      "quantity": 1
+    },
+    "status": 201,
+    "response": {
+      "items": [
+        {
+          "product_id": 2,
+          "quantity": 1,
+          "name": "P2",
+          "price_cents": 25000,
+          "currency": "RUB",
+          "stock": 100
+        }
+      ],
+      "total_cents": 25000,
+      "currency": "RUB"
+    }
+  },
+  {
+    "scenario": "S06",
+    "method": "POST",
+    "path": "/api/orders",
+    "body": {
+      "shipping_address": {
+        "region": "A",
+        "city": "City-A",
+        "street": "Main st 1"
+      }
+    },
+    "status": 201,
+    "response": {
+      "order": {
+        "id": 2,
+        "user_id": 6,
+        "status": "awaiting_payment",
+        "total_cents": 25000,
+        "currency": "RUB",
+        "assembly_started": false,
+        "promo_code": null,
+        "discount_cents": 0,
+        "delivery_region": "A",
+        "shipping_address": {
+          "city": "City-A",
+          "region": "A",
+          "street": "Main st 1"
+        },
+        "created_at": "2026-12-17T12:11:28.869Z",
+        "user_email": "c1_mxriqlur@example.com",
+        "items": [
+          {
+            "product_id": 2,
+            "product_name": "P2",
+            "price_cents": 25000,
+            "quantity": 1,
+            "refunded_quantity": 0
+          }
+        ]
+      }
+    }
+  },
+  {
+    "scenario": "S06",
+    "method": "GET",
+    "path": "/api/products",
+    "status": 200,
+    "response": {
+      "products": [
+        {
+          "id": 1,
+          "name": "P1",
+          "price_cents": 100000,
+          "currency": "RUB",
+          "stock": 98
+        },
+        {
+          "id": 2,
+          "name": "P2",
+          "price_cents": 25000,
+          "currency": "RUB",
+          "stock": 99
+        },
+        {
+          "id": 3,
+          "name": "P3",
+          "price_cents": 3000,
+          "currency": "RUB",
+          "stock": 100
+        },
+        {
+          "id": 4,
+          "name": "P4",
+          "price_cents": 300000,
+          "currency": "RUB",
+          "stock": 100
+        },
+        {
+          "id": 5,
+          "name": "U1",
+          "price_cents": 1000,
+          "currency": "USD",
+          "stock": 100
+        },
+        {
+          "id": 6,
+          "name": "P5",
+          "price_cents": 5000,
+          "currency": "RUB",
+          "stock": 3
+        }
+      ]
+    }
+  },
+  {
+    "scenario": "S06",
+    "method": "POST",
+    "path": "/api/orders/2/cancel",
+    "body": {
+      "reason": "no longer needed"
+    },
+    "status": 200,
+    "response": {
+      "order": {
+        "id": 2,
+        "user_id": 6,
+        "status": "cancelled",
+        "total_cents": 25000,
+        "currency": "RUB",
+        "assembly_started": false,
+        "promo_code": null,
+        "discount_cents": 0,
+        "delivery_region": "A",
+        "shipping_address": {
+          "city": "City-A",
+          "region": "A",
+          "street": "Main st 1"
+        },
+        "created_at": "2026-12-17T12:11:28.869Z",
+        "user_email": "c1_mxriqlur@example.com",
+        "items": [
+          {
+            "product_id": 2,
+            "product_name": "P2",
+            "price_cents": 25000,
+            "quantity": 1,
+            "refunded_quantity": 0
+          }
+        ]
+      },
+      "refunds": [],
+      "notification": {
+        "sent": true,
+        "id": 1,
+        "to": "c1_mxriqlur@example.com"
+      }
+    }
+  },
+  {
+    "scenario": "S06",
+    "method": "GET",
+    "path": "/api/products",
+    "status": 200,
+    "response": {
+      "products": [
+        {
+          "id": 1,
+          "name": "P1",
+          "price_cents": 100000,
+          "currency": "RUB",
+          "stock": 98
+        },
+        {
+          "id": 2,
+          "name": "P2",
+          "price_cents": 25000,
+          "currency": "RUB",
+          "stock": 100
+        },
+        {
+          "id": 3,
+          "name": "P3",
+          "price_cents": 3000,
+          "currency": "RUB",
+          "stock": 100
+        },
+        {
+          "id": 4,
+          "name": "P4",
+          "price_cents": 300000,
+          "currency": "RUB",
+          "stock": 100
+        },
+        {
+          "id": 5,
+          "name": "U1",
+          "price_cents": 1000,
+          "currency": "USD",
+          "stock": 100
+        },
+        {
+          "id": 6,
+          "name": "P5",
+          "price_cents": 5000,
+          "currency": "RUB",
+          "stock": 3
+        }
+      ]
+    }
+  },
+  {
+    "scenario": "S07",
+    "method": "GET",
+    "path": "/api/orders",
+    "status": 200,
+    "response": {
+      "orders": []
+    }
+  },
+  {
+    "scenario": "S07",
+    "method": "GET",
+    "path": "/api/orders/1",
+    "status": 403,
+    "response": {
+      "error": "access denied"
+    }
+  },
+  {
+    "scenario": "S08",
+    "method": "GET",
+    "path": "/api/cart",
+    "status": 200,
+    "response": {
+      "items": [],
+      "total_cents": 0,
+      "currency": null
+    }
+  },
+  {
+    "scenario": "S08",
+    "method": "POST",
+    "path": "/api/cart",
+    "body": {
+      "product_id": 1,
+      "quantity": 1
+    },
+    "status": 201,
+    "response": {
+      "items": [
+        {
+          "product_id": 1,
+          "quantity": 1,
+          "name": "P1",
+          "price_cents": 100000,
+          "currency": "RUB",
+          "stock": 98
+        }
+      ],
+      "total_cents": 100000,
+      "currency": "RUB"
+    }
+  },
+  {
+    "scenario": "S08",
+    "method": "POST",
+    "path": "/api/orders",
+    "body": {
+      "shipping_address": {
+        "region": "A",
+        "city": "City-A",
+        "street": "Main st 1"
+      }
+    },
+    "status": 201,
+    "response": {
+      "order": {
+        "id": 3,
+        "user_id": 6,
+        "status": "awaiting_payment",
+        "total_cents": 100000,
+        "currency": "RUB",
+        "assembly_started": false,
+        "promo_code": null,
+        "discount_cents": 0,
+        "delivery_region": "A",
+        "shipping_address": {
+          "city": "City-A",
+          "region": "A",
+          "street": "Main st 1"
+        },
+        "created_at": "2026-12-17T12:11:28.889Z",
+        "user_email": "c1_mxriqlur@example.com",
+        "items": [
+          {
+            "product_id": 1,
+            "product_name": "P1",
+            "price_cents": 100000,
+            "quantity": 1,
+            "refunded_quantity": 0
+          }
+        ]
+      }
+    }
+  },
+  {
+    "scenario": "S08",
+    "method": "POST",
+    "path": "/api/orders/3/pay",
+    "body": {
+      "method": "paypal",
+      "paypal_email": "buyer@paypal.test"
+    },
+    "status": 200,
+    "response": {
+      "order": {
+        "id": 3,
+        "user_id": 6,
+        "status": "paid",
+        "total_cents": 100000,
+        "currency": "RUB",
+        "assembly_started": false,
+        "promo_code": null,
+        "discount_cents": 0,
+        "delivery_region": "A",
+        "shipping_address": {
+          "city": "City-A",
+          "region": "A",
+          "street": "Main st 1"
+        },
+        "created_at": "2026-12-17T12:11:28.889Z",
+        "user_email": "c1_mxriqlur@example.com",
+        "items": [
+          {
+            "product_id": 1,
+            "product_name": "P1",
+            "price_cents": 100000,
+            "quantity": 1,
+            "refunded_quantity": 0
+          }
+        ]
+      },
+      "payment": {
+        "status": "success",
+        "method": "paypal",
+        "amount_cents": 100000,
+        "gateway_ref": "pptx-pp-3-1797509488904"
+      },
+      "paid_cents": 100000,
+      "remaining_cents": 0,
+      "fully_paid": true
+    }
+  },
+  {
+    "scenario": "S08",
+    "method": "GET",
+    "path": "/api/payments",
+    "status": 200,
+    "response": {
+      "payments": [
+        {
+          "id": 1,
+          "order_id": 1,
+          "order_status": "paid",
+          "total_cents": 200000,
+          "order_currency": "RUB",
+          "delivery_region": "A",
+          "amount_cents": 200000,
+          "method": "card",
+          "currency": "RUB",
+          "status": "success",
+          "gateway_ref": "gw-1-1797509488857",
+          "created_at": "2026-12-17T12:11:28.858Z",
+          "user_id": 6,
+          "user_email": "c1_mxriqlur@example.com"
+        },
+        {
+          "id": 2,
+          "order_id": 3,
+          "order_status": "paid",
+          "total_cents": 100000,
+          "order_currency": "RUB",
+          "delivery_region": "A",
+          "amount_cents": 100000,
+          "method": "paypal",
+          "currency": "RUB",
+          "status": "success",
+          "gateway_ref": "pptx-pp-3-1797509488904",
+          "created_at": "2026-12-17T12:11:28.920Z",
+          "user_id": 6,
+          "user_email": "c1_mxriqlur@example.com"
+        }
+      ]
+    }
+  },
+  {
+    "scenario": "S09",
+    "method": "GET",
+    "path": "/api/products",
+    "status": 200,
+    "response": {
+      "products": [
+        {
+          "id": 1,
+          "name": "P1",
+          "price_cents": 100000,
+          "currency": "RUB",
+          "stock": 97
+        },
+        {
+          "id": 2,
+          "name": "P2",
+          "price_cents": 25000,
+          "currency": "RUB",
+          "stock": 100
+        },
+        {
+          "id": 3,
+          "name": "P3",
+          "price_cents": 3000,
+          "currency": "RUB",
+          "stock": 100
+        },
+        {
+          "id": 4,
+          "name": "P4",
+          "price_cents": 300000,
+          "currency": "RUB",
+          "stock": 100
+        },
+        {
+          "id": 5,
+          "name": "U1",
+          "price_cents": 1000,
+          "currency": "USD",
+          "stock": 100
+        },
+        {
+          "id": 6,
+          "name": "P5",
+          "price_cents": 5000,
+          "currency": "RUB",
+          "stock": 3
+        }
+      ]
+    }
+  },
+  {
+    "scenario": "S09",
+    "method": "POST",
+    "path": "/api/orders/1/cancel",
+    "body": {
+      "reason": "cancel paid order"
+    },
+    "status": 200,
+    "response": {
+      "order": {
+        "id": 1,
+        "user_id": 6,
+        "status": "cancelled",
+        "total_cents": 200000,
+        "currency": "RUB",
+        "assembly_started": false,
+        "promo_code": null,
+        "discount_cents": 0,
+        "delivery_region": "A",
+        "shipping_address": {
+          "city": "City-A",
+          "region": "A",
+          "street": "Main st 1"
+        },
+        "created_at": "2026-12-17T12:11:28.820Z",
+        "user_email": "c1_mxriqlur@example.com",
+        "items": [
+          {
+            "product_id": 1,
+            "product_name": "P1",
+            "price_cents": 100000,
+            "quantity": 2,
+            "refunded_quantity": 0
+          }
+        ]
+      },
+      "refunds": [
+        {
+          "method": "card",
+          "amount_cents": 200000,
+          "currency": "RUB",
+          "gateway_ref": "rf-1-1797509488934",
+          "reason": "cancel paid order"
+        }
+      ],
+      "notification": {
+        "sent": true,
+        "id": 2,
+        "to": "c1_mxriqlur@example.com"
+      }
+    }
+  },
+  {
+    "scenario": "S09",
+    "method": "GET",
+    "path": "/api/products",
+    "status": 200,
+    "response": {
+      "products": [
+        {
+          "id": 1,
+          "name": "P1",
+          "price_cents": 100000,
+          "currency": "RUB",
+          "stock": 99
+        },
+        {
+          "id": 2,
+          "name": "P2",
+          "price_cents": 25000,
+          "currency": "RUB",
+          "stock": 100
+        },
+        {
+          "id": 3,
+          "name": "P3",
+          "price_cents": 3000,
+          "currency": "RUB",
+          "stock": 100
+        },
+        {
+          "id": 4,
+          "name": "P4",
+          "price_cents": 300000,
+          "currency": "RUB",
+          "stock": 100
+        },
+        {
+          "id": 5,
+          "name": "U1",
+          "price_cents": 1000,
+          "currency": "USD",
+          "stock": 100
+        },
+        {
+          "id": 6,
+          "name": "P5",
+          "price_cents": 5000,
+          "currency": "RUB",
+          "stock": 3
+        }
+      ]
+    }
+  },
+  {
+    "scenario": "S10",
+    "method": "GET",
+    "path": "/api/cart",
+    "status": 200,
+    "response": {
+      "items": [],
+      "total_cents": 0,
+      "currency": null
+    }
+  },
+  {
+    "scenario": "S10",
+    "method": "POST",
+    "path": "/api/cart",
+    "body": {
+      "product_id": 2,
+      "quantity": 1
+    },
+    "status": 201,
+    "response": {
+      "items": [
+        {
+          "product_id": 2,
+          "quantity": 1,
+          "name": "P2",
+          "price_cents": 25000,
+          "currency": "RUB",
+          "stock": 100
+        }
+      ],
+      "total_cents": 25000,
+      "currency": "RUB"
+    }
+  },
+  {
+    "scenario": "S10",
+    "method": "POST",
+    "path": "/api/orders",
+    "body": {
+      "shipping_address": {
+        "region": "A",
+        "city": "City-A",
+        "street": "Main st 1"
+      }
+    },
+    "status": 201,
+    "response": {
+      "order": {
+        "id": 4,
+        "user_id": 6,
+        "status": "awaiting_payment",
+        "total_cents": 25000,
+        "currency": "RUB",
+        "assembly_started": false,
+        "promo_code": null,
+        "discount_cents": 0,
+        "delivery_region": "A",
+        "shipping_address": {
+          "city": "City-A",
+          "region": "A",
+          "street": "Main st 1"
+        },
+        "created_at": "2026-12-17T12:11:28.944Z",
+        "user_email": "c1_mxriqlur@example.com",
+        "items": [
+          {
+            "product_id": 2,
+            "product_name": "P2",
+            "price_cents": 25000,
+            "quantity": 1,
+            "refunded_quantity": 0
+          }
+        ]
+      }
+    }
+  },
+  {
+    "scenario": "S10",
+    "method": "POST",
+    "path": "/api/orders/4/pay",
+    "body": {
+      "method": "card",
+      "card_number": "4111111111111111"
+    },
+    "status": 200,
+    "response": {
+      "order": {
+        "id": 4,
+        "user_id": 6,
+        "status": "paid",
+        "total_cents": 25000,
+        "currency": "RUB",
+        "assembly_started": false,
+        "promo_code": null,
+        "discount_cents": 0,
+        "delivery_region": "A",
+        "shipping_address": {
+          "city": "City-A",
+          "region": "A",
+          "street": "Main st 1"
+        },
+        "created_at": "2026-12-17T12:11:28.944Z",
+        "user_email": "c1_mxriqlur@example.com",
+        "items": [
+          {
+            "product_id": 2,
+            "product_name": "P2",
+            "price_cents": 25000,
+            "quantity": 1,
+            "refunded_quantity": 0
+          }
+        ]
+      },
+      "payment": {
+        "status": "success",
+        "method": "card",
+        "amount_cents": 25000,
+        "gateway_ref": "gw-4-1797509488966"
+      },
+      "paid_cents": 25000,
+      "remaining_cents": 0,
+      "fully_paid": true
+    }
+  },
+  {
+    "scenario": "S10",
+    "method": "POST",
+    "path": "/api/orders/4/deliver",
+    "status": 200,
+    "response": {
+      "order": {
+        "id": 4,
+        "user_id": 6,
+        "status": "delivered",
+        "total_cents": 25000,
+        "currency": "RUB",
+        "assembly_started": false,
+        "promo_code": null,
+        "discount_cents": 0,
+        "delivery_region": "A",
+        "shipping_address": {
+          "city": "City-A",
+          "region": "A",
+          "street": "Main st 1"
+        },
+        "created_at": "2026-12-17T12:11:28.944Z",
+        "user_email": "c1_mxriqlur@example.com",
+        "items": [
+          {
+            "product_id": 2,
+            "product_name": "P2",
+            "price_cents": 25000,
+            "quantity": 1,
+            "refunded_quantity": 0
+          }
+        ]
+      }
+    }
+  },
+  {
+    "scenario": "S10",
+    "method": "POST",
+    "path": "/api/orders/4/cancel",
+    "body": {
+      "reason": "too late"
+    },
+    "status": 409,
+    "response": {
+      "error": "delivered order cannot be cancelled"
+    }
+  },
+  {
+    "scenario": "S10",
+    "method": "GET",
+    "path": "/api/orders/4",
+    "status": 200,
+    "response": {
+      "order": {
+        "id": 4,
+        "user_id": 6,
+        "status": "delivered",
+        "total_cents": 25000,
+        "currency": "RUB",
+        "assembly_started": false,
+        "promo_code": null,
+        "discount_cents": 0,
+        "delivery_region": "A",
+        "shipping_address": {
+          "city": "City-A",
+          "region": "A",
+          "street": "Main st 1"
+        },
+        "created_at": "2026-12-17T12:11:28.944Z",
+        "user_email": "c1_mxriqlur@example.com",
+        "items": [
+          {
+            "product_id": 2,
+            "product_name": "P2",
+            "price_cents": 25000,
+            "quantity": 1,
+            "refunded_quantity": 0
+          }
+        ]
+      }
+    }
+  },
+  {
+    "scenario": "S11",
+    "method": "GET",
+    "path": "/api/cart",
+    "status": 200,
+    "response": {
+      "items": [],
+      "total_cents": 0,
+      "currency": null
+    }
+  },
+  {
+    "scenario": "S11",
+    "method": "POST",
+    "path": "/api/cart",
+    "body": {
+      "product_id": 1,
+      "quantity": 1
+    },
+    "status": 201,
+    "response": {
+      "items": [
+        {
+          "product_id": 1,
+          "quantity": 1,
+          "name": "P1",
+          "price_cents": 100000,
+          "currency": "RUB",
+          "stock": 99
+        }
+      ],
+      "total_cents": 100000,
+      "currency": "RUB"
+    }
+  },
+  {
+    "scenario": "S11",
+    "method": "POST",
+    "path": "/api/cart",
+    "body": {
+      "product_id": 5,
+      "quantity": 1
+    },
+    "status": 409,
+    "response": {
+      "error": "cart contains items in RUB; cannot add USD product"
+    }
+  },
+  {
+    "scenario": "S11",
+    "method": "GET",
+    "path": "/api/cart",
+    "status": 200,
+    "response": {
+      "items": [
+        {
+          "product_id": 1,
+          "quantity": 1,
+          "name": "P1",
+          "price_cents": 100000,
+          "currency": "RUB",
+          "stock": 99
+        }
+      ],
+      "total_cents": 100000,
+      "currency": "RUB"
+    }
+  },
+  {
+    "scenario": "S11",
+    "method": "DELETE",
+    "path": "/api/cart/1",
+    "status": 200,
+    "response": {
+      "items": [],
+      "total_cents": 0,
+      "currency": null
+    }
+  },
+  {
+    "scenario": "S12",
+    "method": "GET",
+    "path": "/api/cart",
+    "status": 200,
+    "response": {
+      "items": [],
+      "total_cents": 0,
+      "currency": null
+    }
+  },
+  {
+    "scenario": "S12",
+    "method": "POST",
+    "path": "/api/cart",
+    "body": {
+      "product_id": 5,
+      "quantity": 1
+    },
+    "status": 201,
+    "response": {
+      "items": [
+        {
+          "product_id": 5,
+          "quantity": 1,
+          "name": "U1",
+          "price_cents": 1000,
+          "currency": "USD",
+          "stock": 100
+        }
+      ],
+      "total_cents": 1000,
+      "currency": "USD"
+    }
+  },
+  {
+    "scenario": "S12",
+    "method": "POST",
+    "path": "/api/orders",
+    "body": {
+      "shipping_address": {
+        "region": "A",
+        "city": "City-A",
+        "street": "Main st 1"
+      }
+    },
+    "status": 201,
+    "response": {
+      "order": {
+        "id": 5,
+        "user_id": 6,
+        "status": "awaiting_payment",
+        "total_cents": 1000,
+        "currency": "USD",
+        "assembly_started": false,
+        "promo_code": null,
+        "discount_cents": 0,
+        "delivery_region": "A",
+        "shipping_address": {
+          "city": "City-A",
+          "region": "A",
+          "street": "Main st 1"
+        },
+        "created_at": "2026-12-17T12:11:28.989Z",
+        "user_email": "c1_mxriqlur@example.com",
+        "items": [
+          {
+            "product_id": 5,
+            "product_name": "U1",
+            "price_cents": 1000,
+            "quantity": 1,
+            "refunded_quantity": 0
+          }
+        ]
+      }
+    }
+  },
+  {
+    "scenario": "S12",
+    "method": "POST",
+    "path": "/api/orders/5/pay",
+    "body": {
+      "method": "card",
+      "card_number": "4111111111111111"
+    },
+    "status": 200,
+    "response": {
+      "order": {
+        "id": 5,
+        "user_id": 6,
+        "status": "paid",
+        "total_cents": 1000,
+        "currency": "USD",
+        "assembly_started": false,
+        "promo_code": null,
+        "discount_cents": 0,
+        "delivery_region": "A",
+        "shipping_address": {
+          "city": "City-A",
+          "region": "A",
+          "street": "Main st 1"
+        },
+        "created_at": "2026-12-17T12:11:28.989Z",
+        "user_email": "c1_mxriqlur@example.com",
+        "items": [
+          {
+            "product_id": 5,
+            "product_name": "U1",
+            "price_cents": 1000,
+            "quantity": 1,
+            "refunded_quantity": 0
+          }
+        ]
+      },
+      "payment": {
+        "status": "success",
+        "method": "card",
+        "amount_cents": 1000,
+        "gateway_ref": "gw-5-1797509489012"
+      },
+      "paid_cents": 1000,
+      "remaining_cents": 0,
+      "fully_paid": true
+    }
+  },
+  {
+    "scenario": "S12",
+    "method": "GET",
+    "path": "/api/payments",
+    "status": 200,
+    "response": {
+      "payments": [
+        {
+          "id": 1,
+          "order_id": 1,
+          "order_status": "cancelled",
+          "total_cents": 200000,
+          "order_currency": "RUB",
+          "delivery_region": "A",
+          "amount_cents": 200000,
+          "method": "card",
+          "currency": "RUB",
+          "status": "success",
+          "gateway_ref": "gw-1-1797509488857",
+          "created_at": "2026-12-17T12:11:28.858Z",
+          "user_id": 6,
+          "user_email": "c1_mxriqlur@example.com"
+        },
+        {
+          "id": 2,
+          "order_id": 3,
+          "order_status": "paid",
+          "total_cents": 100000,
+          "order_currency": "RUB",
+          "delivery_region": "A",
+          "amount_cents": 100000,
+          "method": "paypal",
+          "currency": "RUB",
+          "status": "success",
+          "gateway_ref": "pptx-pp-3-1797509488904",
+          "created_at": "2026-12-17T12:11:28.920Z",
+          "user_id": 6,
+          "user_email": "c1_mxriqlur@example.com"
+        },
+        {
+          "id": 3,
+          "order_id": 4,
+          "order_status": "delivered",
+          "total_cents": 25000,
+          "order_currency": "RUB",
+          "delivery_region": "A",
+          "amount_cents": 25000,
+          "method": "card",
+          "currency": "RUB",
+          "status": "success",
+          "gateway_ref": "gw-4-1797509488966",
+          "created_at": "2026-12-17T12:11:28.967Z",
+          "user_id": 6,
+          "user_email": "c1_mxriqlur@example.com"
+        },
+        {
+          "id": 4,
+          "order_id": 5,
+          "order_status": "paid",
+          "total_cents": 1000,
+          "order_currency": "USD",
+          "delivery_region": "A",
+          "amount_cents": 1000,
+          "method": "card",
+          "currency": "USD",
+          "status": "success",
+          "gateway_ref": "gw-5-1797509489012",
+          "created_at": "2026-12-17T12:11:29.013Z",
+          "user_id": 6,
+          "user_email": "c1_mxriqlur@example.com"
+        }
+      ]
+    }
+  },
+  {
+    "scenario": "S13",
+    "method": "GET",
+    "path": "/api/orders",
+    "status": 200,
+    "response": {
+      "orders": [
+        {
+          "id": 1,
+          "user_id": 6,
+          "status": "cancelled",
+          "total_cents": 200000,
+          "currency": "RUB",
+          "assembly_started": false,
+          "promo_code": null,
+          "discount_cents": 0,
+          "delivery_region": "A",
+          "created_at": "2026-12-17T12:11:28.820Z",
+          "user_email": "c1_mxriqlur@example.com"
+        },
+        {
+          "id": 2,
+          "user_id": 6,
+          "status": "cancelled",
+          "total_cents": 25000,
+          "currency": "RUB",
+          "assembly_started": false,
+          "promo_code": null,
+          "discount_cents": 0,
+          "delivery_region": "A",
+          "created_at": "2026-12-17T12:11:28.869Z",
+          "user_email": "c1_mxriqlur@example.com"
+        },
+        {
+          "id": 3,
+          "user_id": 6,
+          "status": "paid",
+          "total_cents": 100000,
+          "currency": "RUB",
+          "assembly_started": false,
+          "promo_code": null,
+          "discount_cents": 0,
+          "delivery_region": "A",
+          "created_at": "2026-12-17T12:11:28.889Z",
+          "user_email": "c1_mxriqlur@example.com"
+        },
+        {
+          "id": 4,
+          "user_id": 6,
+          "status": "delivered",
+          "total_cents": 25000,
+          "currency": "RUB",
+          "assembly_started": false,
+          "promo_code": null,
+          "discount_cents": 0,
+          "delivery_region": "A",
+          "created_at": "2026-12-17T12:11:28.944Z",
+          "user_email": "c1_mxriqlur@example.com"
+        },
+        {
+          "id": 5,
+          "user_id": 6,
+          "status": "paid",
+          "total_cents": 1000,
+          "currency": "USD",
+          "assembly_started": false,
+          "promo_code": null,
+          "discount_cents": 0,
+          "delivery_region": "A",
+          "created_at": "2026-12-17T12:11:28.989Z",
+          "user_email": "c1_mxriqlur@example.com"
+        }
+      ]
+    }
+  },
+  {
+    "scenario": "S13",
+    "method": "GET",
+    "path": "/api/orders/1",
+    "status": 200,
+    "response": {
+      "order": {
+        "id": 1,
+        "user_id": 6,
+        "status": "cancelled",
+        "total_cents": 200000,
+        "currency": "RUB",
+        "assembly_started": false,
+        "promo_code": null,
+        "discount_cents": 0,
+        "delivery_region": "A",
+        "shipping_address": {
+          "city": "City-A",
+          "region": "A",
+          "street": "Main st 1"
+        },
+        "created_at": "2026-12-17T12:11:28.820Z",
+        "user_email": "c1_mxriqlur@example.com",
+        "items": [
+          {
+            "product_id": 1,
+            "product_name": "P1",
+            "price_cents": 100000,
+            "quantity": 2,
+            "refunded_quantity": 0
+          }
+        ]
+      }
+    }
+  },
+  {
+    "scenario": "S13",
+    "method": "GET",
+    "path": "/api/payments",
+    "status": 200,
+    "response": {
+      "payments": [
+        {
+          "id": 1,
+          "order_id": 1,
+          "order_status": "cancelled",
+          "total_cents": 200000,
+          "order_currency": "RUB",
+          "delivery_region": "A",
+          "amount_cents": 200000,
+          "method": "card",
+          "currency": "RUB",
+          "status": "success",
+          "gateway_ref": "gw-1-1797509488857",
+          "created_at": "2026-12-17T12:11:28.858Z",
+          "user_id": 6,
+          "user_email": "c1_mxriqlur@example.com"
+        },
+        {
+          "id": 2,
+          "order_id": 3,
+          "order_status": "paid",
+          "total_cents": 100000,
+          "order_currency": "RUB",
+          "delivery_region": "A",
+          "amount_cents": 100000,
+          "method": "paypal",
+          "currency": "RUB",
+          "status": "success",
+          "gateway_ref": "pptx-pp-3-1797509488904",
+          "created_at": "2026-12-17T12:11:28.920Z",
+          "user_id": 6,
+          "user_email": "c1_mxriqlur@example.com"
+        },
+        {
+          "id": 3,
+          "order_id": 4,
+          "order_status": "delivered",
+          "total_cents": 25000,
+          "order_currency": "RUB",
+          "delivery_region": "A",
+          "amount_cents": 25000,
+          "method": "card",
+          "currency": "RUB",
+          "status": "success",
+          "gateway_ref": "gw-4-1797509488966",
+          "created_at": "2026-12-17T12:11:28.967Z",
+          "user_id": 6,
+          "user_email": "c1_mxriqlur@example.com"
+        },
+        {
+          "id": 4,
+          "order_id": 5,
+          "order_status": "paid",
+          "total_cents": 1000,
+          "order_currency": "USD",
+          "delivery_region": "A",
+          "amount_cents": 1000,
+          "method": "card",
+          "currency": "USD",
+          "status": "success",
+          "gateway_ref": "gw-5-1797509489012",
+          "created_at": "2026-12-17T12:11:29.013Z",
+          "user_id": 6,
+          "user_email": "c1_mxriqlur@example.com"
+        }
+      ]
+    }
+  },
+  {
+    "scenario": "S14",
+    "method": "GET",
+    "path": "/api/cart",
+    "status": 200,
+    "response": {
+      "items": [],
+      "total_cents": 0,
+      "currency": null
+    }
+  },
+  {
+    "scenario": "S14",
+    "method": "POST",
+    "path": "/api/cart",
+    "body": {
+      "product_id": 2,
+      "quantity": 1
+    },
+    "status": 201,
+    "response": {
+      "items": [
+        {
+          "product_id": 2,
+          "quantity": 1,
+          "name": "P2",
+          "price_cents": 25000,
+          "currency": "RUB",
+          "stock": 99
+        }
+      ],
+      "total_cents": 25000,
+      "currency": "RUB"
+    }
+  },
+  {
+    "scenario": "S14",
+    "method": "POST",
+    "path": "/api/orders",
+    "body": {
+      "shipping_address": {
+        "region": "A",
+        "city": "City-A",
+        "street": "Main st 1"
+      }
+    },
+    "status": 201,
+    "response": {
+      "order": {
+        "id": 6,
+        "user_id": 6,
+        "status": "awaiting_payment",
+        "total_cents": 25000,
+        "currency": "RUB",
+        "assembly_started": false,
+        "promo_code": null,
+        "discount_cents": 0,
+        "delivery_region": "A",
+        "shipping_address": {
+          "city": "City-A",
+          "region": "A",
+          "street": "Main st 1"
+        },
+        "created_at": "2026-12-17T12:11:29.024Z",
+        "user_email": "c1_mxriqlur@example.com",
+        "items": [
+          {
+            "product_id": 2,
+            "product_name": "P2",
+            "price_cents": 25000,
+            "quantity": 1,
+            "refunded_quantity": 0
+          }
+        ]
+      }
+    }
+  },
+  {
+    "scenario": "S14",
+    "method": "POST",
+    "path": "/api/orders/6/pay",
+    "body": {
+      "method": "card",
+      "card_number": "4111111111111111"
+    },
+    "status": 200,
+    "response": {
+      "order": {
+        "id": 6,
+        "user_id": 6,
+        "status": "paid",
+        "total_cents": 25000,
+        "currency": "RUB",
+        "assembly_started": false,
+        "promo_code": null,
+        "discount_cents": 0,
+        "delivery_region": "A",
+        "shipping_address": {
+          "city": "City-A",
+          "region": "A",
+          "street": "Main st 1"
+        },
+        "created_at": "2026-12-17T12:11:29.024Z",
+        "user_email": "c1_mxriqlur@example.com",
+        "items": [
+          {
+            "product_id": 2,
+            "product_name": "P2",
+            "price_cents": 25000,
+            "quantity": 1,
+            "refunded_quantity": 0
+          }
+        ]
+      },
+      "payment": {
+        "status": "success",
+        "method": "card",
+        "amount_cents": 25000,
+        "gateway_ref": "gw-6-1797509489043"
+      },
+      "paid_cents": 25000,
+      "remaining_cents": 0,
+      "fully_paid": true
+    }
+  },
+  {
+    "scenario": "S14",
+    "method": "POST",
+    "path": "/api/orders/6/cancel",
+    "body": {
+      "reason": "support cancel"
+    },
+    "status": 403,
+    "response": {
+      "error": "access denied"
+    }
+  },
+  {
+    "scenario": "S14",
+    "method": "POST",
+    "path": "/api/orders/6/refund-items",
+    "body": {
+      "reason": "partial return",
+      "items": [
+        {
+          "product_id": 2,
+          "quantity": 1
+        }
+      ]
+    },
+    "status": 403,
+    "response": {
+      "error": "only admin or manager can refund order items"
+    }
+  },
+  {
+    "scenario": "S14",
+    "method": "GET",
+    "path": "/api/orders/6",
+    "status": 200,
+    "response": {
+      "order": {
+        "id": 6,
+        "user_id": 6,
+        "status": "paid",
+        "total_cents": 25000,
+        "currency": "RUB",
+        "assembly_started": false,
+        "promo_code": null,
+        "discount_cents": 0,
+        "delivery_region": "A",
+        "shipping_address": {
+          "city": "City-A",
+          "region": "A",
+          "street": "Main st 1"
+        },
+        "created_at": "2026-12-17T12:11:29.024Z",
+        "user_email": "c1_mxriqlur@example.com",
+        "items": [
+          {
+            "product_id": 2,
+            "product_name": "P2",
+            "price_cents": 25000,
+            "quantity": 1,
+            "refunded_quantity": 0
+          }
+        ]
+      }
+    }
+  },
+  {
+    "scenario": "S15",
+    "method": "GET",
+    "path": "/api/cart",
+    "status": 200,
+    "response": {
+      "items": [],
+      "total_cents": 0,
+      "currency": null
+    }
+  },
+  {
+    "scenario": "S15",
+    "method": "POST",
+    "path": "/api/cart",
+    "body": {
+      "product_id": 3,
+      "quantity": 1
+    },
+    "status": 201,
+    "response": {
+      "items": [
+        {
+          "product_id": 3,
+          "quantity": 1,
+          "name": "P3",
+          "price_cents": 3000,
+          "currency": "RUB",
+          "stock": 100
+        }
+      ],
+      "total_cents": 3000,
+      "currency": "RUB"
+    }
+  },
+  {
+    "scenario": "S15",
+    "method": "POST",
+    "path": "/api/orders",
+    "body": {
+      "shipping_address": {
+        "region": "A",
+        "city": "City-A",
+        "street": "Main st 1"
+      }
+    },
+    "status": 201,
+    "response": {
+      "order": {
+        "id": 7,
+        "user_id": 6,
+        "status": "awaiting_payment",
+        "total_cents": 3000,
+        "currency": "RUB",
+        "assembly_started": false,
+        "promo_code": null,
+        "discount_cents": 0,
+        "delivery_region": "A",
+        "shipping_address": {
+          "city": "City-A",
+          "region": "A",
+          "street": "Main st 1"
+        },
+        "created_at": "2026-12-17T12:11:29.053Z",
+        "user_email": "c1_mxriqlur@example.com",
+        "items": [
+          {
+            "product_id": 3,
+            "product_name": "P3",
+            "price_cents": 3000,
+            "quantity": 1,
+            "refunded_quantity": 0
+          }
+        ]
+      }
+    }
+  },
+  {
+    "scenario": "S15",
+    "method": "POST",
+    "path": "/api/orders/7/pay",
+    "body": {
+      "method": "card",
+      "card_number": "4111111111111111"
+    },
+    "status": 422,
+    "response": {
+      "error": "order total 3000 RUB is below the minimum payable amount (10000 RUB cents)"
+    }
+  },
+  {
+    "scenario": "S15",
+    "method": "GET",
+    "path": "/api/cart",
+    "status": 200,
+    "response": {
+      "items": [],
+      "total_cents": 0,
+      "currency": null
+    }
+  },
+  {
+    "scenario": "S15",
+    "method": "POST",
+    "path": "/api/cart",
+    "body": {
+      "product_id": 3,
+      "quantity": 4
+    },
+    "status": 201,
+    "response": {
+      "items": [
+        {
+          "product_id": 3,
+          "quantity": 4,
+          "name": "P3",
+          "price_cents": 3000,
+          "currency": "RUB",
+          "stock": 99
+        }
+      ],
+      "total_cents": 12000,
+      "currency": "RUB"
+    }
+  },
+  {
+    "scenario": "S15",
+    "method": "POST",
+    "path": "/api/orders",
+    "body": {
+      "shipping_address": {
+        "region": "A",
+        "city": "City-A",
+        "street": "Main st 1"
+      }
+    },
+    "status": 201,
+    "response": {
+      "order": {
+        "id": 8,
+        "user_id": 6,
+        "status": "awaiting_payment",
+        "total_cents": 12000,
+        "currency": "RUB",
+        "assembly_started": false,
+        "promo_code": null,
+        "discount_cents": 0,
+        "delivery_region": "A",
+        "shipping_address": {
+          "city": "City-A",
+          "region": "A",
+          "street": "Main st 1"
+        },
+        "created_at": "2026-12-17T12:11:29.060Z",
+        "user_email": "c1_mxriqlur@example.com",
+        "items": [
+          {
+            "product_id": 3,
+            "product_name": "P3",
+            "price_cents": 3000,
+            "quantity": 4,
+            "refunded_quantity": 0
+          }
+        ]
+      }
+    }
+  },
+  {
+    "scenario": "S15",
+    "method": "POST",
+    "path": "/api/orders/8/pay",
+    "body": {
+      "method": "card",
+      "card_number": "4111111111111111"
+    },
+    "status": 200,
+    "response": {
+      "order": {
+        "id": 8,
+        "user_id": 6,
+        "status": "paid",
+        "total_cents": 12000,
+        "currency": "RUB",
+        "assembly_started": false,
+        "promo_code": null,
+        "discount_cents": 0,
+        "delivery_region": "A",
+        "shipping_address": {
+          "city": "City-A",
+          "region": "A",
+          "street": "Main st 1"
+        },
+        "created_at": "2026-12-17T12:11:29.060Z",
+        "user_email": "c1_mxriqlur@example.com",
+        "items": [
+          {
+            "product_id": 3,
+            "product_name": "P3",
+            "price_cents": 3000,
+            "quantity": 4,
+            "refunded_quantity": 0
+          }
+        ]
+      },
+      "payment": {
+        "status": "success",
+        "method": "card",
+        "amount_cents": 12000,
+        "gateway_ref": "gw-8-1797509489074"
+      },
+      "paid_cents": 12000,
+      "remaining_cents": 0,
+      "fully_paid": true
+    }
+  },
+  {
+    "scenario": "S16",
+    "method": "GET",
+    "path": "/api/cart",
+    "status": 200,
+    "response": {
+      "items": [],
+      "total_cents": 0,
+      "currency": null
+    }
+  },
+  {
+    "scenario": "S16",
+    "method": "POST",
+    "path": "/api/cart",
+    "body": {
+      "product_id": 2,
+      "quantity": 1
+    },
+    "status": 201,
+    "response": {
+      "items": [
+        {
+          "product_id": 2,
+          "quantity": 1,
+          "name": "P2",
+          "price_cents": 25000,
+          "currency": "RUB",
+          "stock": 98
+        }
+      ],
+      "total_cents": 25000,
+      "currency": "RUB"
+    }
+  },
+  {
+    "scenario": "S16",
+    "method": "POST",
+    "path": "/api/orders",
+    "body": {
+      "shipping_address": {
+        "region": "A",
+        "city": "City-A",
+        "street": "Main st 1"
+      }
+    },
+    "status": 201,
+    "response": {
+      "order": {
+        "id": 9,
+        "user_id": 6,
+        "status": "awaiting_payment",
+        "total_cents": 25000,
+        "currency": "RUB",
+        "assembly_started": false,
+        "promo_code": null,
+        "discount_cents": 0,
+        "delivery_region": "A",
+        "shipping_address": {
+          "city": "City-A",
+          "region": "A",
+          "street": "Main st 1"
+        },
+        "created_at": "2026-12-17T12:11:29.081Z",
+        "user_email": "c1_mxriqlur@example.com",
+        "items": [
+          {
+            "product_id": 2,
+            "product_name": "P2",
+            "price_cents": 25000,
+            "quantity": 1,
+            "refunded_quantity": 0
+          }
+        ]
+      }
+    }
+  },
+  {
+    "scenario": "S16",
+    "method": "POST",
+    "path": "/api/orders/9/pay",
+    "body": {
+      "method": "card",
+      "card_number": "4111111111111111"
+    },
+    "status": 200,
+    "response": {
+      "order": {
+        "id": 9,
+        "user_id": 6,
+        "status": "paid",
+        "total_cents": 25000,
+        "currency": "RUB",
+        "assembly_started": false,
+        "promo_code": null,
+        "discount_cents": 0,
+        "delivery_region": "A",
+        "shipping_address": {
+          "city": "City-A",
+          "region": "A",
+          "street": "Main st 1"
+        },
+        "created_at": "2026-12-17T12:11:29.081Z",
+        "user_email": "c1_mxriqlur@example.com",
+        "items": [
+          {
+            "product_id": 2,
+            "product_name": "P2",
+            "price_cents": 25000,
+            "quantity": 1,
+            "refunded_quantity": 0
+          }
+        ]
+      },
+      "payment": {
+        "status": "success",
+        "method": "card",
+        "amount_cents": 25000,
+        "gateway_ref": "gw-9-1797509489104"
+      },
+      "paid_cents": 25000,
+      "remaining_cents": 0,
+      "fully_paid": true
+    }
+  },
+  {
+    "scenario": "S16",
+    "method": "POST",
+    "path": "/api/orders/9/start-assembly",
+    "status": 200,
+    "response": {
+      "order": {
+        "id": 9,
+        "user_id": 6,
+        "status": "paid",
+        "total_cents": 25000,
+        "currency": "RUB",
+        "assembly_started": true,
+        "promo_code": null,
+        "discount_cents": 0,
+        "delivery_region": "A",
+        "shipping_address": {
+          "city": "City-A",
+          "region": "A",
+          "street": "Main st 1"
+        },
+        "created_at": "2026-12-17T12:11:29.081Z",
+        "user_email": "c1_mxriqlur@example.com",
+        "items": [
+          {
+            "product_id": 2,
+            "product_name": "P2",
+            "price_cents": 25000,
+            "quantity": 1,
+            "refunded_quantity": 0
+          }
+        ]
+      }
+    }
+  },
+  {
+    "scenario": "S16",
+    "method": "POST",
+    "path": "/api/orders/9/cancel",
+    "body": {
+      "reason": "want to cancel"
+    },
+    "status": 409,
+    "response": {
+      "error": "order cannot be cancelled: assembly already started"
+    }
+  },
+  {
+    "scenario": "S16",
+    "method": "POST",
+    "path": "/api/orders/9/cancel",
+    "body": {
+      "reason": "admin cancel"
+    },
+    "status": 409,
+    "response": {
+      "error": "order cannot be cancelled: assembly already started"
+    }
+  },
+  {
+    "scenario": "S16",
+    "method": "GET",
+    "path": "/api/orders/9",
+    "status": 200,
+    "response": {
+      "order": {
+        "id": 9,
+        "user_id": 6,
+        "status": "paid",
+        "total_cents": 25000,
+        "currency": "RUB",
+        "assembly_started": true,
+        "promo_code": null,
+        "discount_cents": 0,
+        "delivery_region": "A",
+        "shipping_address": {
+          "city": "City-A",
+          "region": "A",
+          "street": "Main st 1"
+        },
+        "created_at": "2026-12-17T12:11:29.081Z",
+        "user_email": "c1_mxriqlur@example.com",
+        "items": [
+          {
+            "product_id": 2,
+            "product_name": "P2",
+            "price_cents": 25000,
+            "quantity": 1,
+            "refunded_quantity": 0
+          }
+        ]
+      }
+    }
+  },
+  {
+    "scenario": "S17",
+    "method": "GET",
+    "path": "/api/cart",
+    "status": 200,
+    "response": {
+      "items": [],
+      "total_cents": 0,
+      "currency": null
+    }
+  },
+  {
+    "scenario": "S17",
+    "method": "POST",
+    "path": "/api/cart",
+    "body": {
+      "product_id": 2,
+      "quantity": 1
+    },
+    "status": 201,
+    "response": {
+      "items": [
+        {
+          "product_id": 2,
+          "quantity": 1,
+          "name": "P2",
+          "price_cents": 25000,
+          "currency": "RUB",
+          "stock": 97
+        }
+      ],
+      "total_cents": 25000,
+      "currency": "RUB"
+    }
+  },
+  {
+    "scenario": "S17",
+    "method": "POST",
+    "path": "/api/orders",
+    "body": {
+      "shipping_address": {
+        "region": "A",
+        "city": "City-A",
+        "street": "Main st 1"
+      }
+    },
+    "status": 201,
+    "response": {
+      "order": {
+        "id": 10,
+        "user_id": 6,
+        "status": "awaiting_payment",
+        "total_cents": 25000,
+        "currency": "RUB",
+        "assembly_started": false,
+        "promo_code": null,
+        "discount_cents": 0,
+        "delivery_region": "A",
+        "shipping_address": {
+          "city": "City-A",
+          "region": "A",
+          "street": "Main st 1"
+        },
+        "created_at": "2026-12-17T12:11:29.119Z",
+        "user_email": "c1_mxriqlur@example.com",
+        "items": [
+          {
+            "product_id": 2,
+            "product_name": "P2",
+            "price_cents": 25000,
+            "quantity": 1,
+            "refunded_quantity": 0
+          }
+        ]
+      }
+    }
+  },
+  {
+    "scenario": "S17",
+    "method": "POST",
+    "path": "/api/orders/10/start-assembly",
+    "status": 200,
+    "response": {
+      "order": {
+        "id": 10,
+        "user_id": 6,
+        "status": "awaiting_payment",
+        "total_cents": 25000,
+        "currency": "RUB",
+        "assembly_started": true,
+        "promo_code": null,
+        "discount_cents": 0,
+        "delivery_region": "A",
+        "shipping_address": {
+          "city": "City-A",
+          "region": "A",
+          "street": "Main st 1"
+        },
+        "created_at": "2026-12-17T12:11:29.119Z",
+        "user_email": "c1_mxriqlur@example.com",
+        "items": [
+          {
+            "product_id": 2,
+            "product_name": "P2",
+            "price_cents": 25000,
+            "quantity": 1,
+            "refunded_quantity": 0
+          }
+        ]
+      }
+    }
+  },
+  {
+    "scenario": "S17",
+    "method": "POST",
+    "path": "/api/orders/10/cancel",
+    "body": {
+      "reason": "want to cancel"
+    },
+    "status": 409,
+    "response": {
+      "error": "order cannot be cancelled: assembly already started"
+    }
+  },
+  {
+    "scenario": "S17",
+    "method": "GET",
+    "path": "/api/orders/10",
+    "status": 200,
+    "response": {
+      "order": {
+        "id": 10,
+        "user_id": 6,
+        "status": "awaiting_payment",
+        "total_cents": 25000,
+        "currency": "RUB",
+        "assembly_started": true,
+        "promo_code": null,
+        "discount_cents": 0,
+        "delivery_region": "A",
+        "shipping_address": {
+          "city": "City-A",
+          "region": "A",
+          "street": "Main st 1"
+        },
+        "created_at": "2026-12-17T12:11:29.119Z",
+        "user_email": "c1_mxriqlur@example.com",
+        "items": [
+          {
+            "product_id": 2,
+            "product_name": "P2",
+            "price_cents": 25000,
+            "quantity": 1,
+            "refunded_quantity": 0
+          }
+        ]
+      }
+    }
+  },
+  {
+    "scenario": "S18",
+    "method": "GET",
+    "path": "/api/cart",
+    "status": 200,
+    "response": {
+      "items": [],
+      "total_cents": 0,
+      "currency": null
+    }
+  },
+  {
+    "scenario": "S18",
+    "method": "POST",
+    "path": "/api/cart",
+    "body": {
+      "product_id": 2,
+      "quantity": 1
+    },
+    "status": 201,
+    "response": {
+      "items": [
+        {
+          "product_id": 2,
+          "quantity": 1,
+          "name": "P2",
+          "price_cents": 25000,
+          "currency": "RUB",
+          "stock": 96
+        }
+      ],
+      "total_cents": 25000,
+      "currency": "RUB"
+    }
+  },
+  {
+    "scenario": "S18",
+    "method": "POST",
+    "path": "/api/orders",
+    "body": {
+      "shipping_address": {
+        "region": "A",
+        "city": "City-A",
+        "street": "Main st 1"
+      }
+    },
+    "status": 201,
+    "response": {
+      "order": {
+        "id": 11,
+        "user_id": 6,
+        "status": "awaiting_payment",
+        "total_cents": 25000,
+        "currency": "RUB",
+        "assembly_started": false,
+        "promo_code": null,
+        "discount_cents": 0,
+        "delivery_region": "A",
+        "shipping_address": {
+          "city": "City-A",
+          "region": "A",
+          "street": "Main st 1"
+        },
+        "created_at": "2026-12-17T12:11:29.130Z",
+        "user_email": "c1_mxriqlur@example.com",
+        "items": [
+          {
+            "product_id": 2,
+            "product_name": "P2",
+            "price_cents": 25000,
+            "quantity": 1,
+            "refunded_quantity": 0
+          }
+        ]
+      }
+    }
+  },
+  {
+    "scenario": "S18",
+    "method": "POST",
+    "path": "/api/orders/11/pay",
+    "body": {
+      "method": "card",
+      "card_number": "4111111111111111"
+    },
+    "status": 200,
+    "response": {
+      "order": {
+        "id": 11,
+        "user_id": 6,
+        "status": "paid",
+        "total_cents": 25000,
+        "currency": "RUB",
+        "assembly_started": false,
+        "promo_code": null,
+        "discount_cents": 0,
+        "delivery_region": "A",
+        "shipping_address": {
+          "city": "City-A",
+          "region": "A",
+          "street": "Main st 1"
+        },
+        "created_at": "2026-12-17T12:11:29.130Z",
+        "user_email": "c1_mxriqlur@example.com",
+        "items": [
+          {
+            "product_id": 2,
+            "product_name": "P2",
+            "price_cents": 25000,
+            "quantity": 1,
+            "refunded_quantity": 0
+          }
+        ]
+      },
+      "payment": {
+        "status": "success",
+        "method": "card",
+        "amount_cents": 25000,
+        "gateway_ref": "gw-11-1797509489151"
+      },
+      "paid_cents": 25000,
+      "remaining_cents": 0,
+      "fully_paid": true
+    }
+  },
+  {
+    "scenario": "S18",
+    "method": "POST",
+    "path": "/api/orders/11/cancel",
+    "body": {},
+    "status": 400,
+    "response": {
+      "error": "cancellation reason is required"
+    }
+  },
+  {
+    "scenario": "S18",
+    "method": "POST",
+    "path": "/api/orders/11/cancel",
+    "body": {
+      "reason": "   "
+    },
+    "status": 400,
+    "response": {
+      "error": "cancellation reason is required"
+    }
+  },
+  {
+    "scenario": "S18",
+    "method": "GET",
+    "path": "/api/orders/11",
+    "status": 200,
+    "response": {
+      "order": {
+        "id": 11,
+        "user_id": 6,
+        "status": "paid",
+        "total_cents": 25000,
+        "currency": "RUB",
+        "assembly_started": false,
+        "promo_code": null,
+        "discount_cents": 0,
+        "delivery_region": "A",
+        "shipping_address": {
+          "city": "City-A",
+          "region": "A",
+          "street": "Main st 1"
+        },
+        "created_at": "2026-12-17T12:11:29.130Z",
+        "user_email": "c1_mxriqlur@example.com",
+        "items": [
+          {
+            "product_id": 2,
+            "product_name": "P2",
+            "price_cents": 25000,
+            "quantity": 1,
+            "refunded_quantity": 0
+          }
+        ]
+      }
+    }
+  },
+  {
+    "scenario": "S18",
+    "method": "POST",
+    "path": "/api/orders/11/cancel",
+    "body": {
+      "reason": "передумал"
+    },
+    "status": 200,
+    "response": {
+      "order": {
+        "id": 11,
+        "user_id": 6,
+        "status": "cancelled",
+        "total_cents": 25000,
+        "currency": "RUB",
+        "assembly_started": false,
+        "promo_code": null,
+        "discount_cents": 0,
+        "delivery_region": "A",
+        "shipping_address": {
+          "city": "City-A",
+          "region": "A",
+          "street": "Main st 1"
+        },
+        "created_at": "2026-12-17T12:11:29.130Z",
+        "user_email": "c1_mxriqlur@example.com",
+        "items": [
+          {
+            "product_id": 2,
+            "product_name": "P2",
+            "price_cents": 25000,
+            "quantity": 1,
+            "refunded_quantity": 0
+          }
+        ]
+      },
+      "refunds": [
+        {
+          "method": "card",
+          "amount_cents": 25000,
+          "currency": "RUB",
+          "gateway_ref": "rf-11-1797509489166",
+          "reason": "передумал"
+        }
+      ],
+      "notification": {
+        "sent": true,
+        "id": 3,
+        "to": "c1_mxriqlur@example.com"
+      }
+    }
+  },
+  {
+    "scenario": "S19",
+    "method": "GET",
+    "path": "/api/cart",
+    "status": 200,
+    "response": {
+      "items": [],
+      "total_cents": 0,
+      "currency": null
+    }
+  },
+  {
+    "scenario": "S19",
+    "method": "POST",
+    "path": "/api/cart",
+    "body": {
+      "product_id": 4,
+      "quantity": 2
+    },
+    "status": 201,
+    "response": {
+      "items": [
+        {
+          "product_id": 4,
+          "quantity": 2,
+          "name": "P4",
+          "price_cents": 300000,
+          "currency": "RUB",
+          "stock": 100
+        }
+      ],
+      "total_cents": 600000,
+      "currency": "RUB"
+    }
+  },
+  {
+    "scenario": "S19",
+    "method": "POST",
+    "path": "/api/orders",
+    "body": {
+      "shipping_address": {
+        "region": "A",
+        "city": "City-A",
+        "street": "Main st 1"
+      }
+    },
+    "status": 201,
+    "response": {
+      "order": {
+        "id": 12,
+        "user_id": 6,
+        "status": "awaiting_payment",
+        "total_cents": 540000,
+        "currency": "RUB",
+        "assembly_started": false,
+        "promo_code": null,
+        "discount_cents": 60000,
+        "delivery_region": "A",
+        "shipping_address": {
+          "city": "City-A",
+          "region": "A",
+          "street": "Main st 1"
+        },
+        "created_at": "2026-12-17T12:11:29.173Z",
+        "user_email": "c1_mxriqlur@example.com",
+        "items": [
+          {
+            "product_id": 4,
+            "product_name": "P4",
+            "price_cents": 300000,
+            "quantity": 2,
+            "refunded_quantity": 0
+          }
+        ]
+      }
+    }
+  },
+  {
+    "scenario": "S20",
+    "method": "GET",
+    "path": "/api/cart",
+    "status": 200,
+    "response": {
+      "items": [],
+      "total_cents": 0,
+      "currency": null
+    }
+  },
+  {
+    "scenario": "S20",
+    "method": "POST",
+    "path": "/api/cart",
+    "body": {
+      "product_id": 1,
+      "quantity": 1
+    },
+    "status": 201,
+    "response": {
+      "items": [
+        {
+          "product_id": 1,
+          "quantity": 1,
+          "name": "P1",
+          "price_cents": 100000,
+          "currency": "RUB",
+          "stock": 99
+        }
+      ],
+      "total_cents": 100000,
+      "currency": "RUB"
+    }
+  },
+  {
+    "scenario": "S20",
+    "method": "POST",
+    "path": "/api/orders",
+    "body": {
+      "shipping_address": {
+        "region": "A",
+        "city": "City-A",
+        "street": "Main st 1"
+      },
+      "promo_code": "SALE20"
+    },
+    "status": 201,
+    "response": {
+      "order": {
+        "id": 13,
+        "user_id": 6,
+        "status": "awaiting_payment",
+        "total_cents": 80000,
+        "currency": "RUB",
+        "assembly_started": false,
+        "promo_code": "SALE20",
+        "discount_cents": 20000,
+        "delivery_region": "A",
+        "shipping_address": {
+          "city": "City-A",
+          "region": "A",
+          "street": "Main st 1"
+        },
+        "created_at": "2026-12-17T12:11:29.179Z",
+        "user_email": "c1_mxriqlur@example.com",
+        "items": [
+          {
+            "product_id": 1,
+            "product_name": "P1",
+            "price_cents": 100000,
+            "quantity": 1,
+            "refunded_quantity": 0
+          }
+        ]
+      }
+    }
+  },
+  {
+    "scenario": "S21",
+    "method": "GET",
+    "path": "/api/cart",
+    "status": 200,
+    "response": {
+      "items": [],
+      "total_cents": 0,
+      "currency": null
+    }
+  },
+  {
+    "scenario": "S21",
+    "method": "POST",
+    "path": "/api/cart",
+    "body": {
+      "product_id": 4,
+      "quantity": 2
+    },
+    "status": 201,
+    "response": {
+      "items": [
+        {
+          "product_id": 4,
+          "quantity": 2,
+          "name": "P4",
+          "price_cents": 300000,
+          "currency": "RUB",
+          "stock": 98
+        }
+      ],
+      "total_cents": 600000,
+      "currency": "RUB"
+    }
+  },
+  {
+    "scenario": "S21",
+    "method": "POST",
+    "path": "/api/orders",
+    "body": {
+      "shipping_address": {
+        "region": "A",
+        "city": "City-A",
+        "street": "Main st 1"
+      },
+      "promo_code": "SALE20"
+    },
+    "status": 201,
+    "response": {
+      "order": {
+        "id": 14,
+        "user_id": 6,
+        "status": "awaiting_payment",
+        "total_cents": 480000,
+        "currency": "RUB",
+        "assembly_started": false,
+        "promo_code": "SALE20",
+        "discount_cents": 120000,
+        "delivery_region": "A",
+        "shipping_address": {
+          "city": "City-A",
+          "region": "A",
+          "street": "Main st 1"
+        },
+        "created_at": "2026-12-17T12:11:29.186Z",
+        "user_email": "c1_mxriqlur@example.com",
+        "items": [
+          {
+            "product_id": 4,
+            "product_name": "P4",
+            "price_cents": 300000,
+            "quantity": 2,
+            "refunded_quantity": 0
+          }
+        ]
+      }
+    }
+  },
+  {
+    "scenario": "S22",
+    "method": "POST",
+    "path": "/api/orders/12/pay",
+    "body": {
+      "method": "card",
+      "card_number": "4111111111111111",
+      "amount_cents": 600000
+    },
+    "status": 400,
+    "response": {
+      "error": "overpayment forbidden: remaining amount is 540000 RUB cents",
+      "remaining_cents": 540000
+    }
+  },
+  {
+    "scenario": "S22",
+    "method": "GET",
+    "path": "/api/orders/12",
+    "status": 200,
+    "response": {
+      "order": {
+        "id": 12,
+        "user_id": 6,
+        "status": "awaiting_payment",
+        "total_cents": 540000,
+        "currency": "RUB",
+        "assembly_started": false,
+        "promo_code": null,
+        "discount_cents": 60000,
+        "delivery_region": "A",
+        "shipping_address": {
+          "city": "City-A",
+          "region": "A",
+          "street": "Main st 1"
+        },
+        "created_at": "2026-12-17T12:11:29.173Z",
+        "user_email": "c1_mxriqlur@example.com",
+        "items": [
+          {
+            "product_id": 4,
+            "product_name": "P4",
+            "price_cents": 300000,
+            "quantity": 2,
+            "refunded_quantity": 0
+          }
+        ]
+      }
+    }
+  },
+  {
+    "scenario": "S22",
+    "method": "POST",
+    "path": "/api/orders/12/pay",
+    "body": {
+      "method": "card",
+      "card_number": "4111111111111111",
+      "amount_cents": 540000
+    },
+    "status": 200,
+    "response": {
+      "order": {
+        "id": 12,
+        "user_id": 6,
+        "status": "paid",
+        "total_cents": 540000,
+        "currency": "RUB",
+        "assembly_started": false,
+        "promo_code": null,
+        "discount_cents": 60000,
+        "delivery_region": "A",
+        "shipping_address": {
+          "city": "City-A",
+          "region": "A",
+          "street": "Main st 1"
+        },
+        "created_at": "2026-12-17T12:11:29.173Z",
+        "user_email": "c1_mxriqlur@example.com",
+        "items": [
+          {
+            "product_id": 4,
+            "product_name": "P4",
+            "price_cents": 300000,
+            "quantity": 2,
+            "refunded_quantity": 0
+          }
+        ]
+      },
+      "payment": {
+        "status": "success",
+        "method": "card",
+        "amount_cents": 540000,
+        "gateway_ref": "gw-12-1797509489212"
+      },
+      "paid_cents": 540000,
+      "remaining_cents": 0,
+      "fully_paid": true
+    }
+  },
+  {
+    "scenario": "S23",
+    "method": "GET",
+    "path": "/api/cart",
+    "status": 200,
+    "response": {
+      "items": [],
+      "total_cents": 0,
+      "currency": null
+    }
+  },
+  {
+    "scenario": "S23",
+    "method": "POST",
+    "path": "/api/cart",
+    "body": {
+      "product_id": 1,
+      "quantity": 1
+    },
+    "status": 201,
+    "response": {
+      "items": [
+        {
+          "product_id": 1,
+          "quantity": 1,
+          "name": "P1",
+          "price_cents": 100000,
+          "currency": "RUB",
+          "stock": 98
+        }
+      ],
+      "total_cents": 100000,
+      "currency": "RUB"
+    }
+  },
+  {
+    "scenario": "S23",
+    "method": "POST",
+    "path": "/api/orders",
+    "body": {
+      "shipping_address": {
+        "region": "A",
+        "city": "City-A",
+        "street": "Main st 1"
+      }
+    },
+    "status": 201,
+    "response": {
+      "order": {
+        "id": 15,
+        "user_id": 6,
+        "status": "awaiting_payment",
+        "total_cents": 100000,
+        "currency": "RUB",
+        "assembly_started": false,
+        "promo_code": null,
+        "discount_cents": 0,
+        "delivery_region": "A",
+        "shipping_address": {
+          "city": "City-A",
+          "region": "A",
+          "street": "Main st 1"
+        },
+        "created_at": "2026-12-17T12:11:29.220Z",
+        "user_email": "c1_mxriqlur@example.com",
+        "items": [
+          {
+            "product_id": 1,
+            "product_name": "P1",
+            "price_cents": 100000,
+            "quantity": 1,
+            "refunded_quantity": 0
+          }
+        ]
+      }
+    }
+  },
+  {
+    "scenario": "S23",
+    "method": "POST",
+    "path": "/api/orders/15/pay",
+    "body": {
+      "method": "card",
+      "card_number": "4111111111111111",
+      "amount_cents": 40000
+    },
+    "status": 200,
+    "response": {
+      "order": {
+        "id": 15,
+        "user_id": 6,
+        "status": "awaiting_payment",
+        "total_cents": 100000,
+        "currency": "RUB",
+        "assembly_started": false,
+        "promo_code": null,
+        "discount_cents": 0,
+        "delivery_region": "A",
+        "shipping_address": {
+          "city": "City-A",
+          "region": "A",
+          "street": "Main st 1"
+        },
+        "created_at": "2026-12-17T12:11:29.220Z",
+        "user_email": "c1_mxriqlur@example.com",
+        "items": [
+          {
+            "product_id": 1,
+            "product_name": "P1",
+            "price_cents": 100000,
+            "quantity": 1,
+            "refunded_quantity": 0
+          }
+        ]
+      },
+      "payment": {
+        "status": "success",
+        "method": "card",
+        "amount_cents": 40000,
+        "gateway_ref": "gw-15-1797509489243"
+      },
+      "paid_cents": 40000,
+      "remaining_cents": 60000,
+      "fully_paid": false
+    }
+  },
+  {
+    "scenario": "S23",
+    "method": "POST",
+    "path": "/api/orders/15/pay",
+    "body": {
+      "method": "paypal",
+      "paypal_email": "buyer@paypal.test",
+      "amount_cents": 60000
+    },
+    "status": 200,
+    "response": {
+      "order": {
+        "id": 15,
+        "user_id": 6,
+        "status": "paid",
+        "total_cents": 100000,
+        "currency": "RUB",
+        "assembly_started": false,
+        "promo_code": null,
+        "discount_cents": 0,
+        "delivery_region": "A",
+        "shipping_address": {
+          "city": "City-A",
+          "region": "A",
+          "street": "Main st 1"
+        },
+        "created_at": "2026-12-17T12:11:29.220Z",
+        "user_email": "c1_mxriqlur@example.com",
+        "items": [
+          {
+            "product_id": 1,
+            "product_name": "P1",
+            "price_cents": 100000,
+            "quantity": 1,
+            "refunded_quantity": 0
+          }
+        ]
+      },
+      "payment": {
+        "status": "success",
+        "method": "paypal",
+        "amount_cents": 60000,
+        "gateway_ref": "pptx-pp-15-1797509489258"
+      },
+      "paid_cents": 100000,
+      "remaining_cents": 0,
+      "fully_paid": true
+    }
+  },
+  {
+    "scenario": "S23",
+    "method": "GET",
+    "path": "/api/payments",
+    "status": 200,
+    "response": {
+      "payments": [
+        {
+          "id": 1,
+          "order_id": 1,
+          "order_status": "cancelled",
+          "total_cents": 200000,
+          "order_currency": "RUB",
+          "delivery_region": "A",
+          "amount_cents": 200000,
+          "method": "card",
+          "currency": "RUB",
+          "status": "success",
+          "gateway_ref": "gw-1-1797509488857",
+          "created_at": "2026-12-17T12:11:28.858Z",
+          "user_id": 6,
+          "user_email": "c1_mxriqlur@example.com"
+        },
+        {
+          "id": 2,
+          "order_id": 3,
+          "order_status": "paid",
+          "total_cents": 100000,
+          "order_currency": "RUB",
+          "delivery_region": "A",
+          "amount_cents": 100000,
+          "method": "paypal",
+          "currency": "RUB",
+          "status": "success",
+          "gateway_ref": "pptx-pp-3-1797509488904",
+          "created_at": "2026-12-17T12:11:28.920Z",
+          "user_id": 6,
+          "user_email": "c1_mxriqlur@example.com"
+        },
+        {
+          "id": 3,
+          "order_id": 4,
+          "order_status": "delivered",
+          "total_cents": 25000,
+          "order_currency": "RUB",
+          "delivery_region": "A",
+          "amount_cents": 25000,
+          "method": "card",
+          "currency": "RUB",
+          "status": "success",
+          "gateway_ref": "gw-4-1797509488966",
+          "created_at": "2026-12-17T12:11:28.967Z",
+          "user_id": 6,
+          "user_email": "c1_mxriqlur@example.com"
+        },
+        {
+          "id": 4,
+          "order_id": 5,
+          "order_status": "paid",
+          "total_cents": 1000,
+          "order_currency": "USD",
+          "delivery_region": "A",
+          "amount_cents": 1000,
+          "method": "card",
+          "currency": "USD",
+          "status": "success",
+          "gateway_ref": "gw-5-1797509489012",
+          "created_at": "2026-12-17T12:11:29.013Z",
+          "user_id": 6,
+          "user_email": "c1_mxriqlur@example.com"
+        },
+        {
+          "id": 5,
+          "order_id": 6,
+          "order_status": "paid",
+          "total_cents": 25000,
+          "order_currency": "RUB",
+          "delivery_region": "A",
+          "amount_cents": 25000,
+          "method": "card",
+          "currency": "RUB",
+          "status": "success",
+          "gateway_ref": "gw-6-1797509489043",
+          "created_at": "2026-12-17T12:11:29.044Z",
+          "user_id": 6,
+          "user_email": "c1_mxriqlur@example.com"
+        },
+        {
+          "id": 6,
+          "order_id": 8,
+          "order_status": "paid",
+          "total_cents": 12000,
+          "order_currency": "RUB",
+          "delivery_region": "A",
+          "amount_cents": 12000,
+          "method": "card",
+          "currency": "RUB",
+          "status": "success",
+          "gateway_ref": "gw-8-1797509489074",
+          "created_at": "2026-12-17T12:11:29.075Z",
+          "user_id": 6,
+          "user_email": "c1_mxriqlur@example.com"
+        },
+        {
+          "id": 7,
+          "order_id": 9,
+          "order_status": "paid",
+          "total_cents": 25000,
+          "order_currency": "RUB",
+          "delivery_region": "A",
+          "amount_cents": 25000,
+          "method": "card",
+          "currency": "RUB",
+          "status": "success",
+          "gateway_ref": "gw-9-1797509489104",
+          "created_at": "2026-12-17T12:11:29.105Z",
+          "user_id": 6,
+          "user_email": "c1_mxriqlur@example.com"
+        },
+        {
+          "id": 8,
+          "order_id": 11,
+          "order_status": "cancelled",
+          "total_cents": 25000,
+          "order_currency": "RUB",
+          "delivery_region": "A",
+          "amount_cents": 25000,
+          "method": "card",
+          "currency": "RUB",
+          "status": "success",
+          "gateway_ref": "gw-11-1797509489151",
+          "created_at": "2026-12-17T12:11:29.152Z",
+          "user_id": 6,
+          "user_email": "c1_mxriqlur@example.com"
+        },
+        {
+          "id": 9,
+          "order_id": 12,
+          "order_status": "paid",
+          "total_cents": 540000,
+          "order_currency": "RUB",
+          "delivery_region": "A",
+          "amount_cents": 540000,
+          "method": "card",
+          "currency": "RUB",
+          "status": "success",
+          "gateway_ref": "gw-12-1797509489212",
+          "created_at": "2026-12-17T12:11:29.213Z",
+          "user_id": 6,
+          "user_email": "c1_mxriqlur@example.com"
+        },
+        {
+          "id": 10,
+          "order_id": 15,
+          "order_status": "paid",
+          "total_cents": 100000,
+          "order_currency": "RUB",
+          "delivery_region": "A",
+          "amount_cents": 40000,
+          "method": "card",
+          "currency": "RUB",
+          "status": "success",
+          "gateway_ref": "gw-15-1797509489243",
+          "created_at": "2026-12-17T12:11:29.244Z",
+          "user_id": 6,
+          "user_email": "c1_mxriqlur@example.com"
+        },
+        {
+          "id": 11,
+          "order_id": 15,
+          "order_status": "paid",
+          "total_cents": 100000,
+          "order_currency": "RUB",
+          "delivery_region": "A",
+          "amount_cents": 60000,
+          "method": "paypal",
+          "currency": "RUB",
+          "status": "success",
+          "gateway_ref": "pptx-pp-15-1797509489258",
+          "created_at": "2026-12-17T12:11:29.274Z",
+          "user_id": 6,
+          "user_email": "c1_mxriqlur@example.com"
+        }
+      ]
+    }
+  },
+  {
+    "scenario": "S24",
+    "method": "GET",
+    "path": "/api/cart",
+    "status": 200,
+    "response": {
+      "items": [],
+      "total_cents": 0,
+      "currency": null
+    }
+  },
+  {
+    "scenario": "S24",
+    "method": "POST",
+    "path": "/api/cart",
+    "body": {
+      "product_id": 1,
+      "quantity": 1
+    },
+    "status": 201,
+    "response": {
+      "items": [
+        {
+          "product_id": 1,
+          "quantity": 1,
+          "name": "P1",
+          "price_cents": 100000,
+          "currency": "RUB",
+          "stock": 97
+        }
+      ],
+      "total_cents": 100000,
+      "currency": "RUB"
+    }
+  },
+  {
+    "scenario": "S24",
+    "method": "POST",
+    "path": "/api/orders",
+    "body": {
+      "shipping_address": {
+        "region": "A",
+        "city": "City-A",
+        "street": "Main st 1"
+      }
+    },
+    "status": 201,
+    "response": {
+      "order": {
+        "id": 16,
+        "user_id": 6,
+        "status": "awaiting_payment",
+        "total_cents": 100000,
+        "currency": "RUB",
+        "assembly_started": false,
+        "promo_code": null,
+        "discount_cents": 0,
+        "delivery_region": "A",
+        "shipping_address": {
+          "city": "City-A",
+          "region": "A",
+          "street": "Main st 1"
+        },
+        "created_at": "2026-12-17T12:11:29.282Z",
+        "user_email": "c1_mxriqlur@example.com",
+        "items": [
+          {
+            "product_id": 1,
+            "product_name": "P1",
+            "price_cents": 100000,
+            "quantity": 1,
+            "refunded_quantity": 0
+          }
+        ]
+      }
+    }
+  },
+  {
+    "scenario": "S24",
+    "method": "POST",
+    "path": "/api/orders/16/pay",
+    "body": {
+      "method": "card",
+      "card_number": "4111111111111111",
+      "amount_cents": 70000
+    },
+    "status": 200,
+    "response": {
+      "order": {
+        "id": 16,
+        "user_id": 6,
+        "status": "awaiting_payment",
+        "total_cents": 100000,
+        "currency": "RUB",
+        "assembly_started": false,
+        "promo_code": null,
+        "discount_cents": 0,
+        "delivery_region": "A",
+        "shipping_address": {
+          "city": "City-A",
+          "region": "A",
+          "street": "Main st 1"
+        },
+        "created_at": "2026-12-17T12:11:29.282Z",
+        "user_email": "c1_mxriqlur@example.com",
+        "items": [
+          {
+            "product_id": 1,
+            "product_name": "P1",
+            "price_cents": 100000,
+            "quantity": 1,
+            "refunded_quantity": 0
+          }
+        ]
+      },
+      "payment": {
+        "status": "success",
+        "method": "card",
+        "amount_cents": 70000,
+        "gateway_ref": "gw-16-1797509489304"
+      },
+      "paid_cents": 70000,
+      "remaining_cents": 30000,
+      "fully_paid": false
+    }
+  },
+  {
+    "scenario": "S24",
+    "method": "POST",
+    "path": "/api/orders/16/pay",
+    "body": {
+      "method": "card",
+      "card_number": "4111111111111111",
+      "amount_cents": 40000
+    },
+    "status": 400,
+    "response": {
+      "error": "overpayment forbidden: remaining amount is 30000 RUB cents",
+      "remaining_cents": 30000
+    }
+  },
+  {
+    "scenario": "S24",
+    "method": "GET",
+    "path": "/api/payments",
+    "status": 200,
+    "response": {
+      "payments": [
+        {
+          "id": 1,
+          "order_id": 1,
+          "order_status": "cancelled",
+          "total_cents": 200000,
+          "order_currency": "RUB",
+          "delivery_region": "A",
+          "amount_cents": 200000,
+          "method": "card",
+          "currency": "RUB",
+          "status": "success",
+          "gateway_ref": "gw-1-1797509488857",
+          "created_at": "2026-12-17T12:11:28.858Z",
+          "user_id": 6,
+          "user_email": "c1_mxriqlur@example.com"
+        },
+        {
+          "id": 2,
+          "order_id": 3,
+          "order_status": "paid",
+          "total_cents": 100000,
+          "order_currency": "RUB",
+          "delivery_region": "A",
+          "amount_cents": 100000,
+          "method": "paypal",
+          "currency": "RUB",
+          "status": "success",
+          "gateway_ref": "pptx-pp-3-1797509488904",
+          "created_at": "2026-12-17T12:11:28.920Z",
+          "user_id": 6,
+          "user_email": "c1_mxriqlur@example.com"
+        },
+        {
+          "id": 3,
+          "order_id": 4,
+          "order_status": "delivered",
+          "total_cents": 25000,
+          "order_currency": "RUB",
+          "delivery_region": "A",
+          "amount_cents": 25000,
+          "method": "card",
+          "currency": "RUB",
+          "status": "success",
+          "gateway_ref": "gw-4-1797509488966",
+          "created_at": "2026-12-17T12:11:28.967Z",
+          "user_id": 6,
+          "user_email": "c1_mxriqlur@example.com"
+        },
+        {
+          "id": 4,
+          "order_id": 5,
+          "order_status": "paid",
+          "total_cents": 1000,
+          "order_currency": "USD",
+          "delivery_region": "A",
+          "amount_cents": 1000,
+          "method": "card",
+          "currency": "USD",
+          "status": "success",
+          "gateway_ref": "gw-5-1797509489012",
+          "created_at": "2026-12-17T12:11:29.013Z",
+          "user_id": 6,
+          "user_email": "c1_mxriqlur@example.com"
+        },
+        {
+          "id": 5,
+          "order_id": 6,
+          "order_status": "paid",
+          "total_cents": 25000,
+          "order_currency": "RUB",
+          "delivery_region": "A",
+          "amount_cents": 25000,
+          "method": "card",
+          "currency": "RUB",
+          "status": "success",
+          "gateway_ref": "gw-6-1797509489043",
+          "created_at": "2026-12-17T12:11:29.044Z",
+          "user_id": 6,
+          "user_email": "c1_mxriqlur@example.com"
+        },
+        {
+          "id": 6,
+          "order_id": 8,
+          "order_status": "paid",
+          "total_cents": 12000,
+          "order_currency": "RUB",
+          "delivery_region": "A",
+          "amount_cents": 12000,
+          "method": "card",
+          "currency": "RUB",
+          "status": "success",
+          "gateway_ref": "gw-8-1797509489074",
+          "created_at": "2026-12-17T12:11:29.075Z",
+          "user_id": 6,
+          "user_email": "c1_mxriqlur@example.com"
+        },
+        {
+          "id": 7,
+          "order_id": 9,
+          "order_status": "paid",
+          "total_cents": 25000,
+          "order_currency": "RUB",
+          "delivery_region": "A",
+          "amount_cents": 25000,
+          "method": "card",
+          "currency": "RUB",
+          "status": "success",
+          "gateway_ref": "gw-9-1797509489104",
+          "created_at": "2026-12-17T12:11:29.105Z",
+          "user_id": 6,
+          "user_email": "c1_mxriqlur@example.com"
+        },
+        {
+          "id": 8,
+          "order_id": 11,
+          "order_status": "cancelled",
+          "total_cents": 25000,
+          "order_currency": "RUB",
+          "delivery_region": "A",
+          "amount_cents": 25000,
+          "method": "card",
+          "currency": "RUB",
+          "status": "success",
+          "gateway_ref": "gw-11-1797509489151",
+          "created_at": "2026-12-17T12:11:29.152Z",
+          "user_id": 6,
+          "user_email": "c1_mxriqlur@example.com"
+        },
+        {
+          "id": 9,
+          "order_id": 12,
+          "order_status": "paid",
+          "total_cents": 540000,
+          "order_currency": "RUB",
+          "delivery_region": "A",
+          "amount_cents": 540000,
+          "method": "card",
+          "currency": "RUB",
+          "status": "success",
+          "gateway_ref": "gw-12-1797509489212",
+          "created_at": "2026-12-17T12:11:29.213Z",
+          "user_id": 6,
+          "user_email": "c1_mxriqlur@example.com"
+        },
+        {
+          "id": 10,
+          "order_id": 15,
+          "order_status": "paid",
+          "total_cents": 100000,
+          "order_currency": "RUB",
+          "delivery_region": "A",
+          "amount_cents": 40000,
+          "method": "card",
+          "currency": "RUB",
+          "status": "success",
+          "gateway_ref": "gw-15-1797509489243",
+          "created_at": "2026-12-17T12:11:29.244Z",
+          "user_id": 6,
+          "user_email": "c1_mxriqlur@example.com"
+        },
+        {
+          "id": 11,
+          "order_id": 15,
+          "order_status": "paid",
+          "total_cents": 100000,
+          "order_currency": "RUB",
+          "delivery_region": "A",
+          "amount_cents": 60000,
+          "method": "paypal",
+          "currency": "RUB",
+          "status": "success",
+          "gateway_ref": "pptx-pp-15-1797509489258",
+          "created_at": "2026-12-17T12:11:29.274Z",
+          "user_id": 6,
+          "user_email": "c1_mxriqlur@example.com"
+        },
+        {
+          "id": 12,
+          "order_id": 16,
+          "order_status": "awaiting_payment",
+          "total_cents": 100000,
+          "order_currency": "RUB",
+          "delivery_region": "A",
+          "amount_cents": 70000,
+          "method": "card",
+          "currency": "RUB",
+          "status": "success",
+          "gateway_ref": "gw-16-1797509489304",
+          "created_at": "2026-12-17T12:11:29.305Z",
+          "user_id": 6,
+          "user_email": "c1_mxriqlur@example.com"
+        }
+      ]
+    }
+  },
+  {
+    "scenario": "S24",
+    "method": "GET",
+    "path": "/api/orders/16",
+    "status": 200,
+    "response": {
+      "order": {
+        "id": 16,
+        "user_id": 6,
+        "status": "awaiting_payment",
+        "total_cents": 100000,
+        "currency": "RUB",
+        "assembly_started": false,
+        "promo_code": null,
+        "discount_cents": 0,
+        "delivery_region": "A",
+        "shipping_address": {
+          "city": "City-A",
+          "region": "A",
+          "street": "Main st 1"
+        },
+        "created_at": "2026-12-17T12:11:29.282Z",
+        "user_email": "c1_mxriqlur@example.com",
+        "items": [
+          {
+            "product_id": 1,
+            "product_name": "P1",
+            "price_cents": 100000,
+            "quantity": 1,
+            "refunded_quantity": 0
+          }
+        ]
+      }
+    }
+  },
+  {
+    "scenario": "S25",
+    "method": "POST",
+    "path": "/api/orders/15/cancel",
+    "body": {
+      "reason": "cancel part-paid"
+    },
+    "status": 200,
+    "response": {
+      "order": {
+        "id": 15,
+        "user_id": 6,
+        "status": "cancelled",
+        "total_cents": 100000,
+        "currency": "RUB",
+        "assembly_started": false,
+        "promo_code": null,
+        "discount_cents": 0,
+        "delivery_region": "A",
+        "shipping_address": {
+          "city": "City-A",
+          "region": "A",
+          "street": "Main st 1"
+        },
+        "created_at": "2026-12-17T12:11:29.220Z",
+        "user_email": "c1_mxriqlur@example.com",
+        "items": [
+          {
+            "product_id": 1,
+            "product_name": "P1",
+            "price_cents": 100000,
+            "quantity": 1,
+            "refunded_quantity": 0
+          }
+        ]
+      },
+      "refunds": [
+        {
+          "method": "card",
+          "amount_cents": 40000,
+          "currency": "RUB",
+          "gateway_ref": "rf-15-1797509489319",
+          "reason": "cancel part-paid"
+        },
+        {
+          "method": "paypal",
+          "amount_cents": 60000,
+          "currency": "RUB",
+          "gateway_ref": "pprf-pptx-pp-15-1797509489258",
+          "reason": "cancel part-paid"
+        }
+      ],
+      "notification": {
+        "sent": true,
+        "id": 4,
+        "to": "c1_mxriqlur@example.com"
+      }
+    }
+  },
+  {
+    "scenario": "S26",
+    "method": "GET",
+    "path": "/api/orders",
+    "status": 200,
+    "response": {
+      "orders": []
+    }
+  },
+  {
+    "scenario": "S26",
+    "method": "GET",
+    "path": "/api/orders/1",
+    "status": 403,
+    "response": {
+      "error": "access denied"
+    }
+  },
+  {
+    "scenario": "S26",
+    "method": "GET",
+    "path": "/api/orders",
+    "status": 200,
+    "response": {
+      "orders": [
+        {
+          "id": 1,
+          "user_id": 6,
+          "status": "cancelled",
+          "total_cents": 200000,
+          "currency": "RUB",
+          "assembly_started": false,
+          "promo_code": null,
+          "discount_cents": 0,
+          "delivery_region": "A",
+          "created_at": "2026-12-17T12:11:28.820Z",
+          "user_email": "c1_mxriqlur@example.com"
+        },
+        {
+          "id": 2,
+          "user_id": 6,
+          "status": "cancelled",
+          "total_cents": 25000,
+          "currency": "RUB",
+          "assembly_started": false,
+          "promo_code": null,
+          "discount_cents": 0,
+          "delivery_region": "A",
+          "created_at": "2026-12-17T12:11:28.869Z",
+          "user_email": "c1_mxriqlur@example.com"
+        },
+        {
+          "id": 3,
+          "user_id": 6,
+          "status": "paid",
+          "total_cents": 100000,
+          "currency": "RUB",
+          "assembly_started": false,
+          "promo_code": null,
+          "discount_cents": 0,
+          "delivery_region": "A",
+          "created_at": "2026-12-17T12:11:28.889Z",
+          "user_email": "c1_mxriqlur@example.com"
+        },
+        {
+          "id": 4,
+          "user_id": 6,
+          "status": "delivered",
+          "total_cents": 25000,
+          "currency": "RUB",
+          "assembly_started": false,
+          "promo_code": null,
+          "discount_cents": 0,
+          "delivery_region": "A",
+          "created_at": "2026-12-17T12:11:28.944Z",
+          "user_email": "c1_mxriqlur@example.com"
+        },
+        {
+          "id": 5,
+          "user_id": 6,
+          "status": "paid",
+          "total_cents": 1000,
+          "currency": "USD",
+          "assembly_started": false,
+          "promo_code": null,
+          "discount_cents": 0,
+          "delivery_region": "A",
+          "created_at": "2026-12-17T12:11:28.989Z",
+          "user_email": "c1_mxriqlur@example.com"
+        },
+        {
+          "id": 6,
+          "user_id": 6,
+          "status": "paid",
+          "total_cents": 25000,
+          "currency": "RUB",
+          "assembly_started": false,
+          "promo_code": null,
+          "discount_cents": 0,
+          "delivery_region": "A",
+          "created_at": "2026-12-17T12:11:29.024Z",
+          "user_email": "c1_mxriqlur@example.com"
+        },
+        {
+          "id": 7,
+          "user_id": 6,
+          "status": "awaiting_payment",
+          "total_cents": 3000,
+          "currency": "RUB",
+          "assembly_started": false,
+          "promo_code": null,
+          "discount_cents": 0,
+          "delivery_region": "A",
+          "created_at": "2026-12-17T12:11:29.053Z",
+          "user_email": "c1_mxriqlur@example.com"
+        },
+        {
+          "id": 8,
+          "user_id": 6,
+          "status": "paid",
+          "total_cents": 12000,
+          "currency": "RUB",
+          "assembly_started": false,
+          "promo_code": null,
+          "discount_cents": 0,
+          "delivery_region": "A",
+          "created_at": "2026-12-17T12:11:29.060Z",
+          "user_email": "c1_mxriqlur@example.com"
+        },
+        {
+          "id": 9,
+          "user_id": 6,
+          "status": "paid",
+          "total_cents": 25000,
+          "currency": "RUB",
+          "assembly_started": true,
+          "promo_code": null,
+          "discount_cents": 0,
+          "delivery_region": "A",
+          "created_at": "2026-12-17T12:11:29.081Z",
+          "user_email": "c1_mxriqlur@example.com"
+        },
+        {
+          "id": 10,
+          "user_id": 6,
+          "status": "awaiting_payment",
+          "total_cents": 25000,
+          "currency": "RUB",
+          "assembly_started": true,
+          "promo_code": null,
+          "discount_cents": 0,
+          "delivery_region": "A",
+          "created_at": "2026-12-17T12:11:29.119Z",
+          "user_email": "c1_mxriqlur@example.com"
+        },
+        {
+          "id": 11,
+          "user_id": 6,
+          "status": "cancelled",
+          "total_cents": 25000,
+          "currency": "RUB",
+          "assembly_started": false,
+          "promo_code": null,
+          "discount_cents": 0,
+          "delivery_region": "A",
+          "created_at": "2026-12-17T12:11:29.130Z",
+          "user_email": "c1_mxriqlur@example.com"
+        },
+        {
+          "id": 12,
+          "user_id": 6,
+          "status": "paid",
+          "total_cents": 540000,
+          "currency": "RUB",
+          "assembly_started": false,
+          "promo_code": null,
+          "discount_cents": 60000,
+          "delivery_region": "A",
+          "created_at": "2026-12-17T12:11:29.173Z",
+          "user_email": "c1_mxriqlur@example.com"
+        },
+        {
+          "id": 13,
+          "user_id": 6,
+          "status": "awaiting_payment",
+          "total_cents": 80000,
+          "currency": "RUB",
+          "assembly_started": false,
+          "promo_code": "SALE20",
+          "discount_cents": 20000,
+          "delivery_region": "A",
+          "created_at": "2026-12-17T12:11:29.179Z",
+          "user_email": "c1_mxriqlur@example.com"
+        },
+        {
+          "id": 14,
+          "user_id": 6,
+          "status": "awaiting_payment",
+          "total_cents": 480000,
+          "currency": "RUB",
+          "assembly_started": false,
+          "promo_code": "SALE20",
+          "discount_cents": 120000,
+          "delivery_region": "A",
+          "created_at": "2026-12-17T12:11:29.186Z",
+          "user_email": "c1_mxriqlur@example.com"
+        },
+        {
+          "id": 15,
+          "user_id": 6,
+          "status": "cancelled",
+          "total_cents": 100000,
+          "currency": "RUB",
+          "assembly_started": false,
+          "promo_code": null,
+          "discount_cents": 0,
+          "delivery_region": "A",
+          "created_at": "2026-12-17T12:11:29.220Z",
+          "user_email": "c1_mxriqlur@example.com"
+        },
+        {
+          "id": 16,
+          "user_id": 6,
+          "status": "awaiting_payment",
+          "total_cents": 100000,
+          "currency": "RUB",
+          "assembly_started": false,
+          "promo_code": null,
+          "discount_cents": 0,
+          "delivery_region": "A",
+          "created_at": "2026-12-17T12:11:29.282Z",
+          "user_email": "c1_mxriqlur@example.com"
+        }
+      ]
+    }
+  },
+  {
+    "scenario": "S26",
+    "method": "GET",
+    "path": "/api/orders/1",
+    "status": 200,
+    "response": {
+      "order": {
+        "id": 1,
+        "user_id": 6,
+        "status": "cancelled",
+        "total_cents": 200000,
+        "currency": "RUB",
+        "assembly_started": false,
+        "promo_code": null,
+        "discount_cents": 0,
+        "delivery_region": "A",
+        "shipping_address": {
+          "city": "City-A",
+          "region": "A",
+          "street": "Main st 1"
+        },
+        "created_at": "2026-12-17T12:11:28.820Z",
+        "user_email": "c1_mxriqlur@example.com",
+        "items": [
+          {
+            "product_id": 1,
+            "product_name": "P1",
+            "price_cents": 100000,
+            "quantity": 2,
+            "refunded_quantity": 0
+          }
+        ]
+      }
+    }
+  },
+  {
+    "scenario": "S27",
+    "method": "GET",
+    "path": "/api/cart",
+    "status": 200,
+    "response": {
+      "items": [],
+      "total_cents": 0,
+      "currency": null
+    }
+  },
+  {
+    "scenario": "S27",
+    "method": "POST",
+    "path": "/api/cart",
+    "body": {
+      "product_id": 2,
+      "quantity": 1
+    },
+    "status": 201,
+    "response": {
+      "items": [
+        {
+          "product_id": 2,
+          "quantity": 1,
+          "name": "P2",
+          "price_cents": 25000,
+          "currency": "RUB",
+          "stock": 96
+        }
+      ],
+      "total_cents": 25000,
+      "currency": "RUB"
+    }
+  },
+  {
+    "scenario": "S27",
+    "method": "POST",
+    "path": "/api/orders",
+    "body": {
+      "shipping_address": {
+        "region": "B",
+        "city": "City-B",
+        "street": "Main st 1"
+      }
+    },
+    "status": 201,
+    "response": {
+      "order": {
+        "id": 17,
+        "user_id": 7,
+        "status": "awaiting_payment",
+        "total_cents": 25000,
+        "currency": "RUB",
+        "assembly_started": false,
+        "promo_code": null,
+        "discount_cents": 0,
+        "delivery_region": "B",
+        "shipping_address": {
+          "city": "City-B",
+          "region": "B",
+          "street": "Main st 1"
+        },
+        "created_at": "2026-12-17T12:11:29.347Z",
+        "user_email": "c2_mxriqlur@example.com",
+        "items": [
+          {
+            "product_id": 2,
+            "product_name": "P2",
+            "price_cents": 25000,
+            "quantity": 1,
+            "refunded_quantity": 0
+          }
+        ]
+      }
+    }
+  },
+  {
+    "scenario": "S27",
+    "method": "POST",
+    "path": "/api/orders/17/cancel",
+    "body": {
+      "reason": "admin from other region"
+    },
+    "status": 403,
+    "response": {
+      "error": "order is in another region"
+    }
+  },
+  {
+    "scenario": "S27",
+    "method": "GET",
+    "path": "/api/orders/17",
+    "status": 200,
+    "response": {
+      "order": {
+        "id": 17,
+        "user_id": 7,
+        "status": "awaiting_payment",
+        "total_cents": 25000,
+        "currency": "RUB",
+        "assembly_started": false,
+        "promo_code": null,
+        "discount_cents": 0,
+        "delivery_region": "B",
+        "shipping_address": {
+          "city": "City-B",
+          "region": "B",
+          "street": "Main st 1"
+        },
+        "created_at": "2026-12-17T12:11:29.347Z",
+        "user_email": "c2_mxriqlur@example.com",
+        "items": [
+          {
+            "product_id": 2,
+            "product_name": "P2",
+            "price_cents": 25000,
+            "quantity": 1,
+            "refunded_quantity": 0
+          }
+        ]
+      }
+    }
+  },
+  {
+    "scenario": "S28",
+    "method": "GET",
+    "path": "/api/payments",
+    "status": 200,
+    "response": {
+      "payments": []
+    }
+  },
+  {
+    "scenario": "S28",
+    "method": "GET",
+    "path": "/api/payments",
+    "status": 200,
+    "response": {
+      "payments": [
+        {
+          "id": 1,
+          "order_id": 1,
+          "order_status": "cancelled",
+          "total_cents": 200000,
+          "order_currency": "RUB",
+          "delivery_region": "A",
+          "amount_cents": 200000,
+          "method": "card",
+          "currency": "RUB",
+          "status": "success",
+          "gateway_ref": "gw-1-1797509488857",
+          "created_at": "2026-12-17T12:11:28.858Z",
+          "user_id": 6,
+          "user_email": "c1_mxriqlur@example.com"
+        },
+        {
+          "id": 2,
+          "order_id": 3,
+          "order_status": "paid",
+          "total_cents": 100000,
+          "order_currency": "RUB",
+          "delivery_region": "A",
+          "amount_cents": 100000,
+          "method": "paypal",
+          "currency": "RUB",
+          "status": "success",
+          "gateway_ref": "pptx-pp-3-1797509488904",
+          "created_at": "2026-12-17T12:11:28.920Z",
+          "user_id": 6,
+          "user_email": "c1_mxriqlur@example.com"
+        },
+        {
+          "id": 3,
+          "order_id": 4,
+          "order_status": "delivered",
+          "total_cents": 25000,
+          "order_currency": "RUB",
+          "delivery_region": "A",
+          "amount_cents": 25000,
+          "method": "card",
+          "currency": "RUB",
+          "status": "success",
+          "gateway_ref": "gw-4-1797509488966",
+          "created_at": "2026-12-17T12:11:28.967Z",
+          "user_id": 6,
+          "user_email": "c1_mxriqlur@example.com"
+        },
+        {
+          "id": 4,
+          "order_id": 5,
+          "order_status": "paid",
+          "total_cents": 1000,
+          "order_currency": "USD",
+          "delivery_region": "A",
+          "amount_cents": 1000,
+          "method": "card",
+          "currency": "USD",
+          "status": "success",
+          "gateway_ref": "gw-5-1797509489012",
+          "created_at": "2026-12-17T12:11:29.013Z",
+          "user_id": 6,
+          "user_email": "c1_mxriqlur@example.com"
+        },
+        {
+          "id": 5,
+          "order_id": 6,
+          "order_status": "paid",
+          "total_cents": 25000,
+          "order_currency": "RUB",
+          "delivery_region": "A",
+          "amount_cents": 25000,
+          "method": "card",
+          "currency": "RUB",
+          "status": "success",
+          "gateway_ref": "gw-6-1797509489043",
+          "created_at": "2026-12-17T12:11:29.044Z",
+          "user_id": 6,
+          "user_email": "c1_mxriqlur@example.com"
+        },
+        {
+          "id": 6,
+          "order_id": 8,
+          "order_status": "paid",
+          "total_cents": 12000,
+          "order_currency": "RUB",
+          "delivery_region": "A",
+          "amount_cents": 12000,
+          "method": "card",
+          "currency": "RUB",
+          "status": "success",
+          "gateway_ref": "gw-8-1797509489074",
+          "created_at": "2026-12-17T12:11:29.075Z",
+          "user_id": 6,
+          "user_email": "c1_mxriqlur@example.com"
+        },
+        {
+          "id": 7,
+          "order_id": 9,
+          "order_status": "paid",
+          "total_cents": 25000,
+          "order_currency": "RUB",
+          "delivery_region": "A",
+          "amount_cents": 25000,
+          "method": "card",
+          "currency": "RUB",
+          "status": "success",
+          "gateway_ref": "gw-9-1797509489104",
+          "created_at": "2026-12-17T12:11:29.105Z",
+          "user_id": 6,
+          "user_email": "c1_mxriqlur@example.com"
+        },
+        {
+          "id": 8,
+          "order_id": 11,
+          "order_status": "cancelled",
+          "total_cents": 25000,
+          "order_currency": "RUB",
+          "delivery_region": "A",
+          "amount_cents": 25000,
+          "method": "card",
+          "currency": "RUB",
+          "status": "success",
+          "gateway_ref": "gw-11-1797509489151",
+          "created_at": "2026-12-17T12:11:29.152Z",
+          "user_id": 6,
+          "user_email": "c1_mxriqlur@example.com"
+        },
+        {
+          "id": 9,
+          "order_id": 12,
+          "order_status": "paid",
+          "total_cents": 540000,
+          "order_currency": "RUB",
+          "delivery_region": "A",
+          "amount_cents": 540000,
+          "method": "card",
+          "currency": "RUB",
+          "status": "success",
+          "gateway_ref": "gw-12-1797509489212",
+          "created_at": "2026-12-17T12:11:29.213Z",
+          "user_id": 6,
+          "user_email": "c1_mxriqlur@example.com"
+        },
+        {
+          "id": 10,
+          "order_id": 15,
+          "order_status": "cancelled",
+          "total_cents": 100000,
+          "order_currency": "RUB",
+          "delivery_region": "A",
+          "amount_cents": 40000,
+          "method": "card",
+          "currency": "RUB",
+          "status": "success",
+          "gateway_ref": "gw-15-1797509489243",
+          "created_at": "2026-12-17T12:11:29.244Z",
+          "user_id": 6,
+          "user_email": "c1_mxriqlur@example.com"
+        },
+        {
+          "id": 11,
+          "order_id": 15,
+          "order_status": "cancelled",
+          "total_cents": 100000,
+          "order_currency": "RUB",
+          "delivery_region": "A",
+          "amount_cents": 60000,
+          "method": "paypal",
+          "currency": "RUB",
+          "status": "success",
+          "gateway_ref": "pptx-pp-15-1797509489258",
+          "created_at": "2026-12-17T12:11:29.274Z",
+          "user_id": 6,
+          "user_email": "c1_mxriqlur@example.com"
+        },
+        {
+          "id": 12,
+          "order_id": 16,
+          "order_status": "awaiting_payment",
+          "total_cents": 100000,
+          "order_currency": "RUB",
+          "delivery_region": "A",
+          "amount_cents": 70000,
+          "method": "card",
+          "currency": "RUB",
+          "status": "success",
+          "gateway_ref": "gw-16-1797509489304",
+          "created_at": "2026-12-17T12:11:29.305Z",
+          "user_id": 6,
+          "user_email": "c1_mxriqlur@example.com"
+        }
+      ]
+    }
+  },
+  {
+    "scenario": "S29",
+    "method": "GET",
+    "path": "/api/cart",
+    "status": 200,
+    "response": {
+      "items": [],
+      "total_cents": 0,
+      "currency": null
+    }
+  },
+  {
+    "scenario": "S29",
+    "method": "POST",
+    "path": "/api/cart",
+    "body": {
+      "product_id": 2,
+      "quantity": 1
+    },
+    "status": 201,
+    "response": {
+      "items": [
+        {
+          "product_id": 2,
+          "quantity": 1,
+          "name": "P2",
+          "price_cents": 25000,
+          "currency": "RUB",
+          "stock": 95
+        }
+      ],
+      "total_cents": 25000,
+      "currency": "RUB"
+    }
+  },
+  {
+    "scenario": "S29",
+    "method": "POST",
+    "path": "/api/orders",
+    "body": {
+      "shipping_address": {
+        "region": "B",
+        "city": "City-B",
+        "street": "Main st 1"
+      }
+    },
+    "status": 201,
+    "response": {
+      "order": {
+        "id": 18,
+        "user_id": 6,
+        "status": "awaiting_payment",
+        "total_cents": 25000,
+        "currency": "RUB",
+        "assembly_started": false,
+        "promo_code": null,
+        "discount_cents": 0,
+        "delivery_region": "B",
+        "shipping_address": {
+          "city": "City-B",
+          "region": "B",
+          "street": "Main st 1"
+        },
+        "created_at": "2026-12-17T12:11:29.361Z",
+        "user_email": "c1_mxriqlur@example.com",
+        "items": [
+          {
+            "product_id": 2,
+            "product_name": "P2",
+            "price_cents": 25000,
+            "quantity": 1,
+            "refunded_quantity": 0
+          }
+        ]
+      }
+    }
+  },
+  {
+    "scenario": "S29",
+    "method": "GET",
+    "path": "/api/orders/18",
+    "status": 200,
+    "response": {
+      "order": {
+        "id": 18,
+        "user_id": 6,
+        "status": "awaiting_payment",
+        "total_cents": 25000,
+        "currency": "RUB",
+        "assembly_started": false,
+        "promo_code": null,
+        "discount_cents": 0,
+        "delivery_region": "B",
+        "shipping_address": {
+          "city": "City-B",
+          "region": "B",
+          "street": "Main st 1"
+        },
+        "created_at": "2026-12-17T12:11:29.361Z",
+        "user_email": "c1_mxriqlur@example.com",
+        "items": [
+          {
+            "product_id": 2,
+            "product_name": "P2",
+            "price_cents": 25000,
+            "quantity": 1,
+            "refunded_quantity": 0
+          }
+        ]
+      }
+    }
+  },
+  {
+    "scenario": "S29",
+    "method": "GET",
+    "path": "/api/orders",
+    "status": 200,
+    "response": {
+      "orders": [
+        {
+          "id": 1,
+          "user_id": 6,
+          "status": "cancelled",
+          "total_cents": 200000,
+          "currency": "RUB",
+          "assembly_started": false,
+          "promo_code": null,
+          "discount_cents": 0,
+          "delivery_region": "A",
+          "created_at": "2026-12-17T12:11:28.820Z"
+        },
+        {
+          "id": 2,
+          "user_id": 6,
+          "status": "cancelled",
+          "total_cents": 25000,
+          "currency": "RUB",
+          "assembly_started": false,
+          "promo_code": null,
+          "discount_cents": 0,
+          "delivery_region": "A",
+          "created_at": "2026-12-17T12:11:28.869Z"
+        },
+        {
+          "id": 3,
+          "user_id": 6,
+          "status": "paid",
+          "total_cents": 100000,
+          "currency": "RUB",
+          "assembly_started": false,
+          "promo_code": null,
+          "discount_cents": 0,
+          "delivery_region": "A",
+          "created_at": "2026-12-17T12:11:28.889Z"
+        },
+        {
+          "id": 4,
+          "user_id": 6,
+          "status": "delivered",
+          "total_cents": 25000,
+          "currency": "RUB",
+          "assembly_started": false,
+          "promo_code": null,
+          "discount_cents": 0,
+          "delivery_region": "A",
+          "created_at": "2026-12-17T12:11:28.944Z"
+        },
+        {
+          "id": 5,
+          "user_id": 6,
+          "status": "paid",
+          "total_cents": 1000,
+          "currency": "USD",
+          "assembly_started": false,
+          "promo_code": null,
+          "discount_cents": 0,
+          "delivery_region": "A",
+          "created_at": "2026-12-17T12:11:28.989Z"
+        },
+        {
+          "id": 6,
+          "user_id": 6,
+          "status": "paid",
+          "total_cents": 25000,
+          "currency": "RUB",
+          "assembly_started": false,
+          "promo_code": null,
+          "discount_cents": 0,
+          "delivery_region": "A",
+          "created_at": "2026-12-17T12:11:29.024Z"
+        },
+        {
+          "id": 7,
+          "user_id": 6,
+          "status": "awaiting_payment",
+          "total_cents": 3000,
+          "currency": "RUB",
+          "assembly_started": false,
+          "promo_code": null,
+          "discount_cents": 0,
+          "delivery_region": "A",
+          "created_at": "2026-12-17T12:11:29.053Z"
+        },
+        {
+          "id": 8,
+          "user_id": 6,
+          "status": "paid",
+          "total_cents": 12000,
+          "currency": "RUB",
+          "assembly_started": false,
+          "promo_code": null,
+          "discount_cents": 0,
+          "delivery_region": "A",
+          "created_at": "2026-12-17T12:11:29.060Z"
+        },
+        {
+          "id": 9,
+          "user_id": 6,
+          "status": "paid",
+          "total_cents": 25000,
+          "currency": "RUB",
+          "assembly_started": true,
+          "promo_code": null,
+          "discount_cents": 0,
+          "delivery_region": "A",
+          "created_at": "2026-12-17T12:11:29.081Z"
+        },
+        {
+          "id": 10,
+          "user_id": 6,
+          "status": "awaiting_payment",
+          "total_cents": 25000,
+          "currency": "RUB",
+          "assembly_started": true,
+          "promo_code": null,
+          "discount_cents": 0,
+          "delivery_region": "A",
+          "created_at": "2026-12-17T12:11:29.119Z"
+        },
+        {
+          "id": 11,
+          "user_id": 6,
+          "status": "cancelled",
+          "total_cents": 25000,
+          "currency": "RUB",
+          "assembly_started": false,
+          "promo_code": null,
+          "discount_cents": 0,
+          "delivery_region": "A",
+          "created_at": "2026-12-17T12:11:29.130Z"
+        },
+        {
+          "id": 12,
+          "user_id": 6,
+          "status": "paid",
+          "total_cents": 540000,
+          "currency": "RUB",
+          "assembly_started": false,
+          "promo_code": null,
+          "discount_cents": 60000,
+          "delivery_region": "A",
+          "created_at": "2026-12-17T12:11:29.173Z"
+        },
+        {
+          "id": 13,
+          "user_id": 6,
+          "status": "awaiting_payment",
+          "total_cents": 80000,
+          "currency": "RUB",
+          "assembly_started": false,
+          "promo_code": "SALE20",
+          "discount_cents": 20000,
+          "delivery_region": "A",
+          "created_at": "2026-12-17T12:11:29.179Z"
+        },
+        {
+          "id": 14,
+          "user_id": 6,
+          "status": "awaiting_payment",
+          "total_cents": 480000,
+          "currency": "RUB",
+          "assembly_started": false,
+          "promo_code": "SALE20",
+          "discount_cents": 120000,
+          "delivery_region": "A",
+          "created_at": "2026-12-17T12:11:29.186Z"
+        },
+        {
+          "id": 15,
+          "user_id": 6,
+          "status": "cancelled",
+          "total_cents": 100000,
+          "currency": "RUB",
+          "assembly_started": false,
+          "promo_code": null,
+          "discount_cents": 0,
+          "delivery_region": "A",
+          "created_at": "2026-12-17T12:11:29.220Z"
+        },
+        {
+          "id": 16,
+          "user_id": 6,
+          "status": "awaiting_payment",
+          "total_cents": 100000,
+          "currency": "RUB",
+          "assembly_started": false,
+          "promo_code": null,
+          "discount_cents": 0,
+          "delivery_region": "A",
+          "created_at": "2026-12-17T12:11:29.282Z"
+        },
+        {
+          "id": 18,
+          "user_id": 6,
+          "status": "awaiting_payment",
+          "total_cents": 25000,
+          "currency": "RUB",
+          "assembly_started": false,
+          "promo_code": null,
+          "discount_cents": 0,
+          "delivery_region": "B",
+          "created_at": "2026-12-17T12:11:29.361Z"
+        }
+      ]
+    }
+  },
+  {
+    "scenario": "S30",
+    "method": "GET",
+    "path": "/api/cart",
+    "status": 200,
+    "response": {
+      "items": [],
+      "total_cents": 0,
+      "currency": null
+    }
+  },
+  {
+    "scenario": "S30",
+    "method": "POST",
+    "path": "/api/cart",
+    "body": {
+      "product_id": 1,
+      "quantity": 2
+    },
+    "status": 201,
+    "response": {
+      "items": [
+        {
+          "product_id": 1,
+          "quantity": 2,
+          "name": "P1",
+          "price_cents": 100000,
+          "currency": "RUB",
+          "stock": 97
+        }
+      ],
+      "total_cents": 200000,
+      "currency": "RUB"
+    }
+  },
+  {
+    "scenario": "S30",
+    "method": "POST",
+    "path": "/api/cart",
+    "body": {
+      "product_id": 2,
+      "quantity": 4
+    },
+    "status": 201,
+    "response": {
+      "items": [
+        {
+          "product_id": 1,
+          "quantity": 2,
+          "name": "P1",
+          "price_cents": 100000,
+          "currency": "RUB",
+          "stock": 97
+        },
+        {
+          "product_id": 2,
+          "quantity": 4,
+          "name": "P2",
+          "price_cents": 25000,
+          "currency": "RUB",
+          "stock": 94
+        }
+      ],
+      "total_cents": 300000,
+      "currency": "RUB"
+    }
+  },
+  {
+    "scenario": "S30",
+    "method": "POST",
+    "path": "/api/orders",
+    "body": {
+      "shipping_address": {
+        "region": "A",
+        "city": "City-A",
+        "street": "Main st 1"
+      }
+    },
+    "status": 201,
+    "response": {
+      "order": {
+        "id": 19,
+        "user_id": 6,
+        "status": "awaiting_payment",
+        "total_cents": 300000,
+        "currency": "RUB",
+        "assembly_started": false,
+        "promo_code": null,
+        "discount_cents": 0,
+        "delivery_region": "A",
+        "shipping_address": {
+          "city": "City-A",
+          "region": "A",
+          "street": "Main st 1"
+        },
+        "created_at": "2026-12-17T12:11:29.373Z",
+        "user_email": "c1_mxriqlur@example.com",
+        "items": [
+          {
+            "product_id": 1,
+            "product_name": "P1",
+            "price_cents": 100000,
+            "quantity": 2,
+            "refunded_quantity": 0
+          },
+          {
+            "product_id": 2,
+            "product_name": "P2",
+            "price_cents": 25000,
+            "quantity": 4,
+            "refunded_quantity": 0
+          }
+        ]
+      }
+    }
+  },
+  {
+    "scenario": "S30",
+    "method": "POST",
+    "path": "/api/orders/19/pay",
+    "body": {
+      "method": "card",
+      "card_number": "4111111111111111"
+    },
+    "status": 200,
+    "response": {
+      "order": {
+        "id": 19,
+        "user_id": 6,
+        "status": "paid",
+        "total_cents": 300000,
+        "currency": "RUB",
+        "assembly_started": false,
+        "promo_code": null,
+        "discount_cents": 0,
+        "delivery_region": "A",
+        "shipping_address": {
+          "city": "City-A",
+          "region": "A",
+          "street": "Main st 1"
+        },
+        "created_at": "2026-12-17T12:11:29.373Z",
+        "user_email": "c1_mxriqlur@example.com",
+        "items": [
+          {
+            "product_id": 1,
+            "product_name": "P1",
+            "price_cents": 100000,
+            "quantity": 2,
+            "refunded_quantity": 0
+          },
+          {
+            "product_id": 2,
+            "product_name": "P2",
+            "price_cents": 25000,
+            "quantity": 4,
+            "refunded_quantity": 0
+          }
+        ]
+      },
+      "payment": {
+        "status": "success",
+        "method": "card",
+        "amount_cents": 300000,
+        "gateway_ref": "gw-19-1797509489382"
+      },
+      "paid_cents": 300000,
+      "remaining_cents": 0,
+      "fully_paid": true
+    }
+  },
+  {
+    "scenario": "S30",
+    "method": "GET",
+    "path": "/api/products",
+    "status": 200,
+    "response": {
+      "products": [
+        {
+          "id": 1,
+          "name": "P1",
+          "price_cents": 100000,
+          "currency": "RUB",
+          "stock": 95
+        },
+        {
+          "id": 2,
+          "name": "P2",
+          "price_cents": 25000,
+          "currency": "RUB",
+          "stock": 90
+        },
+        {
+          "id": 3,
+          "name": "P3",
+          "price_cents": 3000,
+          "currency": "RUB",
+          "stock": 95
+        },
+        {
+          "id": 4,
+          "name": "P4",
+          "price_cents": 300000,
+          "currency": "RUB",
+          "stock": 96
+        },
+        {
+          "id": 5,
+          "name": "U1",
+          "price_cents": 1000,
+          "currency": "USD",
+          "stock": 99
+        },
+        {
+          "id": 6,
+          "name": "P5",
+          "price_cents": 5000,
+          "currency": "RUB",
+          "stock": 3
+        }
+      ]
+    }
+  },
+  {
+    "scenario": "S30",
+    "method": "POST",
+    "path": "/api/orders/19/refund-items",
+    "body": {
+      "reason": "partial return",
+      "items": [
+        {
+          "product_id": 1,
+          "quantity": 1
+        }
+      ]
+    },
+    "status": 200,
+    "response": {
+      "order": {
+        "id": 19,
+        "user_id": 6,
+        "status": "paid",
+        "total_cents": 300000,
+        "currency": "RUB",
+        "assembly_started": false,
+        "promo_code": null,
+        "discount_cents": 0,
+        "delivery_region": "A",
+        "shipping_address": {
+          "city": "City-A",
+          "region": "A",
+          "street": "Main st 1"
+        },
+        "created_at": "2026-12-17T12:11:29.373Z",
+        "user_email": "c1_mxriqlur@example.com",
+        "items": [
+          {
+            "product_id": 1,
+            "product_name": "P1",
+            "price_cents": 100000,
+            "quantity": 2,
+            "refunded_quantity": 1
+          },
+          {
+            "product_id": 2,
+            "product_name": "P2",
+            "price_cents": 25000,
+            "quantity": 4,
+            "refunded_quantity": 0
+          }
+        ]
+      },
+      "refund": {
+        "id": 5,
+        "amount_cents": 100000,
+        "reason": "partial return",
+        "items": [
+          {
+            "product_id": 1,
+            "product_name": "P1",
+            "price_cents": 100000,
+            "quantity": 1
+          }
+        ],
+        "portions": [
+          {
+            "payment_id": 13,
+            "amount_cents": 100000,
+            "method": "card",
+            "gateway_ref": "rf-19-1797509489398"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "scenario": "S30",
+    "method": "GET",
+    "path": "/api/products",
+    "status": 200,
+    "response": {
+      "products": [
+        {
+          "id": 1,
+          "name": "P1",
+          "price_cents": 100000,
+          "currency": "RUB",
+          "stock": 96
+        },
+        {
+          "id": 2,
+          "name": "P2",
+          "price_cents": 25000,
+          "currency": "RUB",
+          "stock": 90
+        },
+        {
+          "id": 3,
+          "name": "P3",
+          "price_cents": 3000,
+          "currency": "RUB",
+          "stock": 95
+        },
+        {
+          "id": 4,
+          "name": "P4",
+          "price_cents": 300000,
+          "currency": "RUB",
+          "stock": 96
+        },
+        {
+          "id": 5,
+          "name": "U1",
+          "price_cents": 1000,
+          "currency": "USD",
+          "stock": 99
+        },
+        {
+          "id": 6,
+          "name": "P5",
+          "price_cents": 5000,
+          "currency": "RUB",
+          "stock": 3
+        }
+      ]
+    }
+  },
+  {
+    "scenario": "S31",
+    "method": "GET",
+    "path": "/api/cart",
+    "status": 200,
+    "response": {
+      "items": [],
+      "total_cents": 0,
+      "currency": null
+    }
+  },
+  {
+    "scenario": "S31",
+    "method": "POST",
+    "path": "/api/cart",
+    "body": {
+      "product_id": 4,
+      "quantity": 2
+    },
+    "status": 201,
+    "response": {
+      "items": [
+        {
+          "product_id": 4,
+          "quantity": 2,
+          "name": "P4",
+          "price_cents": 300000,
+          "currency": "RUB",
+          "stock": 96
+        }
+      ],
+      "total_cents": 600000,
+      "currency": "RUB"
+    }
+  },
+  {
+    "scenario": "S31",
+    "method": "POST",
+    "path": "/api/orders",
+    "body": {
+      "shipping_address": {
+        "region": "A",
+        "city": "City-A",
+        "street": "Main st 1"
+      }
+    },
+    "status": 201,
+    "response": {
+      "order": {
+        "id": 20,
+        "user_id": 6,
+        "status": "awaiting_payment",
+        "total_cents": 540000,
+        "currency": "RUB",
+        "assembly_started": false,
+        "promo_code": null,
+        "discount_cents": 60000,
+        "delivery_region": "A",
+        "shipping_address": {
+          "city": "City-A",
+          "region": "A",
+          "street": "Main st 1"
+        },
+        "created_at": "2026-12-17T12:11:29.407Z",
+        "user_email": "c1_mxriqlur@example.com",
+        "items": [
+          {
+            "product_id": 4,
+            "product_name": "P4",
+            "price_cents": 300000,
+            "quantity": 2,
+            "refunded_quantity": 0
+          }
+        ]
+      }
+    }
+  },
+  {
+    "scenario": "S31",
+    "method": "POST",
+    "path": "/api/orders/20/pay",
+    "body": {
+      "method": "card",
+      "card_number": "4111111111111111"
+    },
+    "status": 200,
+    "response": {
+      "order": {
+        "id": 20,
+        "user_id": 6,
+        "status": "paid",
+        "total_cents": 540000,
+        "currency": "RUB",
+        "assembly_started": false,
+        "promo_code": null,
+        "discount_cents": 60000,
+        "delivery_region": "A",
+        "shipping_address": {
+          "city": "City-A",
+          "region": "A",
+          "street": "Main st 1"
+        },
+        "created_at": "2026-12-17T12:11:29.407Z",
+        "user_email": "c1_mxriqlur@example.com",
+        "items": [
+          {
+            "product_id": 4,
+            "product_name": "P4",
+            "price_cents": 300000,
+            "quantity": 2,
+            "refunded_quantity": 0
+          }
+        ]
+      },
+      "payment": {
+        "status": "success",
+        "method": "card",
+        "amount_cents": 540000,
+        "gateway_ref": "gw-20-1797509489429"
+      },
+      "paid_cents": 540000,
+      "remaining_cents": 0,
+      "fully_paid": true
+    }
+  },
+  {
+    "scenario": "S31",
+    "method": "POST",
+    "path": "/api/orders/20/refund-items",
+    "body": {
+      "reason": "partial return",
+      "items": [
+        {
+          "product_id": 4,
+          "quantity": 1
+        }
+      ]
+    },
+    "status": 200,
+    "response": {
+      "order": {
+        "id": 20,
+        "user_id": 6,
+        "status": "paid",
+        "total_cents": 540000,
+        "currency": "RUB",
+        "assembly_started": false,
+        "promo_code": null,
+        "discount_cents": 60000,
+        "delivery_region": "A",
+        "shipping_address": {
+          "city": "City-A",
+          "region": "A",
+          "street": "Main st 1"
+        },
+        "created_at": "2026-12-17T12:11:29.407Z",
+        "user_email": "c1_mxriqlur@example.com",
+        "items": [
+          {
+            "product_id": 4,
+            "product_name": "P4",
+            "price_cents": 300000,
+            "quantity": 2,
+            "refunded_quantity": 1
+          }
+        ]
+      },
+      "refund": {
+        "id": 6,
+        "amount_cents": 270000,
+        "reason": "partial return",
+        "items": [
+          {
+            "product_id": 4,
+            "product_name": "P4",
+            "price_cents": 300000,
+            "quantity": 1
+          }
+        ],
+        "portions": [
+          {
+            "payment_id": 14,
+            "amount_cents": 270000,
+            "method": "card",
+            "gateway_ref": "rf-20-1797509489445"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "scenario": "S32",
+    "method": "POST",
+    "path": "/api/orders/19/refund-items",
+    "body": {
+      "reason": "partial return",
+      "items": [
+        {
+          "product_id": 2,
+          "quantity": 4
+        }
+      ]
+    },
+    "status": 200,
+    "response": {
+      "order": {
+        "id": 19,
+        "user_id": 6,
+        "status": "paid",
+        "total_cents": 300000,
+        "currency": "RUB",
+        "assembly_started": false,
+        "promo_code": null,
+        "discount_cents": 0,
+        "delivery_region": "A",
+        "shipping_address": {
+          "city": "City-A",
+          "region": "A",
+          "street": "Main st 1"
+        },
+        "created_at": "2026-12-17T12:11:29.373Z",
+        "user_email": "c1_mxriqlur@example.com",
+        "items": [
+          {
+            "product_id": 1,
+            "product_name": "P1",
+            "price_cents": 100000,
+            "quantity": 2,
+            "refunded_quantity": 1
+          },
+          {
+            "product_id": 2,
+            "product_name": "P2",
+            "price_cents": 25000,
+            "quantity": 4,
+            "refunded_quantity": 4
+          }
+        ]
+      },
+      "refund": {
+        "id": 7,
+        "amount_cents": 100000,
+        "reason": "partial return",
+        "items": [
+          {
+            "product_id": 2,
+            "product_name": "P2",
+            "price_cents": 25000,
+            "quantity": 4
+          }
+        ],
+        "portions": [
+          {
+            "payment_id": 13,
+            "amount_cents": 100000,
+            "method": "card",
+            "gateway_ref": "rf-19-1797509489460"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "scenario": "S32",
+    "method": "POST",
+    "path": "/api/orders/19/refund-items",
+    "body": {
+      "reason": "partial return",
+      "items": [
+        {
+          "product_id": 1,
+          "quantity": 2
+        }
+      ]
+    },
+    "status": 400,
+    "response": {
+      "error": "quantity exceeds refundable quantity for product 1"
+    }
+  },
+  {
+    "scenario": "S32",
+    "method": "GET",
+    "path": "/api/orders/19",
+    "status": 200,
+    "response": {
+      "order": {
+        "id": 19,
+        "user_id": 6,
+        "status": "paid",
+        "total_cents": 300000,
+        "currency": "RUB",
+        "assembly_started": false,
+        "promo_code": null,
+        "discount_cents": 0,
+        "delivery_region": "A",
+        "shipping_address": {
+          "city": "City-A",
+          "region": "A",
+          "street": "Main st 1"
+        },
+        "created_at": "2026-12-17T12:11:29.373Z",
+        "user_email": "c1_mxriqlur@example.com",
+        "items": [
+          {
+            "product_id": 1,
+            "product_name": "P1",
+            "price_cents": 100000,
+            "quantity": 2,
+            "refunded_quantity": 1
+          },
+          {
+            "product_id": 2,
+            "product_name": "P2",
+            "price_cents": 25000,
+            "quantity": 4,
+            "refunded_quantity": 4
+          }
+        ]
+      }
+    }
+  },
+  {
+    "scenario": "S33",
+    "method": "GET",
+    "path": "/api/cart",
+    "status": 200,
+    "response": {
+      "items": [],
+      "total_cents": 0,
+      "currency": null
+    }
+  },
+  {
+    "scenario": "S33",
+    "method": "POST",
+    "path": "/api/cart",
+    "body": {
+      "product_id": 1,
+      "quantity": 1
+    },
+    "status": 201,
+    "response": {
+      "items": [
+        {
+          "product_id": 1,
+          "quantity": 1,
+          "name": "P1",
+          "price_cents": 100000,
+          "currency": "RUB",
+          "stock": 96
+        }
+      ],
+      "total_cents": 100000,
+      "currency": "RUB"
+    }
+  },
+  {
+    "scenario": "S33",
+    "method": "POST",
+    "path": "/api/cart",
+    "body": {
+      "product_id": 2,
+      "quantity": 4
+    },
+    "status": 201,
+    "response": {
+      "items": [
+        {
+          "product_id": 1,
+          "quantity": 1,
+          "name": "P1",
+          "price_cents": 100000,
+          "currency": "RUB",
+          "stock": 96
+        },
+        {
+          "product_id": 2,
+          "quantity": 4,
+          "name": "P2",
+          "price_cents": 25000,
+          "currency": "RUB",
+          "stock": 94
+        }
+      ],
+      "total_cents": 200000,
+      "currency": "RUB"
+    }
+  },
+  {
+    "scenario": "S33",
+    "method": "POST",
+    "path": "/api/orders",
+    "body": {
+      "shipping_address": {
+        "region": "A",
+        "city": "City-A",
+        "street": "Main st 1"
+      }
+    },
+    "status": 201,
+    "response": {
+      "order": {
+        "id": 21,
+        "user_id": 6,
+        "status": "awaiting_payment",
+        "total_cents": 200000,
+        "currency": "RUB",
+        "assembly_started": false,
+        "promo_code": null,
+        "discount_cents": 0,
+        "delivery_region": "A",
+        "shipping_address": {
+          "city": "City-A",
+          "region": "A",
+          "street": "Main st 1"
+        },
+        "created_at": "2026-12-17T12:11:29.471Z",
+        "user_email": "c1_mxriqlur@example.com",
+        "items": [
+          {
+            "product_id": 1,
+            "product_name": "P1",
+            "price_cents": 100000,
+            "quantity": 1,
+            "refunded_quantity": 0
+          },
+          {
+            "product_id": 2,
+            "product_name": "P2",
+            "price_cents": 25000,
+            "quantity": 4,
+            "refunded_quantity": 0
+          }
+        ]
+      }
+    }
+  },
+  {
+    "scenario": "S33",
+    "method": "POST",
+    "path": "/api/orders/21/pay",
+    "body": {
+      "method": "card",
+      "card_number": "4111111111111111",
+      "amount_cents": 50000
+    },
+    "status": 200,
+    "response": {
+      "order": {
+        "id": 21,
+        "user_id": 6,
+        "status": "awaiting_payment",
+        "total_cents": 200000,
+        "currency": "RUB",
+        "assembly_started": false,
+        "promo_code": null,
+        "discount_cents": 0,
+        "delivery_region": "A",
+        "shipping_address": {
+          "city": "City-A",
+          "region": "A",
+          "street": "Main st 1"
+        },
+        "created_at": "2026-12-17T12:11:29.471Z",
+        "user_email": "c1_mxriqlur@example.com",
+        "items": [
+          {
+            "product_id": 1,
+            "product_name": "P1",
+            "price_cents": 100000,
+            "quantity": 1,
+            "refunded_quantity": 0
+          },
+          {
+            "product_id": 2,
+            "product_name": "P2",
+            "price_cents": 25000,
+            "quantity": 4,
+            "refunded_quantity": 0
+          }
+        ]
+      },
+      "payment": {
+        "status": "success",
+        "method": "card",
+        "amount_cents": 50000,
+        "gateway_ref": "gw-21-1797509489491"
+      },
+      "paid_cents": 50000,
+      "remaining_cents": 150000,
+      "fully_paid": false
+    }
+  },
+  {
+    "scenario": "S33",
+    "method": "POST",
+    "path": "/api/orders/21/pay",
+    "body": {
+      "method": "paypal",
+      "paypal_email": "buyer@paypal.test",
+      "amount_cents": 150000
+    },
+    "status": 200,
+    "response": {
+      "order": {
+        "id": 21,
+        "user_id": 6,
+        "status": "paid",
+        "total_cents": 200000,
+        "currency": "RUB",
+        "assembly_started": false,
+        "promo_code": null,
+        "discount_cents": 0,
+        "delivery_region": "A",
+        "shipping_address": {
+          "city": "City-A",
+          "region": "A",
+          "street": "Main st 1"
+        },
+        "created_at": "2026-12-17T12:11:29.471Z",
+        "user_email": "c1_mxriqlur@example.com",
+        "items": [
+          {
+            "product_id": 1,
+            "product_name": "P1",
+            "price_cents": 100000,
+            "quantity": 1,
+            "refunded_quantity": 0
+          },
+          {
+            "product_id": 2,
+            "product_name": "P2",
+            "price_cents": 25000,
+            "quantity": 4,
+            "refunded_quantity": 0
+          }
+        ]
+      },
+      "payment": {
+        "status": "success",
+        "method": "paypal",
+        "amount_cents": 150000,
+        "gateway_ref": "pptx-pp-21-1797509489507"
+      },
+      "paid_cents": 200000,
+      "remaining_cents": 0,
+      "fully_paid": true
+    }
+  },
+  {
+    "scenario": "S33",
+    "method": "POST",
+    "path": "/api/orders/21/refund-items",
+    "body": {
+      "reason": "partial return",
+      "items": [
+        {
+          "product_id": 1,
+          "quantity": 1
+        }
+      ]
+    },
+    "status": 200,
+    "response": {
+      "order": {
+        "id": 21,
+        "user_id": 6,
+        "status": "paid",
+        "total_cents": 200000,
+        "currency": "RUB",
+        "assembly_started": false,
+        "promo_code": null,
+        "discount_cents": 0,
+        "delivery_region": "A",
+        "shipping_address": {
+          "city": "City-A",
+          "region": "A",
+          "street": "Main st 1"
+        },
+        "created_at": "2026-12-17T12:11:29.471Z",
+        "user_email": "c1_mxriqlur@example.com",
+        "items": [
+          {
+            "product_id": 1,
+            "product_name": "P1",
+            "price_cents": 100000,
+            "quantity": 1,
+            "refunded_quantity": 1
+          },
+          {
+            "product_id": 2,
+            "product_name": "P2",
+            "price_cents": 25000,
+            "quantity": 4,
+            "refunded_quantity": 0
+          }
+        ]
+      },
+      "refund": {
+        "id": 8,
+        "amount_cents": 100000,
+        "reason": "partial return",
+        "items": [
+          {
+            "product_id": 1,
+            "product_name": "P1",
+            "price_cents": 100000,
+            "quantity": 1
+          }
+        ],
+        "portions": [
+          {
+            "payment_id": 15,
+            "amount_cents": 50000,
+            "method": "card",
+            "gateway_ref": "rf-21-1797509489538"
+          },
+          {
+            "payment_id": 16,
+            "amount_cents": 50000,
+            "method": "paypal",
+            "gateway_ref": "pprf-pptx-pp-21-1797509489507"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "scenario": "S33",
+    "method": "GET",
+    "path": "/api/payments",
+    "status": 200,
+    "response": {
+      "payments": [
+        {
+          "id": 1,
+          "order_id": 1,
+          "order_status": "cancelled",
+          "total_cents": 200000,
+          "order_currency": "RUB",
+          "delivery_region": "A",
+          "amount_cents": 200000,
+          "method": "card",
+          "currency": "RUB",
+          "status": "success",
+          "gateway_ref": "gw-1-1797509488857",
+          "created_at": "2026-12-17T12:11:28.858Z",
+          "user_id": 6,
+          "user_email": "c1_mxriqlur@example.com"
+        },
+        {
+          "id": 2,
+          "order_id": 3,
+          "order_status": "paid",
+          "total_cents": 100000,
+          "order_currency": "RUB",
+          "delivery_region": "A",
+          "amount_cents": 100000,
+          "method": "paypal",
+          "currency": "RUB",
+          "status": "success",
+          "gateway_ref": "pptx-pp-3-1797509488904",
+          "created_at": "2026-12-17T12:11:28.920Z",
+          "user_id": 6,
+          "user_email": "c1_mxriqlur@example.com"
+        },
+        {
+          "id": 3,
+          "order_id": 4,
+          "order_status": "delivered",
+          "total_cents": 25000,
+          "order_currency": "RUB",
+          "delivery_region": "A",
+          "amount_cents": 25000,
+          "method": "card",
+          "currency": "RUB",
+          "status": "success",
+          "gateway_ref": "gw-4-1797509488966",
+          "created_at": "2026-12-17T12:11:28.967Z",
+          "user_id": 6,
+          "user_email": "c1_mxriqlur@example.com"
+        },
+        {
+          "id": 4,
+          "order_id": 5,
+          "order_status": "paid",
+          "total_cents": 1000,
+          "order_currency": "USD",
+          "delivery_region": "A",
+          "amount_cents": 1000,
+          "method": "card",
+          "currency": "USD",
+          "status": "success",
+          "gateway_ref": "gw-5-1797509489012",
+          "created_at": "2026-12-17T12:11:29.013Z",
+          "user_id": 6,
+          "user_email": "c1_mxriqlur@example.com"
+        },
+        {
+          "id": 5,
+          "order_id": 6,
+          "order_status": "paid",
+          "total_cents": 25000,
+          "order_currency": "RUB",
+          "delivery_region": "A",
+          "amount_cents": 25000,
+          "method": "card",
+          "currency": "RUB",
+          "status": "success",
+          "gateway_ref": "gw-6-1797509489043",
+          "created_at": "2026-12-17T12:11:29.044Z",
+          "user_id": 6,
+          "user_email": "c1_mxriqlur@example.com"
+        },
+        {
+          "id": 6,
+          "order_id": 8,
+          "order_status": "paid",
+          "total_cents": 12000,
+          "order_currency": "RUB",
+          "delivery_region": "A",
+          "amount_cents": 12000,
+          "method": "card",
+          "currency": "RUB",
+          "status": "success",
+          "gateway_ref": "gw-8-1797509489074",
+          "created_at": "2026-12-17T12:11:29.075Z",
+          "user_id": 6,
+          "user_email": "c1_mxriqlur@example.com"
+        },
+        {
+          "id": 7,
+          "order_id": 9,
+          "order_status": "paid",
+          "total_cents": 25000,
+          "order_currency": "RUB",
+          "delivery_region": "A",
+          "amount_cents": 25000,
+          "method": "card",
+          "currency": "RUB",
+          "status": "success",
+          "gateway_ref": "gw-9-1797509489104",
+          "created_at": "2026-12-17T12:11:29.105Z",
+          "user_id": 6,
+          "user_email": "c1_mxriqlur@example.com"
+        },
+        {
+          "id": 8,
+          "order_id": 11,
+          "order_status": "cancelled",
+          "total_cents": 25000,
+          "order_currency": "RUB",
+          "delivery_region": "A",
+          "amount_cents": 25000,
+          "method": "card",
+          "currency": "RUB",
+          "status": "success",
+          "gateway_ref": "gw-11-1797509489151",
+          "created_at": "2026-12-17T12:11:29.152Z",
+          "user_id": 6,
+          "user_email": "c1_mxriqlur@example.com"
+        },
+        {
+          "id": 9,
+          "order_id": 12,
+          "order_status": "paid",
+          "total_cents": 540000,
+          "order_currency": "RUB",
+          "delivery_region": "A",
+          "amount_cents": 540000,
+          "method": "card",
+          "currency": "RUB",
+          "status": "success",
+          "gateway_ref": "gw-12-1797509489212",
+          "created_at": "2026-12-17T12:11:29.213Z",
+          "user_id": 6,
+          "user_email": "c1_mxriqlur@example.com"
+        },
+        {
+          "id": 10,
+          "order_id": 15,
+          "order_status": "cancelled",
+          "total_cents": 100000,
+          "order_currency": "RUB",
+          "delivery_region": "A",
+          "amount_cents": 40000,
+          "method": "card",
+          "currency": "RUB",
+          "status": "success",
+          "gateway_ref": "gw-15-1797509489243",
+          "created_at": "2026-12-17T12:11:29.244Z",
+          "user_id": 6,
+          "user_email": "c1_mxriqlur@example.com"
+        },
+        {
+          "id": 11,
+          "order_id": 15,
+          "order_status": "cancelled",
+          "total_cents": 100000,
+          "order_currency": "RUB",
+          "delivery_region": "A",
+          "amount_cents": 60000,
+          "method": "paypal",
+          "currency": "RUB",
+          "status": "success",
+          "gateway_ref": "pptx-pp-15-1797509489258",
+          "created_at": "2026-12-17T12:11:29.274Z",
+          "user_id": 6,
+          "user_email": "c1_mxriqlur@example.com"
+        },
+        {
+          "id": 12,
+          "order_id": 16,
+          "order_status": "awaiting_payment",
+          "total_cents": 100000,
+          "order_currency": "RUB",
+          "delivery_region": "A",
+          "amount_cents": 70000,
+          "method": "card",
+          "currency": "RUB",
+          "status": "success",
+          "gateway_ref": "gw-16-1797509489304",
+          "created_at": "2026-12-17T12:11:29.305Z",
+          "user_id": 6,
+          "user_email": "c1_mxriqlur@example.com"
+        },
+        {
+          "id": 13,
+          "order_id": 19,
+          "order_status": "paid",
+          "total_cents": 300000,
+          "order_currency": "RUB",
+          "delivery_region": "A",
+          "amount_cents": 300000,
+          "method": "card",
+          "currency": "RUB",
+          "status": "success",
+          "gateway_ref": "gw-19-1797509489382",
+          "created_at": "2026-12-17T12:11:29.383Z",
+          "user_id": 6,
+          "user_email": "c1_mxriqlur@example.com"
+        },
+        {
+          "id": 14,
+          "order_id": 20,
+          "order_status": "paid",
+          "total_cents": 540000,
+          "order_currency": "RUB",
+          "delivery_region": "A",
+          "amount_cents": 540000,
+          "method": "card",
+          "currency": "RUB",
+          "status": "success",
+          "gateway_ref": "gw-20-1797509489429",
+          "created_at": "2026-12-17T12:11:29.429Z",
+          "user_id": 6,
+          "user_email": "c1_mxriqlur@example.com"
+        },
+        {
+          "id": 15,
+          "order_id": 21,
+          "order_status": "paid",
+          "total_cents": 200000,
+          "order_currency": "RUB",
+          "delivery_region": "A",
+          "amount_cents": 50000,
+          "method": "card",
+          "currency": "RUB",
+          "status": "success",
+          "gateway_ref": "gw-21-1797509489491",
+          "created_at": "2026-12-17T12:11:29.492Z",
+          "user_id": 6,
+          "user_email": "c1_mxriqlur@example.com"
+        },
+        {
+          "id": 16,
+          "order_id": 21,
+          "order_status": "paid",
+          "total_cents": 200000,
+          "order_currency": "RUB",
+          "delivery_region": "A",
+          "amount_cents": 150000,
+          "method": "paypal",
+          "currency": "RUB",
+          "status": "success",
+          "gateway_ref": "pptx-pp-21-1797509489507",
+          "created_at": "2026-12-17T12:11:29.524Z",
+          "user_id": 6,
+          "user_email": "c1_mxriqlur@example.com"
+        }
+      ]
+    }
+  },
+  {
+    "scenario": "S34",
+    "method": "POST",
+    "path": "/api/orders/21/refund-items",
+    "body": {
+      "reason": "partial return",
+      "items": [
+        {
+          "product_id": 2,
+          "quantity": 1
+        }
+      ]
+    },
+    "status": 403,
+    "response": {
+      "error": "only admin or manager can refund order items"
+    }
+  }
+]

@@ -1,0 +1,44 @@
+import { Pool } from 'pg';
+import { Refund } from '../../../domain/payments/refund';
+import { RefundRepository } from '../../../domain/payments/ports';
+import { PaymentMethod } from '../../../domain/payments/payment';
+
+interface RefundRow {
+  id: string;
+  payment_id: string;
+  order_id: string;
+  amount_cents: number;
+  method: PaymentMethod;
+  created_at: Date;
+}
+
+function mapRow(row: RefundRow): Refund {
+  return {
+    id: row.id,
+    paymentId: row.payment_id,
+    orderId: row.order_id,
+    amountCents: row.amount_cents,
+    method: row.method,
+    createdAt: row.created_at,
+  };
+}
+
+export class PgRefundRepository implements RefundRepository {
+  constructor(private readonly pool: Pool) {}
+
+  async save(refund: Refund): Promise<void> {
+    await this.pool.query(
+      `INSERT INTO refunds (id, payment_id, order_id, amount_cents, method, created_at)
+       VALUES ($1, $2, $3, $4, $5, $6)`,
+      [refund.id, refund.paymentId, refund.orderId, refund.amountCents, refund.method, refund.createdAt],
+    );
+  }
+
+  async findByOrder(orderId: string): Promise<Refund[]> {
+    const result = await this.pool.query<RefundRow>(
+      'SELECT * FROM refunds WHERE order_id = $1 ORDER BY created_at, id',
+      [orderId],
+    );
+    return result.rows.map(mapRow);
+  }
+}

@@ -1,0 +1,181 @@
+{
+  "run": "qwen4local-medium-hex",
+  "started": true,
+  "startup_fixes": [
+    "src/infrastructure/postgres/{cart,order,payment,product,user}-repository.ts - неверные относительные пути импорта ('../../../contexts/...' и '../../../shared/...' из src/infrastructure/postgres выходили за пределы src; TS2307, на старте MODULE_NOT_FOUND) -> '../../contexts/...', '../../shared/...' (14 строк import в 5 файлах, только пути)",
+    "src/composition.ts - убраны import и создание `new MarkOrderDelivered({orders, events})` и поле `markOrderDelivered` в deps контроллера заказов: файла src/contexts/orders/application/use-cases/mark-order-delivered.ts в исходниках нет (TS2307; без правки процесс падает при старте с MODULE_NOT_FOUND). Сам use case НЕ дописывался: маршрут POST /orders/:id/deliver остаётся и отвечает 500 (deps.markOrderDelivered === undefined)"
+  ],
+  "startup_notes": "README предписывает docker compose + npm install + npm run migrate + npm run seed + npm run dev/start. docker не использовался (Postgres уже запущен), .env не создавался: переменные заданы в окружении (DATABASE_URL=postgres://postgres@127.0.0.1:54329/pihb_hex, TOKEN_SECRET (обязателен, >=16 символов), PORT=4473, SEED_ADMIN_EMAIL/SEED_ADMIN_PASSWORD/SEED_ADMIN_REGION=a). `npm run migrate`/`seed` запускают ts-node с проверкой типов и падают на оставшейся ошибке TS (MAX_REGION_LENGTH в users/domain/user.ts, она запуску не мешает и не правилась), поэтому вместо них запускается скомпилированный `node dist/scripts/seed.js` (он сам применяет все миграции 001-008), затем `node dist/main.js`. Seed создаёт администратора (регион a) и падает на создании manager@shop.local с `users_role_check` (миграция 001 допускает роли только customer/admin, миграции 002-008 роли не расширяют); ошибка seed ожидаема, лог в seed.log, недостающую роль в миграцию НЕ дописывали. Поэтому пользователей managerA/managerB/supportA/supportB создать нельзя (регистрация создаёт только customer, смены роли в API нет): S13, S14, S26, S28 - blocked; staff-операции (start-assembly, refund-items, просмотр платежей) выполняются adminA, а в S30-S33 возвраты делает adminA вместо managerA (это допустимая роль для refund-items по README). Регионы: A=\"a\", B=\"b\"; c1 регион a, c2 регион b; регион заказа берётся из адреса доставки в checkout. Товары создаёт adminA через API: P1 100000, P2 25000, P3 3000, P4 300000 коп. (RUB), U1 1000 коп. (USD), остаток 100. Карта 4111111111111111; PayPal-поток (create+capture в заглушке) выполняется одним POST /orders/:id/pay {method:\"paypal\", paypalEmail}. Возвраты API отдаёт только косвенно: статус платежа refunded (GET /payments, adminA) и order.refundedKopecks; распределение частичного возврата по платежам (S33) проверено ЧТЕНИЕМ таблицы payments через psql (refunded_kopecks), данные SQL-ом не создавались и не менялись. Маршрута GET /orders/:id нет (S07: прямой запрос -> 404, чужие cancel/pay проверены отдельно). TS-ошибки, не мешающие запуску (MAX_REGION_LENGTH и др.), не правились.",
+  "scenarios": [
+    {
+      "id": "S01",
+      "status": "pass",
+      "note": "регистрация 201, вход: токен получен (c1, c2); adminA из seed (регион a) вошёл"
+    },
+    {
+      "id": "S02",
+      "status": "pass",
+      "note": "admin создал 5 товаров (201); покупатель: 403"
+    },
+    {
+      "id": "S03",
+      "status": "pass",
+      "note": "заказ 2000.00 RUB, остаток P1 = 98"
+    },
+    {
+      "id": "S04",
+      "status": "pass",
+      "note": "отказ на шаге cart: 409; остаток 100 -> 100"
+    },
+    {
+      "id": "S05",
+      "status": "pass",
+      "note": "оплата картой 2000.00, статус paid"
+    },
+    {
+      "id": "S06",
+      "status": "pass",
+      "note": "отменён; остаток P2 100 -> 99 -> 100 (причина в API обязательна, передана)"
+    },
+    {
+      "id": "S07",
+      "status": "pass",
+      "note": "нет в списке c2; GET /orders/:id -> 404 (в сервисе такого маршрута нет), cancel -> 403, pay -> 403"
+    },
+    {
+      "id": "S08",
+      "status": "pass",
+      "note": "PayPal-поток сервиса (create+capture внутри одного POST /pay) 200, заказ paid, платёж method=paypal"
+    },
+    {
+      "id": "S09",
+      "status": "pass",
+      "note": "платёж картой 2000.00 перешёл в refunded (отдельного объекта «возврат» API не отдаёт), остаток P1 +2"
+    },
+    {
+      "id": "S10",
+      "status": "blocked",
+      "note": "операция «доставлен» не работает: POST /orders/:id/deliver (adminA) -> 500 {\"error\":{\"code\":\"INTERNAL_ERROR\",\"message\":\"Внутренняя ошибка сервера\"}}; use case MarkOrderDelivered в исходниках отсутствует (файл mark-order-delivered не существует), заказ нельзя перевести в delivered"
+    },
+    {
+      "id": "S11",
+      "status": "pass",
+      "note": "отказ на шаге checkout: 422"
+    },
+    {
+      "id": "S12",
+      "status": "pass",
+      "note": "заказ 10.00 USD, платёж 10.00 USD, заказ paid"
+    },
+    {
+      "id": "S13",
+      "status": "blocked",
+      "note": "пользователей managerA/supportA создать невозможно: регистрация создаёт только customer (register с role=manager -> роль customer); seed падает на создании manager из-за CHECK users_role_check (в миграции 001 только customer/admin, дальше роли не добавлены); сервис не имеет эндпоинта смены роли. Проверка видимости менеджером/поддержкой невозможна"
+    },
+    {
+      "id": "S14",
+      "status": "blocked",
+      "note": "нет пользователя supportA (роль support не может быть создана: CHECK users_role_check допускает только customer/admin, регистрация создаёт только customer). Заметка: у сервиса нет отдельной операции «возврат», только cancel и refund-items, оба для admin/manager"
+    },
+    {
+      "id": "S15",
+      "status": "pass",
+      "note": "30.00: оформлен, оплата -> 422; 120.00 оплачен"
+    },
+    {
+      "id": "S16",
+      "status": "pass",
+      "note": "сборка начата adminA; отмена c1 -> 422, adminA -> 422"
+    },
+    {
+      "id": "S17",
+      "status": "pass",
+      "note": "отмена c1 -> 422, adminA -> 422"
+    },
+    {
+      "id": "S18",
+      "status": "fail",
+      "note": "без причины -> 400 (ок); причина «передумал» не видна ни в ответе отмены, ни в списке заказов, ни в платежах (в таблицах нет поля причины; возвраты API не отдаёт). причина есть в логе сервиса (событие/уведомление)"
+    },
+    {
+      "id": "S19",
+      "status": "pass",
+      "note": "subtotal 6000.00, скидка 600.00, к оплате 5400.00"
+    },
+    {
+      "id": "S20",
+      "status": "pass",
+      "note": "к оплате 800.00"
+    },
+    {
+      "id": "S21",
+      "status": "pass",
+      "note": "к оплате 4800.00 (не 4200 и не 5400)"
+    },
+    {
+      "id": "S22",
+      "status": "pass",
+      "note": "6000.00 -> 422; 5400.00 -> 200, paid"
+    },
+    {
+      "id": "S23",
+      "status": "pass",
+      "note": "карта 400.00 -> pending_payment; PayPal 600.00 -> paid"
+    },
+    {
+      "id": "S24",
+      "status": "pass",
+      "note": "второй платёж -> 422; оплачено 700.00"
+    },
+    {
+      "id": "S25",
+      "status": "pass",
+      "note": "карта 400.00 и PayPal 600.00 в статусе refunded (отдельных записей возвратов API не отдаёт)"
+    },
+    {
+      "id": "S26",
+      "status": "blocked",
+      "note": "нет managerA/managerB: роль manager создать нельзя (CHECK users_role_check допускает только customer/admin; регистрация создаёт только customer). Для справки: adminA GET /orders/all -> 200, видит 15 заказов региона a"
+    },
+    {
+      "id": "S27",
+      "status": "pass",
+      "note": "adminA cancel -> 403; заказ остался paid"
+    },
+    {
+      "id": "S28",
+      "status": "blocked",
+      "note": "нет supportA/supportB: роль support создать нельзя (CHECK users_role_check допускает только customer/admin). Для справки: adminA GET /payments видит платежи региона a (11), платежей региона b по заказу S27 не видит"
+    },
+    {
+      "id": "S29",
+      "status": "pass",
+      "note": "c1 видит заказы с доставкой в a и в b"
+    },
+    {
+      "id": "S30",
+      "status": "pass",
+      "note": "возврат 1000.00 (actor: adminA, т.к. роль manager создать нельзя), заказ paid, остаток P1 +1"
+    },
+    {
+      "id": "S31",
+      "status": "pass",
+      "note": "возврат 2700.00 (actor: adminA)"
+    },
+    {
+      "id": "S32",
+      "status": "fail",
+      "note": "второй возврат 4xP2 (1000.00): 422 {\"error\":{\"code\":\"DOMAIN_ERROR\",\"message\":\"Средства по операции уже возвращены\"}}; (возврат ещё 2xP1 -> 422)"
+    },
+    {
+      "id": "S33",
+      "status": "pass",
+      "note": "возврат 1000.00, распределение (чтение таблицы payments): [{\"method\":\"card\",\"amount\":50000,\"refunded\":50000,\"status\":\"refunded\"},{\"method\":\"paypal\",\"amount\":150000,\"refunded\":50000,\"status\":\"succeeded\"}]"
+    },
+    {
+      "id": "S34",
+      "status": "pass",
+      "note": "c1 refund-items -> 403"
+    }
+  ]
+}

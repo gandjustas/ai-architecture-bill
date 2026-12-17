@@ -1,0 +1,131 @@
+diff --git a/migrations/009_roles_fix.sql b/migrations/009_roles_fix.sql
+new file mode 100644
+index 0000000..0345d49
+--- /dev/null
++++ b/migrations/009_roles_fix.sql
+@@ -0,0 +1,2 @@
++ALTER TABLE users DROP CONSTRAINT IF EXISTS users_role_check;
++ALTER TABLE users ADD CONSTRAINT users_role_check CHECK (role IN ('customer', 'admin', 'manager', 'support'));
+diff --git a/src/contexts/orders/application/use-cases/mark-order-delivered.ts b/src/contexts/orders/application/use-cases/mark-order-delivered.ts
+new file mode 100644
+index 0000000..2ce2b6a
+--- /dev/null
++++ b/src/contexts/orders/application/use-cases/mark-order-delivered.ts
+@@ -0,0 +1,29 @@
++import { Order } from '../../domain/order';
++import { OrderRepository } from '../ports';
++import { NotFoundError } from '../../../../shared/errors';
++import { EventPublisher, DomainEvent } from '../../../../shared/event-bus';
++
++export class MarkOrderDelivered {
++  constructor(
++    private readonly deps: {
++      orders: OrderRepository;
++      events: EventPublisher;
++    }
++  ) {}
++
++  async execute(orderId: string, actorUserId?: string): Promise<Order> {
++    const order = await this.deps.orders.findById(orderId);
++    if (!order) throw new NotFoundError('Заказ не найден');
++
++    order.deliver();
++    await this.deps.orders.save(order);
++
++    const event: DomainEvent = {
++      type: 'orders.delivered',
++      occurredAt: new Date(),
++      payload: { orderId: order.id, userId: order.userId, deliveredBy: actorUserId },
++    };
++    await this.deps.events.publish(event);
++    return order;
++  }
++}
+diff --git a/src/contexts/users/domain/user.ts b/src/contexts/users/domain/user.ts
+index 26802a7..bf11b36 100644
+--- a/src/contexts/users/domain/user.ts
++++ b/src/contexts/users/domain/user.ts
+@@ -1,5 +1,5 @@
+ import { DomainError } from '../../../shared/errors';
+-import { Region, normalizeRegion } from '../../../shared/region';
++import { Region, normalizeRegion, MAX_REGION_LENGTH } from '../../../shared/region';
+ 
+ /**
+  * bounded context: users — доменная модель.
+diff --git a/src/infrastructure/postgres/cart-repository.ts b/src/infrastructure/postgres/cart-repository.ts
+index 99d02aa..f31835e 100644
+--- a/src/infrastructure/postgres/cart-repository.ts
++++ b/src/infrastructure/postgres/cart-repository.ts
+@@ -1,6 +1,6 @@
+ import { Pool } from 'pg';
+-import { Cart, CartItem } from '../../../contexts/orders/domain/cart';
+-import { CartRepository } from '../../../contexts/orders/application/ports';
++import { Cart, CartItem } from '../../contexts/orders/domain/cart';
++import { CartRepository } from '../../contexts/orders/application/ports';
+ 
+ interface CartRow {
+   user_id: string;
+diff --git a/src/infrastructure/postgres/order-repository.ts b/src/infrastructure/postgres/order-repository.ts
+index 54673db..5c5e5a5 100644
+--- a/src/infrastructure/postgres/order-repository.ts
++++ b/src/infrastructure/postgres/order-repository.ts
+@@ -1,8 +1,8 @@
+ import { Pool, PoolClient } from 'pg';
+-import { Order, OrderSnapshot, OrderItemSnapshot, OrderStatus } from '../../../contexts/orders/domain/order';
+-import { OrderRepository } from '../../../contexts/orders/application/ports';
+-import { Currency } from '../../../shared/currency';
+-import { Region } from '../../../shared/region';
++import { Order, OrderSnapshot, OrderItemSnapshot, OrderStatus } from '../../contexts/orders/domain/order';
++import { OrderRepository } from '../../contexts/orders/application/ports';
++import { Currency } from '../../shared/currency';
++import { Region } from '../../shared/region';
+ 
+ interface OrderRow {
+   id: string;
+diff --git a/src/infrastructure/postgres/payment-repository.ts b/src/infrastructure/postgres/payment-repository.ts
+index da0c47b..cc7bd2c 100644
+--- a/src/infrastructure/postgres/payment-repository.ts
++++ b/src/infrastructure/postgres/payment-repository.ts
+@@ -4,9 +4,9 @@ import {
+   PaymentSnapshot,
+   PaymentStatus,
+   PaymentMethod,
+-} from '../../../contexts/payments/domain/payment';
+-import { PaymentRepository } from '../../../contexts/payments/application/ports';
+-import { Currency } from '../../../shared/currency';
++} from '../../contexts/payments/domain/payment';
++import { PaymentRepository } from '../../contexts/payments/application/ports';
++import { Currency } from '../../shared/currency';
+ 
+ interface PaymentRow {
+   id: string;
+diff --git a/src/infrastructure/postgres/product-repository.ts b/src/infrastructure/postgres/product-repository.ts
+index 5588fd4..26deb22 100644
+--- a/src/infrastructure/postgres/product-repository.ts
++++ b/src/infrastructure/postgres/product-repository.ts
+@@ -1,7 +1,7 @@
+ import { Pool } from 'pg';
+-import { Product, ProductSnapshot } from '../../../contexts/catalog/domain/product';
+-import { ProductRepository } from '../../../contexts/catalog/application/ports';
+-import { Currency } from '../../../shared/currency';
++import { Product, ProductSnapshot } from '../../contexts/catalog/domain/product';
++import { ProductRepository } from '../../contexts/catalog/application/ports';
++import { Currency } from '../../shared/currency';
+ 
+ interface ProductRow {
+   id: string;
+diff --git a/src/infrastructure/postgres/user-repository.ts b/src/infrastructure/postgres/user-repository.ts
+index 08ae61d..7b46052 100644
+--- a/src/infrastructure/postgres/user-repository.ts
++++ b/src/infrastructure/postgres/user-repository.ts
+@@ -1,7 +1,7 @@
+ import { Pool } from 'pg';
+-import { User, UserSnapshot, Role } from '../../../contexts/users/domain/user';
+-import { UserRepository } from '../../../contexts/users/application/ports';
+-import { Region } from '../../../shared/region';
++import { User, UserSnapshot, Role } from '../../contexts/users/domain/user';
++import { UserRepository } from '../../contexts/users/application/ports';
++import { Region } from '../../shared/region';
+ 
+ interface UserRow {
+   id: string;
