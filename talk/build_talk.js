@@ -248,6 +248,10 @@ const VAR = ["simple", "free", "hex"];
 const VNAME = { simple: "Простой", free: "На выбор агента", hex: "Гексагон" };
 const STEPS = D.meta.steps;
 const CL = ["opus-medium", "opus-high", "sonnet-medium", "sonnet-high"];
+// Строки только в файлах кода (.ts/.js/.cjs/.sql, без тестов) после шага 10, вслепую: то же правило, что у числа файлов кода.
+// Посчитано по git ls-tree HEAD каждого прогона; README, package.json и tsconfig сюда не входят.
+const CODE_LINES = { "opus-medium": { simple: 685, free: 3086, hex: 6166 }, "opus-high": { simple: 863, free: 4286, hex: 7950 },
+  "sonnet-medium": { simple: 623, free: 1285, hex: 2448 }, "sonnet-high": { simple: 760, free: 3821, hex: 5410 } };
 const OTHER = ["astra", "astra63", "sol", "qwen", "glm", "inkling", "qwen4l"];
 const ALL = [...CL, ...OTHER];
 const MONEY = ALL.filter((g) => g !== "inkling" && g !== "qwen4l");
@@ -433,12 +437,12 @@ slide("STATEMENT", S3, "Ваша ставка: какой из трёх вари
   const s = slide("CONTENT", S3, "Тот же функционал: 2 файла или 122",
 `Откуда такая разница? Посмотрим, что получилось в итоге.
 
-Простой вариант у всех четырёх - это два файла кода и от семисот до девятисот пятидесяти строк. После десяти изменений. Он не развалился и не превратился в кашу, он просто остался маленьким.
+Простой вариант у всех четырёх - это два файла кода и от шестисот до восьмисот шестидесяти строк. После десяти изменений. Он не развалился и не превратился в кашу, он просто остался маленьким.
 
 Гексагон - от двух с половиной до восьми тысяч строк и от пятидесяти шести до ста двадцати двух файлов.
 
 Функционал одинаковый. Те же тридцать четыре сценария.`);
-  s.addChart(pres.charts.BAR, series3(CL, (g, v) => bv(g, v).final_lines_no_tests), barOpts({ x: 0.6, y: 1.6, w: 6.0, h: 5.1, chartColors: V3, title: "Строк кода после шага 10 (без тестов)", dataLabelFontSize: 10 }));
+  s.addChart(pres.charts.BAR, series3(CL, (g, v) => CODE_LINES[g][v]), barOpts({ x: 0.6, y: 1.6, w: 6.0, h: 5.1, chartColors: V3, title: "Строк кода после шага 10 (без тестов)", dataLabelFontSize: 10 }));
   s.addChart(pres.charts.BAR, series3(CL, (g, v) => bv(g, v).code_files_no_tests), barOpts({ x: 6.7, y: 1.6, w: 6.0, h: 5.1, chartColors: V3, title: "Файлов кода после шага 10", dataLabelFontSize: 10 }));
 }
 {
