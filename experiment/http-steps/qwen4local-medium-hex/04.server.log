@@ -1,0 +1,25 @@
+Сервис управления заказами запущен на порту 5644
+[event] orders.order_created {"orderId":"fd4d45b2-5542-4dda-8c28-927d51a2372b","userId":"9e07c32a-e84d-487e-8d53-9694b26d3c29","totalKopecks":200000,"currency":"RUB"}
+[event] orders.order_paid {"orderId":"fd4d45b2-5542-4dda-8c28-927d51a2372b","userId":"9e07c32a-e84d-487e-8d53-9694b26d3c29","totalKopecks":200000,"method":"card"}
+[event] orders.order_created {"orderId":"ae5c36f1-5237-4990-aeb2-72425accdec0","userId":"9e07c32a-e84d-487e-8d53-9694b26d3c29","totalKopecks":25000,"currency":"RUB"}
+[уведомление] пользователю 9e07c32a-e84d-487e-8d53-9694b26d3c29 по заказу ae5c36f1-5237-4990-aeb2-72425accdec0: Заказ ae5c36f1-5237-4990-aeb2-72425accdec0 отменён.
+[event] orders.order_cancelled {"orderId":"ae5c36f1-5237-4990-aeb2-72425accdec0","userId":"9e07c32a-e84d-487e-8d53-9694b26d3c29","cancelledBy":"9e07c32a-e84d-487e-8d53-9694b26d3c29","wasPaid":false,"totalKopecks":25000}
+[event] orders.order_created {"orderId":"db6e5cc6-d91c-4e9e-a7a8-1f978d0da47d","userId":"9e07c32a-e84d-487e-8d53-9694b26d3c29","totalKopecks":100000,"currency":"RUB"}
+[event] orders.order_paid {"orderId":"db6e5cc6-d91c-4e9e-a7a8-1f978d0da47d","userId":"9e07c32a-e84d-487e-8d53-9694b26d3c29","totalKopecks":100000,"method":"paypal"}
+[уведомление] пользователю 9e07c32a-e84d-487e-8d53-9694b26d3c29 по заказу fd4d45b2-5542-4dda-8c28-927d51a2372b: Заказ fd4d45b2-5542-4dda-8c28-927d51a2372b отменён. Средства в размере 200000 коп. возвращены на карту/счёт.
+[event] orders.order_cancelled {"orderId":"fd4d45b2-5542-4dda-8c28-927d51a2372b","userId":"9e07c32a-e84d-487e-8d53-9694b26d3c29","cancelledBy":"9e07c32a-e84d-487e-8d53-9694b26d3c29","wasPaid":true,"totalKopecks":200000}
+[event] orders.order_created {"orderId":"6204e7e1-790b-4acf-920c-6dd89ba5216b","userId":"9e07c32a-e84d-487e-8d53-9694b26d3c29","totalKopecks":25000,"currency":"RUB"}
+[event] orders.order_paid {"orderId":"6204e7e1-790b-4acf-920c-6dd89ba5216b","userId":"9e07c32a-e84d-487e-8d53-9694b26d3c29","totalKopecks":25000,"method":"card"}
+Необработанная ошибка: TypeError: Cannot read properties of undefined (reading 'execute')
+    at deliver (D:\Projects\sber-arch-conf-2026\experiment\http-steps\qwen4local-medium-hex\04\src\dist\infrastructure\express\controllers\orders-controller.js:46:57)
+    at D:\Projects\sber-arch-conf-2026\experiment\http-steps\qwen4local-medium-hex\04\src\dist\infrastructure\express\middleware\error-handler.js:22:9
+    at Layer.handle [as handle_request] (D:\Projects\sber-arch-conf-2026\experiment\build-steps\_nm\71bfd8de678f\node_modules\express\lib\router\layer.js:95:5)
+    at next (D:\Projects\sber-arch-conf-2026\experiment\build-steps\_nm\71bfd8de678f\node_modules\express\lib\router\route.js:149:13)
+    at D:\Projects\sber-arch-conf-2026\experiment\http-steps\qwen4local-medium-hex\04\src\dist\infrastructure\express\middleware\auth.js:45:9
+    at Layer.handle [as handle_request] (D:\Projects\sber-arch-conf-2026\experiment\build-steps\_nm\71bfd8de678f\node_modules\express\lib\router\layer.js:95:5)
+    at next (D:\Projects\sber-arch-conf-2026\experiment\build-steps\_nm\71bfd8de678f\node_modules\express\lib\router\route.js:149:13)
+    at requireAuth (D:\Projects\sber-arch-conf-2026\experiment\http-steps\qwen4local-medium-hex\04\src\dist\infrastructure\express\middleware\auth.js:32:5)
+    at Layer.handle [as handle_request] (D:\Projects\sber-arch-conf-2026\experiment\build-steps\_nm\71bfd8de678f\node_modules\express\lib\router\layer.js:95:5)
+    at next (D:\Projects\sber-arch-conf-2026\experiment\build-steps\_nm\71bfd8de678f\node_modules\express\lib\router\route.js:149:13)
+[event] orders.order_created {"orderId":"37eff3d2-8fec-4f44-9838-bb6a35f3403e","userId":"9e07c32a-e84d-487e-8d53-9694b26d3c29","totalKopecks":1000,"currency":"USD"}
+[event] orders.order_paid {"orderId":"37eff3d2-8fec-4f44-9838-bb6a35f3403e","userId":"9e07c32a-e84d-487e-8d53-9694b26d3c29","totalKopecks":1000,"method":"card"}

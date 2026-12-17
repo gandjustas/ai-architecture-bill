@@ -7,50 +7,6 @@ const [skillDir, outPptx, outMd] = process.argv.slice(2);
 const { applyTheme } = require(path.join(skillDir, "scripts", "apply_theme.js"));
 const D = JSON.parse(fs.readFileSync(path.join(__dirname, "data.json"), "utf8"));
 
-// ---------- Qwen4-35B-A3B локально (Basalt, агент pi): одиннадцатая конфигурация, добавляется к data.json на лету.
-// Токены и время - experiment/pi/results-pi.csv (все попытки шага), строки - churn по правилу lines_per_tokens.py,
-// tsc - build-check/nf-qwen4local-*.build.log, HTTP - http-check/qwen4local*-medium-*/result.json.
-{
-  const EXPD = path.join(__dirname, "..", "experiment");
-  const Q = {
-    blind: { simple: { out: 56571, sec: 548, churn: 1092, tsc: 2 }, free: { out: 147358, sec: 1429, churn: 3339, tsc: 5 }, hex: { out: 165478, sec: 1471, churn: 4813, tsc: 18 } },
-    tools: { simple: { out: 96618, sec: 1081, churn: 2593, tsc: 0 }, free: { out: 136079, sec: 1893, churn: 3538, tsc: 0 }, hex: { out: 250575, sec: 2548, churn: 6523, tsc: 0 } },
-  };
-  const VS = ["simple", "free", "hex"];
-  const pass = (run) => JSON.parse(fs.readFileSync(path.join(EXPD, "http-check", run, "result.json"), "utf8").replace(/^\uFEFF/, "")).scenarios.filter((x) => x.status === "pass").length;
-  const r2 = (x) => Math.round(x * 100) / 100;
-  const K = "qwen4l";
-  const hb = {}, ht = {};
-  VS.forEach((v) => { hb[v] = pass(`qwen4local-medium-${v}`); ht[v] = pass(`qwen4localtest-medium-${v}`); });
-  const ratios = (m, key) => ({ "hex/simple": r2(Q[m].hex[key] / Q[m].simple[key]), "free/simple": r2(Q[m].free[key] / Q[m].simple[key]) });
-  D.B_other_blind.groups[K] = { label: "Qwen4-35B-A3B (локально, Basalt, pi)", variants: {}, ratios: { out: ratios("blind", "out"), time: ratios("blind", "sec") } };
-  D.C_quality_blind.groups[K] = {}; D.D_tools.tools_vs_blind[K] = {}; D.D_tools.runs[K] = {}; D.E_human_effort.runs.tools[K] = {};
-  VS.forEach((v) => {
-    D.B_other_blind.groups[K].variants[v] = { output_tokens: Q.blind[v].out, time_min: Q.blind[v].sec / 60 };
-    D.C_quality_blind.groups[K][v] = { http_passed: hb[v], tsc_errors_step10: Q.blind[v].tsc };
-    D.D_tools.tools_vs_blind[K][v] = { out_x: r2(Q.tools[v].out / Q.blind[v].out), cost_x: null, http_passed_blind: hb[v], http_passed_tools: ht[v], tsc_blind: Q.blind[v].tsc, tsc_tools: Q.tools[v].tsc };
-    D.D_tools.runs[K][v] = { output_tokens: Q.tools[v].out, time_min: Q.tools[v].sec / 60 };
-    D.E_human_effort.runs.tools[K][v] = { churn_lines_with_tests: Q.tools[v].churn, human_days_with_tests: Math.round(Q.tools[v].churn / 200 / 8 * 10) / 10 };
-  });
-  for (const k of ["hex/simple", "free/simple"]) {
-    const o = D.B_other_blind.ratio_summary_all_groups.blind.out[k];
-    o.per_group[K] = D.B_other_blind.groups[K].ratios.out[k];
-    const xs = Object.values(o.per_group).sort((a, b) => a - b), m = xs.length >> 1;
-    o.n_groups = xs.length; o.min = xs[0]; o.max = xs[xs.length - 1]; o.median = xs.length % 2 ? xs[m] : (xs[m - 1] + xs[m]) / 2;
-  }
-  // Слайд 16: файлов без тестов на изменение (git log --numstat по коммитам step NN прогонов qwen4local-medium-*), медианы заново по 11 группам.
-  const FILES = { simple: [3, 3], free: [5, 7], hex: [14, 27] }; // [медиана по шагам 01-10, шаг 09]
-  const med = (xs) => { xs = xs.slice().sort((a, b) => a - b); const m = xs.length >> 1; return xs.length % 2 ? xs[m] : (xs[m - 1] + xs[m]) / 2; };
-  VS.forEach((v) => {
-    const b = D.G_change_spread.blind[v];
-    b.per_group[K] = { files_no_tests_median: FILES[v][0], files_no_tests_step09: FILES[v][1] };
-    b.files_no_tests_median__median_over_groups = med(Object.values(b.per_group).map((x) => x.files_no_tests_median));
-    b.files_no_tests_step09__median_over_groups = med(Object.values(b.per_group).map((x) => x.files_no_tests_step09));
-  });
-  // Слайды 32 и 38: цены у локальной модели нет, вместо неё время работы видеокарты (секунды по шагам 00-10, с инструментами, все попытки шага).
-  D.QWEN4_TOOLS_SEC = { simple: [186, 35, 66, 95, 45, 33, 105, 101, 153, 118, 144], free: [231, 84, 173, 267, 197, 103, 144, 145, 103, 220, 226], hex: [498, 129, 164, 184, 126, 62, 171, 191, 115, 534, 374] };
-}
-
 const THEME = {
   name: "Schet",
   headFontFace: "Arial",
@@ -259,6 +215,9 @@ const VAR = ["simple", "free", "hex"];
 const VNAME = { simple: "Простой", free: "На выбор агента", hex: "Гексагон" };
 const STEPS = D.meta.steps;
 const CL = ["opus-medium", "opus-high", "sonnet-medium", "sonnet-high"];
+// Qwen4 35B с инструментами: секунды по шагам 00-10 (experiment/pi/results-pi.csv, все попытки шага). В data.json то же время
+// округлено до 0,1 минуты, для шагов по 30-60 секунд это слишком грубо, поэтому отношения на слайдах 32 и 38 считаются по секундам.
+const QWEN4_TOOLS_SEC = { simple: [186, 35, 66, 95, 45, 33, 105, 101, 153, 118, 144], free: [231, 84, 173, 267, 197, 103, 144, 145, 103, 220, 226], hex: [498, 129, 164, 184, 126, 62, 171, 191, 115, 534, 374] };
 // Строки только в файлах кода (.ts/.js/.cjs/.sql, без тестов) после шага 10, вслепую: то же правило, что у числа файлов кода.
 // Посчитано по git ls-tree HEAD каждого прогона; README, package.json и tsconfig сюда не входят.
 const CODE_LINES = { "opus-medium": { simple: 685, free: 3086, hex: 6166 }, "opus-high": { simple: 863, free: 4286, hex: 7950 },
@@ -637,7 +596,7 @@ slide("STATEMENT", S4, "Картина воспроизводится:\nпрос
 `Итого по первому возражению. Девять конфигураций из девяти по деньгам, одиннадцать из одиннадцати по времени. От самой дорогой облачной модели до той, что работает у меня под столом.
 
 И ещё одно наблюдение, оно пригодится в выводах. Вариант «на выбор агента» дороже простого тоже у всех, в медиане в полтора раза. Сложность по умолчанию - свойство всех моделей, которые я пробовал.`,
-`66 прогонов, 726 шагов. Гексагон дороже в 9 группах из 9, медиана ×${f(rb.median)}`);
+`66 прогонов, 726 шагов. Гексагон дороже у 9 из 9 по деньгам (медиана ×${f(rb.median)})\nи у 11 из 11 по токенам (медиана ×${f(RS.blind.out["hex/simple"].median)})`);
 
 // ================================================================ Возражение 2
 const S5 = "Возражение: код в гексагоне лучше";
@@ -660,7 +619,7 @@ slide("CRITIC", S5, "«Зато код в гексагоне лучше,\nчем
 
 И Inkling, где всё наоборот: простой двадцать четыре, гексагон тридцать четыре. Правда, с пятьюдесятью одной ошибкой компилятора, и запускать его пришлось в обход проверки типов.
 
-И вторая локальная, Qwen4 на Basalt. Простой вариант - тридцать три. Вариант на выбор агента - один сценарий из тридцати четырёх: модель написала проверку токена и нигде её не подключила, сервис отвечает отказом всем подряд. Гексагон - двадцать семь и восемнадцать ошибок компилятора: в базе не хватает ролей менеджера и поддержки, а одного сценария из кода просто нет.
+И вторая локальная, Qwen4 на Basalt. Простой вариант - тридцать из тридцати четырёх: не умеет возвращать часть позиции заказа. Вариант на выбор агента - один сценарий из тридцати четырёх: модель написала проверку токена и нигде её не подключила, сервис отвечает отказом всем подряд. Гексагон - двадцать семь и восемнадцать ошибок компилятора: в базе не хватает ролей менеджера и поддержки, а одного сценария из кода просто нет.
 
 Чем слабее модель, тем больше ошибок. А вот помогает ей структура или мешает - у трёх слабых моделей ответы разные: у GLM и Qwen4 простой вариант лучше гексагона, у Inkling наоборот.`);
   table(s, [["Модель", "Простой", "На выбор агента", "Гексагон"], ...ALL.map((g) => [SHORT[g], cell(g, "simple"), cell(g, "free"), cell(g, "hex")])],
@@ -672,18 +631,20 @@ slide("CRITIC", S5, "«Зато код в гексагоне лучше,\nчем
   const s = slide("CONTENT", S5, "Слабые модели вслепую: простой код ломается на поздних шагах",
 `Посмотрим на слабые модели по шагам. По вертикали - сколько сценариев не проходит после каждого шага.
 
-Простой вариант у обеих моделей чистый до седьмого-восьмого шага, а потом начинает сыпаться. Моя версия: один большой файл перерос то, что слабая модель способна править аккуратно. Доказать её я не могу: вместе с файлом росли и сессия, и сложность изменений.
+Простой вариант у GLM и Inkling чистый до седьмого-восьмого шага, а потом начинает сыпаться. Моя версия: один большой файл перерос то, что слабая модель способна править аккуратно. Доказать её я не могу: вместе с файлом росли и сессия, и сложность изменений.
 
 Здесь критик получает своё очко. Это единственное место во всём эксперименте, где я вижу то, о чём говорил первый лагерь. Довод в пользу структуры есть, и честно будет его показать.
 
-Но гексагон у Inkling держится на пятидесяти ошибках компилятора. А у GLM гексагон и вариант на выбор агента сломаны с нулевого шага, их на графике нет: там не проходит ничего.`);
+Но гексагон у Inkling держится на пятидесяти ошибках компилятора. А у GLM гексагон и вариант на выбор агента сломаны с нулевого шага, их на графике нет: там не проходит ничего.\n\nИ третья слабая модель, Qwen4, это очко у критика отбирает. Простой вариант у неё с шестого шага теряет один сценарий и заканчивает с четырьмя. Гексагон теряет сценарии со второго шага и заканчивает с семью. Ничего из сломанного он потом не починил.`);
   s.addChart(pres.charts.LINE, [
     { name: "GLM, простой", labels: STEPS, values: C_.glm.simple.http_failed_in_scope_by_step },
     { name: "Inkling, простой", labels: STEPS, values: C_.inkling.simple.http_failed_in_scope_by_step },
     { name: "Inkling, на выбор агента", labels: STEPS, values: C_.inkling.free.http_failed_in_scope_by_step },
     { name: "Inkling, гексагон", labels: STEPS, values: C_.inkling.hex.http_failed_in_scope_by_step },
-  ], lineOpts({ x: 0.6, y: 1.6, w: 12.1, h: 5.1, chartColors: [H.accent2, "3B6FD4", H.accent5, H.accent1], title: "Не прошло HTTP-сценариев после шага (вслепую)" }));
-  foot(s, "GLM: гексагон и «на выбор агента» не работают с шага 00 (не ставятся зависимости, 75–90 ошибок tsc). Qwen4 35B по шагам не проверялся.");
+    { name: "Qwen4, простой", labels: STEPS, values: C_.qwen4l.simple.http_failed_in_scope_by_step },
+    { name: "Qwen4, гексагон", labels: STEPS, values: C_.qwen4l.hex.http_failed_in_scope_by_step },
+  ], lineOpts({ x: 0.6, y: 1.6, w: 12.1, h: 5.1, chartColors: [H.accent2, "3B6FD4", H.accent5, H.accent1, "8E5BD0", "D4A017"], title: "Не прошло HTTP-сценариев после шага (вслепую)" }));
+  foot(s, "Не работают с шага 00 и на график не попали: у GLM гексагон и «на выбор агента», у Qwen4 35B «на выбор агента».");
 }
 slide("STATEMENT", S5, "Но мы же не пишем код вслепую",
 `Стоп. А кто вообще так работает?
@@ -702,7 +663,7 @@ GLM: гексагон с нуля до тридцати четырёх, вари
 
 Inkling: тридцать четыре, тридцать три, тридцать четыре. Ошибок компилятора было шестьдесят шесть, стало ноль.
 
-Qwen4 на Basalt: было тридцать три, один и двадцать семь, стало три раза по тридцать четыре. Ошибок компилятора было двадцать пять, стало ноль.
+Qwen4 на Basalt: было тридцать, один и двадцать семь, стало три раза по тридцать четыре. Ошибок компилятора было двадцать пять, стало ноль.
 
 А по всем одиннадцати моделям: тридцать два прогона из тридцати трёх проходят все сценарии, и ни одной ошибки компилятора ни в одном.
 
@@ -810,8 +771,8 @@ slide("CRITIC", S6, "«Задача маленькая. Архитектура �
     return ys.map((_, i) => Math.exp(my + kb * (i + 1 - mx))); };
   const T32 = "Цена шага: гексагон / простой. Точки - замеры, пунктир - тренд конфигурации";
   const COL = ["3B82C4", "E07B39", "3FA66B", "8E5BD0", "D4A017", "2FA3A0", "D9538B", "6B7A90", "8FAE2E"].slice(0, PG.length);
-  // Локальные модели: цены нет, отношение считается по времени работы шага (Inkling - data.json, Qwen4 - results-pi.csv).
-  const LOCT = { inkling: { simple: D.D_tools.runs.inkling.simple.steps.time_min, hex: D.D_tools.runs.inkling.hex.steps.time_min }, qwen4l: D.QWEN4_TOOLS_SEC };
+  // Локальные модели: цены нет, отношение считается по времени работы шага.
+  const LOCT = { inkling: { simple: D.D_tools.runs.inkling.simple.steps.time_min, hex: D.D_tools.runs.inkling.hex.steps.time_min }, qwen4l: QWEN4_TOOLS_SEC };
   const LOCN = { inkling: "Inkling (время)", qwen4l: "Qwen4 35B (время)" }, LOC = Object.keys(LOCT);
   const tobs = (g) => LOCT[g].hex.map((x, i) => Math.round(x / LOCT[g].simple[i] * 100) / 100).slice(1);
   const PG2 = [...PG, ...LOC], NAME32 = (g) => LOCN[g] || SHORT[g];
@@ -927,10 +888,9 @@ const S8 = "Выводы";
 {
   const rf = RS.tools.cost["free/simple"], hf = RS.tools.cost["hex/free"];
   const cheap = hf.groups_where_numerator_cheaper;
-  const sum38 = (v) => D.QWEN4_TOOLS_SEC[v].reduce((a, b) => a + b, 0);
-  const Q38 = { free: Math.round(sum38("free") / sum38("simple") * 100) / 100, hex: Math.round(sum38("hex") / sum38("simple") * 100) / 100 };
   const it = D.D_tools.runs.inkling, r38 = (a, b) => Math.round(a / b * 100) / 100;
   const I38 = { free: r38(it.free.time_min, it.simple.time_min), hex: r38(it.hex.time_min, it.simple.time_min) };
+  const sum38 = (v) => QWEN4_TOOLS_SEC[v].reduce((a, b) => a + b, 0), Q38 = { free: r38(sum38("free"), sum38("simple")), hex: r38(sum38("hex"), sum38("simple")) };
   const s = slide("CONTENT", S8, "Самая дорогая архитектура иногда та, которую никто не выбирал",
 `Вот цифры к этому выводу. Уже в режиме с инструментами, то есть так, как вы работаете на самом деле. Серый - вариант без указаний, красный - гексагон. Единица - простой вариант.
 

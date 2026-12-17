@@ -3,7 +3,7 @@
 usage: python talk_data.py   (из любой папки; читает ../experiment, пишет data.json и measurements.md рядом с собой)
 
 Источники (только чтение):
-  experiment/lines-per-tokens.csv  - шаги и итоги по 60 прогонам (генератор experiment/lines_per_tokens.py);
+  experiment/lines-per-tokens.csv  - шаги и итоги по 66 прогонам (генератор experiment/lines_per_tokens.py);
   experiment/lines-per-tokens.md   - итоги, сверяются с CSV;
   experiment/runs*/<run>/.git      - git log --numstat (файлы на шаг, размер кода по шагам), git ls-tree (файлы в HEAD);
   experiment/http-steps, http-check, build-steps, build-check, strata-harness/series - проверки качества
@@ -36,7 +36,7 @@ PRICES = {
     "claude-opus-5-5": dict(inp=4.0, out=20.0), "claude-sonnet-5-5": dict(inp=2.0, out=10.0),
     "gpt-6.2-astra": dict(inp=8.0, out=40.0), "gpt-6.3-astra": dict(inp=8.0, out=40.0),
     "gpt-6.2-sol": dict(inp=2.0, out=10.0), "qwen4-max": dict(inp=1.5, out=4.5),
-    "z-ai/glm-5.3-flash": dict(inp=0.0356, out=0.093), "inkling-2-mini-sq-20 (локально)": None,
+    "z-ai/glm-5.3-flash": dict(inp=0.0356, out=0.093), "inkling-2-mini-sq-20 (локально)": None, "qwen4-35b-a3b (локально)": None,
 }
 
 
@@ -67,11 +67,13 @@ GROUPS = [
       ("runs", "glmtest-default-{v}", "glmtest-default-{v}")),
     G("inkling", "Inkling (локально, Strata)", "inkling-2-mini-sq-20 (локально)", ("runs", "inklingdsh-default-{v}", "inklingdsh-default-{v}"),
       ("runs", "inklingdshsh-test-{v}", "inklingdshsh-test-{v}")),
+    G("qwen4l", "Qwen4-35B-A3B (локально, Basalt, pi)", "qwen4-35b-a3b (локально)", ("runs", "qwen4local-medium-{v}", "qwen4local-medium-{v}"),
+      ("runs", "qwen4localtest-medium-{v}", "qwen4localtest-medium-{v}")),
 ]
 GBY = {g["key"]: g for g in GROUPS}
 CLAUDE = [g["key"] for g in GROUPS if g["claude"]]
 OTHER = [g["key"] for g in GROUPS if not g["claude"]]
-NOMONEY = {"inkling"}
+NOMONEY = {"inkling", "qwen4l"}
 
 # ----------------------------------------------------------------------------- утилиты
 
@@ -121,10 +123,10 @@ for r in rows:
 checks = []   # (что, ok, подробности)
 problems = []  # замеченные расхождения и сомнительные места (строки для md)
 
-checks.append(("строк в CSV: шагов 660, итогов 60", sum(len(v) for v in STEP.values()) == 660 and len(TOT) == 60,
+checks.append(("строк в CSV: шагов 726, итогов 66", sum(len(v) for v in STEP.values()) == 726 and len(TOT) == 66,
                f"шагов {sum(len(v) for v in STEP.values())}, итогов {len(TOT)}"))
 expected = {GBY[k][m]["csv"].format(v=v) for k in GBY for m in MODES for v in VARS}
-checks.append(("прогоны CSV совпадают с 20 группами x 3 варианта", expected == set(TOT), f"лишние {sorted(set(TOT) - expected)}, нет {sorted(expected - set(TOT))}"))
+checks.append(("прогоны CSV совпадают с группами x режимами x 3 варианта", expected == set(TOT), f"лишние {sorted(set(TOT) - expected)}, нет {sorted(expected - set(TOT))}"))
 
 # суммы шагов = итоги
 bad = []
@@ -161,7 +163,7 @@ for name, t in TOT.items():
             bad.append(f"{name}: {col} md={c[i]} csv={t[col]}")
     if abs(num(c[9]) - round(num(t["Время, с"]) / 60, 1)) > 0.051:
         bad.append(f"{name}: время md={c[9]}")
-checks.append(("итоги CSV = lines-per-tokens.md (60 прогонов: токены, строки, стоимость, время, качество)", not bad and len(md_rows) == 60,
+checks.append(("итоги CSV = lines-per-tokens.md (66 прогонов: токены, строки, стоимость, время, качество)", not bad and len(md_rows) == 66,
                f"строк в md {len(md_rows)}; " + "; ".join(bad[:5])))
 
 # ----------------------------------------------------------------------------- 2. git: файлы на шаг, размер кода по шагам
@@ -346,9 +348,9 @@ def tot(r, key):
     return None if xs is None or any(x is None for x in xs) else sum(xs)
 
 
-checks.append(("размер кода после шага 10 по git log --numstat = итог CSV (все 60 прогонов)",
+checks.append(("размер кода после шага 10 по git log --numstat = итог CSV (все 66 прогонов)",
                not any("размер после шага 10" in p for p in problems), ""))
-checks.append(("качество шага 10, пересчитанное по файлам проверок = CSV (все 60 прогонов)",
+checks.append(("качество шага 10, пересчитанное по файлам проверок = CSV (все 66 прогонов)",
                not any("качество по файлам" in p for p in problems), ""))
 
 # ----------------------------------------------------------------------------- 5. блоки A и B: стоимость, время, объём
@@ -762,7 +764,7 @@ def spread(mode):
 
 Gb = dict(source="git log --numstat --no-renames по коммитам 'step NN' в runs/ и runs-test/ (без package-lock.json и node_modules); "
                  "строки churn - из lines-per-tokens.csv (max(удалено, добавлено) по блоку изменений)",
-          per_run_stat="медиана по шагам 01-10 внутри прогона, затем медиана и размах по 10 группам",
+          per_run_stat="медиана по шагам 01-10 внутри прогона, затем медиана и размах по 11 группам",
           blind=spread("blind"), tools=spread("tools"))
 # по шагам: медиана по группам числа изменённых файлов без тестов
 for mode in MODES:
@@ -968,7 +970,7 @@ L = []
 add = L.extend
 L += ["# Данные и расчёты для доклада «ИИ не отменяет архитектуру. Он выставляет за неё счёт»", "",
       "Файл создан скриптом `talk/talk_data.py` (перезапуск: `python talk/talk_data.py`); те же числа — в `talk/data.json`. "
-      "Источник — папка `experiment/` (только чтение): `lines-per-tokens.csv` (шаги и итоги 60 прогонов), git-репозитории прогонов "
+      "Источник — папка `experiment/` (только чтение): `lines-per-tokens.csv` (шаги и итоги 66 прогонов), git-репозитории прогонов "
       "(`git log --numstat`, `git ls-tree`), файлы проверок HTTP и tsc. Определения столбцов — как в `experiment/lines_per_tokens.py`.", "",
       "Термины. **Вслепую** — агент только пишет файлы, ничего не запускает (в данных «без тестов»). "
       "**С инструментами** — агенту доступны shell, сборка, запуск, PostgreSQL; промпт этого режима (`prompts-test/`) ещё и требует писать автотесты и "
@@ -1042,7 +1044,7 @@ for gk in OTHER:
     add(steps_table(gk, "blind"))
 
 L += ["### Сводка отношений по всем группам и обоим режимам", "",
-      "Для каждой группы — отношение итогов (старт + 10 изменений); по деньгам 9 групп (без Inkling), по времени и токенам 10. "
+      "Для каждой группы — отношение итогов (старт + 10 изменений); по деньгам 9 групп (без локальных Inkling и Qwen4-35B), по времени и токенам 11. "
       "«Знаменатель дешевле» — в скольких группах отношение больше 1 (для hex/simple — simple дешевле).", ""]
 rows = []
 for mode in MODES:
@@ -1072,7 +1074,7 @@ add(tbl(["Группа", "Вариант", "Прошло", "Не прошло", 
 L += ["Не прошедшие сценарии в области шага, по шагам 00–10 (вслепую; во всех 30 прогонах проверка по шагам есть):", ""]
 add(tbl(["Группа", "Вариант"] + STEPS, [[LBL[gk], v] + [f_(x, 0) for x in C_["groups"][gk][v]["http_failed_in_scope_by_step"]] for gk in GBY for v in VARS],
         ["l", "l"] + ["r"] * 11))
-L += ["Сумма по 10 группам (вслепую):", ""]
+L += ["Сумма по 11 группам (вслепую):", ""]
 add(tbl(["Вариант"] + STEPS + ["Прогонов 34/34"],
         [[v] + [f_(x, 0) for x in C_["by_variant"][v]["failed_in_scope_by_step"]] + [f_(C_["by_variant"][v]["runs_with_34_of_34"], 0)] for v in VARS],
         ["l"] + ["r"] * 12))
@@ -1277,7 +1279,7 @@ L += ["**Фраза со сцены.** " + PHRASE, "", "**Оговорка.** " 
 # ---- G
 L += ["## G. Распространение изменений", "",
       "Откуда: `git log --numstat --no-renames` по коммитам `step NN` в `runs/` и `runs-test/` (только чтение; без package-lock и node_modules). "
-      "Внутри прогона — медиана по шагам 01–10, затем медиана и размах (мин–макс) по 10 группам. Churn строк — из `lines-per-tokens.csv`.", ""]
+      "Внутри прогона — медиана по шагам 01–10, затем медиана и размах (мин–макс) по 11 группам. Churn строк — из `lines-per-tokens.csv`.", ""]
 for mode in MODES:
     L += [f"### {MODE_RU[mode].capitalize()}", ""]
     gm = G_[mode]
@@ -1330,7 +1332,7 @@ L += ["## Где данные противоречат тезису или ус�
 
 # ---- расхождения
 DI = DJ["data_issues"]
-issues = ["Сверка: CSV, md генератора, суммы по шагам, размер кода по git и итоговое качество по файлам проверок совпали во всех 60 прогонах "
+issues = ["Сверка: CSV, md генератора, суммы по шагам, размер кода по git и итоговое качество по файлам проверок совпали во всех 66 прогонах "
           "(таблица «Сверка данных»)." if all(c["ok"] for c in DJ["verification"]) else "Сверка нашла расхождения — см. таблицу «Сверка данных»."]
 issues += DI["problems"]
 issues.append("Проверка HTTP по шагам у Inkling вслепую есть (`strata-harness/series/inklingdsh-default-*/http-check/NN.result.json`, все 11 шагов: "

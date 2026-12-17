@@ -1,0 +1,319 @@
+[
+  {
+    "scenario": "setup",
+    "method": "POST",
+    "path": "/auth/login",
+    "request": {
+      "email": "admina@test.local",
+      "password": "AdminPass123"
+    },
+    "status": 200,
+    "body": {
+      "user": {
+        "id": 1,
+        "email": "admina@test.local",
+        "name": "Administrator",
+        "role": "admin"
+      },
+      "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOjEsImVtYWlsIjoiYWRtaW5hQHRlc3QubG9jYWwiLCJuYW1lIjoiQWRtaW5pc3RyYXRvciIsInJvbGUiOiJhZG1pbiIsImlhdCI6MTc5NzUxOTc1OCwiZXhwIjoxNzk3NjA2MTU4fQ.ThjVlyFMSH2kzEuLKh5k5e0JpCPqyx-5ytLMTS4e__c"
+    }
+  },
+  {
+    "scenario": "setup",
+    "method": "POST",
+    "path": "/auth/register",
+    "request": {
+      "email": "c1-mxrouq0f@test.local",
+      "password": "Password123",
+      "name": "c1",
+      "region": "A"
+    },
+    "status": 201,
+    "body": {
+      "user": {
+        "id": 2,
+        "email": "c1-mxrouq0f@test.local",
+        "name": "c1",
+        "role": "buyer"
+      },
+      "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOjIsImVtYWlsIjoiYzEtbXhyb3VxMGZAdGVzdC5sb2NhbCIsIm5hbWUiOiJjMSIsInJvbGUiOiJidXllciIsImlhdCI6MTc5NzUxOTc1OCwiZXhwIjoxNzk3NjA2MTU4fQ.dZWfF5_aWmRsMbpne-oIUYbu_zCMxAkY1vq4b5dfk-I"
+    }
+  },
+  {
+    "scenario": "setup",
+    "method": "POST",
+    "path": "/auth/register",
+    "request": {
+      "email": "c2-mxrouq0f@test.local",
+      "password": "Password123",
+      "name": "c2",
+      "region": "B"
+    },
+    "status": 201,
+    "body": {
+      "user": {
+        "id": 3,
+        "email": "c2-mxrouq0f@test.local",
+        "name": "c2",
+        "role": "buyer"
+      },
+      "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOjMsImVtYWlsIjoiYzItbXhyb3VxMGZAdGVzdC5sb2NhbCIsIm5hbWUiOiJjMiIsInJvbGUiOiJidXllciIsImlhdCI6MTc5NzUxOTc1OCwiZXhwIjoxNzk3NjA2MTU4fQ.t7mFWcMSbomluPP2TUWMtYSWp-X2s0wb-pvLiKfEiHI"
+    }
+  },
+  {
+    "scenario": "setup",
+    "method": "POST",
+    "path": "/auth/register",
+    "request": {
+      "email": "managerA-mxrouq0f@test.local",
+      "password": "Password123",
+      "name": "managerA",
+      "region": "A"
+    },
+    "status": 201,
+    "body": {
+      "user": {
+        "id": 4,
+        "email": "managera-mxrouq0f@test.local",
+        "name": "managerA",
+        "role": "buyer"
+      },
+      "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOjQsImVtYWlsIjoibWFuYWdlcmEtbXhyb3VxMGZAdGVzdC5sb2NhbCIsIm5hbWUiOiJtYW5hZ2VyQSIsInJvbGUiOiJidXllciIsImlhdCI6MTc5NzUxOTc1OCwiZXhwIjoxNzk3NjA2MTU4fQ.X1WqZNcTKW1SM1q1QN55gNmlkwl5rBApcts8d6mSe3w"
+    }
+  },
+  {
+    "scenario": "setup",
+    "method": "PATCH",
+    "path": "/admin/users/4/role",
+    "request": {
+      "role": "manager"
+    },
+    "status": 401,
+    "body": {
+      "error": "Authentication required"
+    }
+  },
+  {
+    "scenario": "setup",
+    "method": "POST",
+    "path": "/auth/register",
+    "request": {
+      "email": "managerB-mxrouq0f@test.local",
+      "password": "Password123",
+      "name": "managerB",
+      "region": "B"
+    },
+    "status": 201,
+    "body": {
+      "user": {
+        "id": 5,
+        "email": "managerb-mxrouq0f@test.local",
+        "name": "managerB",
+        "role": "buyer"
+      },
+      "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOjUsImVtYWlsIjoibWFuYWdlcmItbXhyb3VxMGZAdGVzdC5sb2NhbCIsIm5hbWUiOiJtYW5hZ2VyQiIsInJvbGUiOiJidXllciIsImlhdCI6MTc5NzUxOTc1OCwiZXhwIjoxNzk3NjA2MTU4fQ.BPfoTTBGulgjJeojGcgHDJVRK14FdVcU2ovfdFsi1wI"
+    }
+  },
+  {
+    "scenario": "setup",
+    "method": "PATCH",
+    "path": "/admin/users/5/role",
+    "request": {
+      "role": "manager"
+    },
+    "status": 401,
+    "body": {
+      "error": "Authentication required"
+    }
+  },
+  {
+    "scenario": "setup",
+    "method": "POST",
+    "path": "/auth/register",
+    "request": {
+      "email": "supportA-mxrouq0f@test.local",
+      "password": "Password123",
+      "name": "supportA",
+      "region": "A"
+    },
+    "status": 201,
+    "body": {
+      "user": {
+        "id": 6,
+        "email": "supporta-mxrouq0f@test.local",
+        "name": "supportA",
+        "role": "buyer"
+      },
+      "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOjYsImVtYWlsIjoic3VwcG9ydGEtbXhyb3VxMGZAdGVzdC5sb2NhbCIsIm5hbWUiOiJzdXBwb3J0QSIsInJvbGUiOiJidXllciIsImlhdCI6MTc5NzUxOTc1OCwiZXhwIjoxNzk3NjA2MTU4fQ.qoLzKiagde8YV_yXppePDB2UHbvnVKnf9Tf26Ids4Yg"
+    }
+  },
+  {
+    "scenario": "setup",
+    "method": "PATCH",
+    "path": "/admin/users/6/role",
+    "request": {
+      "role": "support"
+    },
+    "status": 401,
+    "body": {
+      "error": "Authentication required"
+    }
+  },
+  {
+    "scenario": "setup",
+    "method": "POST",
+    "path": "/auth/register",
+    "request": {
+      "email": "supportB-mxrouq0f@test.local",
+      "password": "Password123",
+      "name": "supportB",
+      "region": "B"
+    },
+    "status": 201,
+    "body": {
+      "user": {
+        "id": 7,
+        "email": "supportb-mxrouq0f@test.local",
+        "name": "supportB",
+        "role": "buyer"
+      },
+      "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOjcsImVtYWlsIjoic3VwcG9ydGItbXhyb3VxMGZAdGVzdC5sb2NhbCIsIm5hbWUiOiJzdXBwb3J0QiIsInJvbGUiOiJidXllciIsImlhdCI6MTc5NzUxOTc1OCwiZXhwIjoxNzk3NjA2MTU4fQ.bF0B00Ap-8puREwKiyZgwhIuPmHnDbXdMt-xyvtnKNg"
+    }
+  },
+  {
+    "scenario": "setup",
+    "method": "PATCH",
+    "path": "/admin/users/7/role",
+    "request": {
+      "role": "support"
+    },
+    "status": 401,
+    "body": {
+      "error": "Authentication required"
+    }
+  },
+  {
+    "scenario": "probe",
+    "method": "GET",
+    "path": "/auth/me",
+    "request": null,
+    "status": 401,
+    "body": {
+      "error": "Authentication required"
+    }
+  },
+  {
+    "scenario": "probe",
+    "method": "GET",
+    "path": "/cart",
+    "request": null,
+    "status": 401,
+    "body": {
+      "error": "Authentication required"
+    }
+  },
+  {
+    "scenario": "probe",
+    "method": "GET",
+    "path": "/orders",
+    "request": null,
+    "status": 401,
+    "body": {
+      "error": "Authentication required"
+    }
+  },
+  {
+    "scenario": "S01",
+    "method": "POST",
+    "path": "/auth/login",
+    "request": {
+      "email": "c1-mxrouq0f@test.local",
+      "password": "Password123"
+    },
+    "status": 200,
+    "body": {
+      "user": {
+        "id": 2,
+        "email": "c1-mxrouq0f@test.local",
+        "name": "c1",
+        "role": "buyer"
+      },
+      "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOjIsImVtYWlsIjoiYzEtbXhyb3VxMGZAdGVzdC5sb2NhbCIsIm5hbWUiOiJjMSIsInJvbGUiOiJidXllciIsImlhdCI6MTc5NzUxOTc1OCwiZXhwIjoxNzk3NjA2MTU4fQ.dZWfF5_aWmRsMbpne-oIUYbu_zCMxAkY1vq4b5dfk-I"
+    }
+  },
+  {
+    "scenario": "S02",
+    "method": "POST",
+    "path": "/products",
+    "request": {
+      "title": "P1",
+      "priceCents": 100000,
+      "currency": "RUB",
+      "stock": 100
+    },
+    "status": 401,
+    "body": {
+      "error": "Authentication required"
+    }
+  },
+  {
+    "scenario": "S02",
+    "method": "POST",
+    "path": "/products",
+    "request": {
+      "title": "P2",
+      "priceCents": 25000,
+      "currency": "RUB",
+      "stock": 100
+    },
+    "status": 401,
+    "body": {
+      "error": "Authentication required"
+    }
+  },
+  {
+    "scenario": "S02",
+    "method": "POST",
+    "path": "/products",
+    "request": {
+      "title": "P3",
+      "priceCents": 3000,
+      "currency": "RUB",
+      "stock": 100
+    },
+    "status": 401,
+    "body": {
+      "error": "Authentication required"
+    }
+  },
+  {
+    "scenario": "S02",
+    "method": "POST",
+    "path": "/products",
+    "request": {
+      "title": "P4",
+      "priceCents": 300000,
+      "currency": "RUB",
+      "stock": 100
+    },
+    "status": 401,
+    "body": {
+      "error": "Authentication required"
+    }
+  },
+  {
+    "scenario": "S02",
+    "method": "POST",
+    "path": "/products",
+    "request": {
+      "title": "U1",
+      "priceCents": 1000,
+      "currency": "USD",
+      "stock": 100
+    },
+    "status": 401,
+    "body": {
+      "error": "Authentication required"
+    }
+  }
+]

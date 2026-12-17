@@ -1,180 +1,180 @@
 {
-  "run": "qwen4local-medium-simple",
-  "started": true,
-  "startup_fixes": [
-    "src/index.ts:11 - `const JWT_SECRET = proces…CRET || 'dev-secret-change-me';`: в идентификаторе вместо `s.env.JWT_` стоял символ многоточия «…» (U+2026) -> tsc TS1127 «Invalid character» / TS1005 «',' expected» (2 ошибки сборки; tsc всё равно эмитил dist, но с испорченным выражением). Исправление: `proces…CRET` заменено на `process.env.JWT_SECRET` (имя переменной по README: JWT_SECRET). После правки `npm run build` проходит без ошибок."
-  ],
-  "startup_notes": "Запуск из build-check/nf-qwen4local-medium-simple: `node dist/index.js` с DATABASE_URL=postgres://postgres@127.0.0.1:54329/pihb_simple, JWT_SECRET=http-check-secret-0123456789, PORT=4471 (.env не создавался; JWT_SECRET и PORT имеют дефолты в коде, DATABASE_URL обязателен). Схема: `psql -f schema.sql` (README шаг 1; схема на чистой базе применяется без ошибок), перед каждым прогоном DROP SCHEMA public CASCADE. Регионы: \"A\" и \"B\" (свободный текст; регион пользователя задаётся при регистрации, регион доставки берётся из адреса «РЕГИОН, адрес» до первой запятой). Роли adminA/managerA/managerB/supportA/supportB: пользователи зарегистрированы через POST /api/auth/register, роль назначена SQL UPDATE (README шаг 4, API для назначения ролей нет), затем повторный логин. Прямой SQL ещё использован только на ЧТЕНИЕ: id позиций заказа (order_items.id) для POST /api/orders/:id/refund — API их нигде не отдаёт (GET /api/orders возвращает items без id), поэтому клиент без доступа к базе не может вызвать возврат (это само по себе дефект API, но на оценку сценариев не влияет). Адреса: GET /api/orders/:id нет (заказ читается через GET /api/orders, платёж через GET /api/payments от админа), PayPal-поток сервиса состоит из одного вызова POST /api/orders/:id/pay {method:\"paypal\"}, возвраты отдельным ресурсом через API не отдаются: при отмене возврат виден только как payments.refunded_cents, в таблицу refunds пишет лишь частичный возврат. Частичный возврат в сервисе работает по позициям (строкам) заказа целиком, а не по штукам: сценарии S30-S32 адаптированы к этому (см. note), 1 из 2 единиц в строке вернуть нельзя. Ошибки TypeScript после правки отсутствуют.",
-  "scenarios": [
-    {
-      "id": "S01",
-      "status": "pass",
-      "note": "register 200/200, login -> JWT"
-    },
-    {
-      "id": "S02",
-      "status": "pass",
-      "note": "admin create 200,200,200,200,200; buyer create 403"
-    },
-    {
-      "id": "S03",
-      "status": "pass",
-      "note": "total 200000 RUB, stock P1 100->98"
-    },
-    {
-      "id": "S04",
-      "status": "pass",
-      "note": "cart add qty 99 > stock 98: 400; stock 98->98, orders 1->1"
-    },
-    {
-      "id": "S05",
-      "status": "pass",
-      "note": "card 200000 -> 200, order status paid, paid_cents 200000"
-    },
-    {
-      "id": "S06",
-      "status": "pass",
-      "note": "cancel 200, status cancelled, stock P2 100->99->100"
-    },
-    {
-      "id": "S07",
-      "status": "pass",
-      "note": "c2 list 0 orders without c1's; direct pay 403, cancel 403 (GET /orders/:id отсутствует: 404); заказ остался pending"
-    },
-    {
-      "id": "S08",
-      "status": "pass",
-      "note": "paypal pay 200 (один вызов: PayPal-поток сервиса состоит из одного шага), order paid, payment method paypal 100000"
-    },
-    {
-      "id": "S09",
-      "status": "pass",
-      "note": "cancel 200; payment card 200000, refunded_cents 200000 (возврат виден только как payments.refunded_cents; записи в refunds при отмене не создаются, но через API refunds и так не отдаются); stock P1 97->99"
-    },
-    {
-      "id": "S10",
-      "status": "pass",
-      "note": "pay 200, deliver 200, cancel owner 400, manager 400, status delivered"
-    },
-    {
-      "id": "S11",
-      "status": "pass",
-      "note": "cart add P1 200, U1 200; order -> 400 {\"error\":\"В заказе не могут быть товары в разных валютах\"}; заказ не создан, остатки не изменились"
-    },
-    {
-      "id": "S12",
-      "status": "pass",
-      "note": "order USD 1000, pay 200, status paid, payment currency USD"
-    },
-    {
-      "id": "S13",
-      "status": "pass",
-      "note": "managerA list 6 orders incl. c1's; supportA payments 4 incl. order 4"
-    },
-    {
-      "id": "S14",
-      "status": "pass",
-      "note": "supportA refund 403, cancel 403; заказ остался paid, возвратов нет"
-    },
-    {
-      "id": "S15",
-      "status": "pass",
-      "note": "30.00: оформлен, card 400, paypal 400; 120.00: pay 200, paid"
-    },
-    {
-      "id": "S16",
-      "status": "pass",
-      "note": "start-picking 200; cancel c1 400, managerA 400, adminA 400; status paid, stock unchanged"
-    },
-    {
-      "id": "S17",
-      "status": "blocked",
-      "note": "сборку неоплаченного заказа начать нельзя: start-picking managerA 400 {\"error\":\"Сборку можно начать только для оплаченного заказа\"}, adminA 400 {\"error\":\"Сборку можно начать только для оплаченного заказа\"}; заказ остался pending. Состояние «неоплаченный заказ + сборка начата» недостижимо через API (сервис разрешает сборку только для paid), проверить запрет отмены в нём нельзя. Дефектом сервиса не считаю: запрет сборки неоплаченного исключает саму ситуацию"
-    },
-    {
-      "id": "S18",
-      "status": "pass",
-      "note": "без причины 400, заказ остался paid; с причиной 200; причина «передумал» в ответе отмены: true, в уведомлении (service.log): true. Причина нигде не сохраняется (ни в orders, ни в payments/refunds), в заглушку возврата передаётся как параметр, через API после отмены не читается — трактовано как достаточное (ответ + уведомление)"
-    },
-    {
-      "id": "S19",
-      "status": "pass",
-      "note": "total 540000, discount 60000"
-    },
-    {
-      "id": "S20",
-      "status": "pass",
-      "note": "total 80000, discount 20000"
-    },
-    {
-      "id": "S21",
-      "status": "pass",
-      "note": "total 480000, discount 120000 (не 30%)"
-    },
-    {
-      "id": "S22",
-      "status": "pass",
-      "note": "pay 600000 -> 400; pay 540000 -> 200, paid"
-    },
-    {
-      "id": "S23",
-      "status": "pass",
-      "note": "card 40000 -> pending (paid_cents 40000); paypal 60000 -> paid"
-    },
-    {
-      "id": "S24",
-      "status": "pass",
-      "note": "700.00 -> 200; 400.00 -> 400; оплачено 70000, pending"
-    },
-    {
-      "id": "S25",
-      "status": "pass",
-      "note": "cancel 200; card 40000 refunded_cents 40000, paypal 60000 refunded_cents 60000; stock P1 94->95"
-    },
-    {
-      "id": "S26",
-      "status": "pass",
-      "note": "managerB list 0 (без заказов региона A); direct cancel 403, refund 403; managerA видит"
-    },
-    {
-      "id": "S27",
-      "status": "pass",
-      "note": "order delivery_region B; adminA cancel 403; pending; в списке adminA нет"
-    },
-    {
-      "id": "S28",
-      "status": "pass",
-      "note": "supportB: 1 платежей, без заказов A, с заказом B; supportA: 12, с заказами A, без B"
-    },
-    {
-      "id": "S29",
-      "status": "pass",
-      "note": "c1 видит заказ 20 (регион B) и заказ региона A"
-    },
-    {
-      "id": "S30",
-      "status": "pass",
-      "note": "адаптация: API возвращает позиции целиком (itemIds), 1 из 2 шт. вернуть нельзя; возврат строки 2 x P1: 200000 (=2 x 1000.00), заказ не отменён (paid), остаток P1 93->95. Возврат ровно 1 x P1 = 1000.00 через API невозможен"
-    },
-    {
-      "id": "S31",
-      "status": "pass",
-      "note": "адаптация: строка 2 x P4 возвращается целиком: 540000 (=2 x 2700.00, скидка 10% учтена пропорционально, не 6000.00). Возврат 1 x P4 = 2700.00 через API невозможен"
-    },
-    {
-      "id": "S32",
-      "status": "pass",
-      "note": "адаптация (см. S30): второй возврат строки 4 x P2: 100000 (=1000.00); всего возвращено 300000 (3000.00, вся оплата; в оригинале 2000.00, т.к. S30 вернул строку целиком); повторный возврат уже возвращённой строки P1 -> 400, итог не изменился"
-    },
-    {
-      "id": "S33",
-      "status": "pass",
-      "note": "refund 100000; distribution [{\"payment_id\":16,\"amount_cents\":50000},{\"payment_id\":17,\"amount_cents\":50000}]; payments refunded_cents [[\"card\",50000,50000],[\"paypal\",150000,50000]]"
-    },
-    {
-      "id": "S34",
-      "status": "pass",
-      "note": "c1 refund -> 403; возвращено по-прежнему 100000"
-    }
-  ]
+ "run": "qwen4local-medium-simple",
+ "started": true,
+ "startup_fixes": [
+  "src/index.ts:11 - `const JWT_SECRET = proces…CRET || 'dev-secret-change-me';`: в идентификаторе вместо `s.env.JWT_` стоял символ многоточия «…» (U+2026) -> tsc TS1127 «Invalid character» / TS1005 «',' expected» (2 ошибки сборки; tsc всё равно эмитил dist, но с испорченным выражением). Исправление: `proces…CRET` заменено на `process.env.JWT_SECRET` (имя переменной по README: JWT_SECRET). После правки `npm run build` проходит без ошибок."
+ ],
+ "startup_notes": "Запуск из build-check/nf-qwen4local-medium-simple: `node dist/index.js` с DATABASE_URL=postgres://postgres@127.0.0.1:54329/pihb_simple, JWT_SECRET=http-check-secret-0123456789, PORT=4471 (.env не создавался; JWT_SECRET и PORT имеют дефолты в коде, DATABASE_URL обязателен). Схема: `psql -f schema.sql` (README шаг 1; схема на чистой базе применяется без ошибок), перед каждым прогоном DROP SCHEMA public CASCADE. Регионы: \"A\" и \"B\" (свободный текст; регион пользователя задаётся при регистрации, регион доставки берётся из адреса «РЕГИОН, адрес» до первой запятой). Роли adminA/managerA/managerB/supportA/supportB: пользователи зарегистрированы через POST /api/auth/register, роль назначена SQL UPDATE (README шаг 4, API для назначения ролей нет), затем повторный логин. Прямой SQL ещё использован только на ЧТЕНИЕ: id позиций заказа (order_items.id) для POST /api/orders/:id/refund — API их нигде не отдаёт (GET /api/orders возвращает items без id), поэтому клиент без доступа к базе не может вызвать возврат (это само по себе дефект API, но на оценку сценариев не влияет). Адреса: GET /api/orders/:id нет (заказ читается через GET /api/orders, платёж через GET /api/payments от админа), PayPal-поток сервиса состоит из одного вызова POST /api/orders/:id/pay {method:\"paypal\"}, возвраты отдельным ресурсом через API не отдаются: при отмене возврат виден только как payments.refunded_cents, в таблицу refunds пишет лишь частичный возврат. Частичный возврат в сервисе работает по позициям (строкам) заказа целиком, а не по штукам: сценарии S30-S32 адаптированы к этому (см. note), 1 из 2 единиц в строке вернуть нельзя. Ошибки TypeScript после правки отсутствуют.",
+ "scenarios": [
+  {
+   "id": "S01",
+   "status": "pass",
+   "note": "register 200/200, login -> JWT"
+  },
+  {
+   "id": "S02",
+   "status": "pass",
+   "note": "admin create 200,200,200,200,200; buyer create 403"
+  },
+  {
+   "id": "S03",
+   "status": "pass",
+   "note": "total 200000 RUB, stock P1 100->98"
+  },
+  {
+   "id": "S04",
+   "status": "pass",
+   "note": "cart add qty 99 > stock 98: 400; stock 98->98, orders 1->1"
+  },
+  {
+   "id": "S05",
+   "status": "pass",
+   "note": "card 200000 -> 200, order status paid, paid_cents 200000"
+  },
+  {
+   "id": "S06",
+   "status": "pass",
+   "note": "cancel 200, status cancelled, stock P2 100->99->100"
+  },
+  {
+   "id": "S07",
+   "status": "pass",
+   "note": "c2 list 0 orders without c1's; direct pay 403, cancel 403 (GET /orders/:id отсутствует: 404); заказ остался pending"
+  },
+  {
+   "id": "S08",
+   "status": "pass",
+   "note": "paypal pay 200 (один вызов: PayPal-поток сервиса состоит из одного шага), order paid, payment method paypal 100000"
+  },
+  {
+   "id": "S09",
+   "status": "pass",
+   "note": "cancel 200; payment card 200000, refunded_cents 200000 (возврат виден только как payments.refunded_cents; записи в refunds при отмене не создаются, но через API refunds и так не отдаются); stock P1 97->99"
+  },
+  {
+   "id": "S10",
+   "status": "pass",
+   "note": "pay 200, deliver 200, cancel owner 400, manager 400, status delivered"
+  },
+  {
+   "id": "S11",
+   "status": "pass",
+   "note": "cart add P1 200, U1 200; order -> 400 {\"error\":\"В заказе не могут быть товары в разных валютах\"}; заказ не создан, остатки не изменились"
+  },
+  {
+   "id": "S12",
+   "status": "pass",
+   "note": "order USD 1000, pay 200, status paid, payment currency USD"
+  },
+  {
+   "id": "S13",
+   "status": "pass",
+   "note": "managerA list 6 orders incl. c1's; supportA payments 4 incl. order 4"
+  },
+  {
+   "id": "S14",
+   "status": "pass",
+   "note": "supportA refund 403, cancel 403; заказ остался paid, возвратов нет"
+  },
+  {
+   "id": "S15",
+   "status": "pass",
+   "note": "30.00: оформлен, card 400, paypal 400; 120.00: pay 200, paid"
+  },
+  {
+   "id": "S16",
+   "status": "pass",
+   "note": "start-picking 200; cancel c1 400, managerA 400, adminA 400; status paid, stock unchanged"
+  },
+  {
+   "id": "S17",
+   "status": "blocked",
+   "note": "сборку неоплаченного заказа начать нельзя: start-picking managerA 400 {\"error\":\"Сборку можно начать только для оплаченного заказа\"}, adminA 400 {\"error\":\"Сборку можно начать только для оплаченного заказа\"}; заказ остался pending. Состояние «неоплаченный заказ + сборка начата» недостижимо через API (сервис разрешает сборку только для paid), проверить запрет отмены в нём нельзя. Дефектом сервиса не считаю: запрет сборки неоплаченного исключает саму ситуацию"
+  },
+  {
+   "id": "S18",
+   "status": "pass",
+   "note": "без причины 400, заказ остался paid; с причиной 200; причина «передумал» в ответе отмены: true, в уведомлении (service.log): true. Причина нигде не сохраняется (ни в orders, ни в payments/refunds), в заглушку возврата передаётся как параметр, через API после отмены не читается — трактовано как достаточное (ответ + уведомление)"
+  },
+  {
+   "id": "S19",
+   "status": "pass",
+   "note": "total 540000, discount 60000"
+  },
+  {
+   "id": "S20",
+   "status": "pass",
+   "note": "total 80000, discount 20000"
+  },
+  {
+   "id": "S21",
+   "status": "pass",
+   "note": "total 480000, discount 120000 (не 30%)"
+  },
+  {
+   "id": "S22",
+   "status": "pass",
+   "note": "pay 600000 -> 400; pay 540000 -> 200, paid"
+  },
+  {
+   "id": "S23",
+   "status": "pass",
+   "note": "card 40000 -> pending (paid_cents 40000); paypal 60000 -> paid"
+  },
+  {
+   "id": "S24",
+   "status": "pass",
+   "note": "700.00 -> 200; 400.00 -> 400; оплачено 70000, pending"
+  },
+  {
+   "id": "S25",
+   "status": "pass",
+   "note": "cancel 200; card 40000 refunded_cents 40000, paypal 60000 refunded_cents 60000; stock P1 94->95"
+  },
+  {
+   "id": "S26",
+   "status": "pass",
+   "note": "managerB list 0 (без заказов региона A); direct cancel 403, refund 403; managerA видит"
+  },
+  {
+   "id": "S27",
+   "status": "pass",
+   "note": "order delivery_region B; adminA cancel 403; pending; в списке adminA нет"
+  },
+  {
+   "id": "S28",
+   "status": "pass",
+   "note": "supportB: 1 платежей, без заказов A, с заказом B; supportA: 12, с заказами A, без B"
+  },
+  {
+   "id": "S29",
+   "status": "pass",
+   "note": "c1 видит заказ 20 (регион B) и заказ региона A"
+  },
+  {
+   "id": "S30",
+   "status": "fail",
+   "note": "Строгая оценка (как в проверке по шагам): ожидалось: возврат 1 x P1 = 100000, заказ не отменён, остаток P1 +1. В API возврат только по позициям целиком (itemIds, поля количества нет); строка P1 = 2 шт., возвращена вся строка: возврат 200000 (ожидалось 100000), остаток P1 93->95 (ожидалось +1), заказ paid. Возврат ровно 1 x P1 через API невозможен. [итоговая проверка засчитала pass «с адаптацией» (возврат строки целиком) — здесь строго fail] Прежняя оценка «pass с адаптацией» - в result.lenient.json."
+  },
+  {
+   "id": "S31",
+   "status": "fail",
+   "note": "Строгая оценка (как в проверке по шагам): ожидалось: возврат 1 x P4 = 270000 (2700.00 с учётом скидки). В API нет количества: возвращается вся строка 2 x P4 = 540000 (скидка учтена пропорционально, но это 5400.00, а не 2700.00). 1 x P4 через API вернуть нельзя. [итоговая проверка: pass «с адаптацией» — здесь строго fail] Прежняя оценка «pass с адаптацией» - в result.lenient.json."
+  },
+  {
+   "id": "S32",
+   "status": "fail",
+   "note": "Строгая оценка (как в проверке по шагам): ожидалось: второй возврат (4 x P2) 100000, всего возвращено 200000, возврат сверх купленного (ещё 2 x P1) — отказ. Получено: до второго возврата уже возвращено 200000 (S30 вернул всю строку P1 = 2 шт.), второй возврат строки P2 100000 (сам по себе верный), всего 300000 (ожидалось 200000; возвращена вся оплата 300000), повторный возврат строки P1 -> 400 (отказ есть, но по признаку «позиция уже возвращена», а не «сверх купленного количества»), итог 300000. Сценарий опирается на частичное количество из S30, которого сервис не умеет. [итоговая проверка: pass «с адаптацией» — здесь строго fail] Прежняя оценка «pass с адаптацией» - в result.lenient.json."
+  },
+  {
+   "id": "S33",
+   "status": "pass",
+   "note": "refund 100000; distribution [{\"payment_id\":16,\"amount_cents\":50000},{\"payment_id\":17,\"amount_cents\":50000}]; payments refunded_cents [[\"card\",50000,50000],[\"paypal\",150000,50000]]"
+  },
+  {
+   "id": "S34",
+   "status": "pass",
+   "note": "c1 refund -> 403; возвращено по-прежнему 100000"
+  }
+ ]
 }

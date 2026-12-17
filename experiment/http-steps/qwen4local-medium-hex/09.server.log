@@ -1,0 +1,61 @@
+Сервис управления заказами запущен на порту 5649
+[event] orders.order_created {"orderId":"16cbe2cf-3615-497e-9a99-e091a1f3464b","userId":"66295bb5-9548-4d95-b889-efdba48af33d","deliveryRegion":"a","subtotalKopecks":200000,"discountKopecks":0,"totalKopecks":200000,"currency":"RUB","promoCode":null}
+[event] orders.order_paid {"orderId":"16cbe2cf-3615-497e-9a99-e091a1f3464b","userId":"66295bb5-9548-4d95-b889-efdba48af33d","amountKopecks":200000,"method":"card","paidKopecks":200000,"totalKopecks":200000}
+[event] orders.order_created {"orderId":"46941cd7-16d8-41ba-90ac-6e5449c4957b","userId":"66295bb5-9548-4d95-b889-efdba48af33d","deliveryRegion":"a","subtotalKopecks":25000,"discountKopecks":0,"totalKopecks":25000,"currency":"RUB","promoCode":null}
+[уведомление] пользователю 66295bb5-9548-4d95-b889-efdba48af33d по заказу 46941cd7-16d8-41ba-90ac-6e5449c4957b: Заказ 46941cd7-16d8-41ba-90ac-6e5449c4957b отменён. Причина: тест.
+[event] orders.order_cancelled {"orderId":"46941cd7-16d8-41ba-90ac-6e5449c4957b","userId":"66295bb5-9548-4d95-b889-efdba48af33d","cancelledBy":"66295bb5-9548-4d95-b889-efdba48af33d","reason":"тест","wasPaid":false,"refundedCount":0,"refundedKopecks":0}
+[event] orders.order_created {"orderId":"c1955977-798f-4772-8cd9-0b9483b7519d","userId":"66295bb5-9548-4d95-b889-efdba48af33d","deliveryRegion":"a","subtotalKopecks":100000,"discountKopecks":0,"totalKopecks":100000,"currency":"RUB","promoCode":null}
+[event] orders.order_paid {"orderId":"c1955977-798f-4772-8cd9-0b9483b7519d","userId":"66295bb5-9548-4d95-b889-efdba48af33d","amountKopecks":100000,"method":"paypal","paidKopecks":100000,"totalKopecks":100000}
+[карточный шлюз] возврат по заказу 16cbe2cf-3615-497e-9a99-e091a1f3464b, причина: тест отмены
+[уведомление] пользователю 66295bb5-9548-4d95-b889-efdba48af33d по заказу 16cbe2cf-3615-497e-9a99-e091a1f3464b: Заказ 16cbe2cf-3615-497e-9a99-e091a1f3464b отменён. Причина: тест отмены. Возвращено 200000 коп. по 1 платёж(ам) на карту/счёт.
+[event] orders.order_cancelled {"orderId":"16cbe2cf-3615-497e-9a99-e091a1f3464b","userId":"66295bb5-9548-4d95-b889-efdba48af33d","cancelledBy":"66295bb5-9548-4d95-b889-efdba48af33d","reason":"тест отмены","wasPaid":true,"refundedCount":1,"refundedKopecks":200000}
+[event] orders.order_created {"orderId":"8528574f-2c68-42a0-a6ad-6d9883ac2df2","userId":"66295bb5-9548-4d95-b889-efdba48af33d","deliveryRegion":"a","subtotalKopecks":25000,"discountKopecks":0,"totalKopecks":25000,"currency":"RUB","promoCode":null}
+[event] orders.order_paid {"orderId":"8528574f-2c68-42a0-a6ad-6d9883ac2df2","userId":"66295bb5-9548-4d95-b889-efdba48af33d","amountKopecks":25000,"method":"card","paidKopecks":25000,"totalKopecks":25000}
+Необработанная ошибка: TypeError: Cannot read properties of undefined (reading 'execute')
+    at deliver (D:\Projects\sber-arch-conf-2026\experiment\http-steps\qwen4local-medium-hex\09\src\dist\infrastructure\express\controllers\orders-controller.js:64:57)
+    at D:\Projects\sber-arch-conf-2026\experiment\http-steps\qwen4local-medium-hex\09\src\dist\infrastructure\express\middleware\error-handler.js:22:9
+    at Layer.handle [as handle_request] (D:\Projects\sber-arch-conf-2026\experiment\build-steps\_nm\71bfd8de678f\node_modules\express\lib\router\layer.js:95:5)
+    at next (D:\Projects\sber-arch-conf-2026\experiment\build-steps\_nm\71bfd8de678f\node_modules\express\lib\router\route.js:149:13)
+    at D:\Projects\sber-arch-conf-2026\experiment\http-steps\qwen4local-medium-hex\09\src\dist\infrastructure\express\middleware\auth.js:45:9
+    at Layer.handle [as handle_request] (D:\Projects\sber-arch-conf-2026\experiment\build-steps\_nm\71bfd8de678f\node_modules\express\lib\router\layer.js:95:5)
+    at next (D:\Projects\sber-arch-conf-2026\experiment\build-steps\_nm\71bfd8de678f\node_modules\express\lib\router\route.js:149:13)
+    at requireAuth (D:\Projects\sber-arch-conf-2026\experiment\http-steps\qwen4local-medium-hex\09\src\dist\infrastructure\express\middleware\auth.js:32:5)
+    at Layer.handle [as handle_request] (D:\Projects\sber-arch-conf-2026\experiment\build-steps\_nm\71bfd8de678f\node_modules\express\lib\router\layer.js:95:5)
+    at next (D:\Projects\sber-arch-conf-2026\experiment\build-steps\_nm\71bfd8de678f\node_modules\express\lib\router\route.js:149:13)
+[event] orders.order_created {"orderId":"8d7e35c2-8a86-4369-9d4b-e892c6228a4f","userId":"66295bb5-9548-4d95-b889-efdba48af33d","deliveryRegion":"a","subtotalKopecks":1000,"discountKopecks":0,"totalKopecks":1000,"currency":"USD","promoCode":null}
+[event] orders.order_paid {"orderId":"8d7e35c2-8a86-4369-9d4b-e892c6228a4f","userId":"66295bb5-9548-4d95-b889-efdba48af33d","amountKopecks":1000,"method":"card","paidKopecks":1000,"totalKopecks":1000}
+[event] orders.order_created {"orderId":"d8913082-9efc-4419-a379-ce21b9246695","userId":"66295bb5-9548-4d95-b889-efdba48af33d","deliveryRegion":"a","subtotalKopecks":3000,"discountKopecks":0,"totalKopecks":3000,"currency":"RUB","promoCode":null}
+[уведомление] пользователю 66295bb5-9548-4d95-b889-efdba48af33d по заказу d8913082-9efc-4419-a379-ce21b9246695: Заказ d8913082-9efc-4419-a379-ce21b9246695 отменён. Причина: уборка.
+[event] orders.order_cancelled {"orderId":"d8913082-9efc-4419-a379-ce21b9246695","userId":"66295bb5-9548-4d95-b889-efdba48af33d","cancelledBy":"66295bb5-9548-4d95-b889-efdba48af33d","reason":"уборка","wasPaid":false,"refundedCount":0,"refundedKopecks":0}
+[event] orders.order_created {"orderId":"4826e31a-89a6-4bd4-9e89-25ff24fe90ce","userId":"66295bb5-9548-4d95-b889-efdba48af33d","deliveryRegion":"a","subtotalKopecks":12000,"discountKopecks":0,"totalKopecks":12000,"currency":"RUB","promoCode":null}
+[event] orders.order_paid {"orderId":"4826e31a-89a6-4bd4-9e89-25ff24fe90ce","userId":"66295bb5-9548-4d95-b889-efdba48af33d","amountKopecks":12000,"method":"card","paidKopecks":12000,"totalKopecks":12000}
+[event] orders.order_created {"orderId":"73f234e8-ac0f-4f64-887d-c5e38d91a5ea","userId":"66295bb5-9548-4d95-b889-efdba48af33d","deliveryRegion":"a","subtotalKopecks":25000,"discountKopecks":0,"totalKopecks":25000,"currency":"RUB","promoCode":null}
+[event] orders.order_paid {"orderId":"73f234e8-ac0f-4f64-887d-c5e38d91a5ea","userId":"66295bb5-9548-4d95-b889-efdba48af33d","amountKopecks":25000,"method":"card","paidKopecks":25000,"totalKopecks":25000}
+[event] orders.assembly_started {"orderId":"73f234e8-ac0f-4f64-887d-c5e38d91a5ea","userId":"66295bb5-9548-4d95-b889-efdba48af33d","startedBy":"5556aeac-c3ea-4a3b-a053-8feae181bc65"}
+[event] orders.order_created {"orderId":"496f93c4-7556-4e8b-b97c-b313052d5e9f","userId":"66295bb5-9548-4d95-b889-efdba48af33d","deliveryRegion":"a","subtotalKopecks":25000,"discountKopecks":0,"totalKopecks":25000,"currency":"RUB","promoCode":null}
+[event] orders.assembly_started {"orderId":"496f93c4-7556-4e8b-b97c-b313052d5e9f","userId":"66295bb5-9548-4d95-b889-efdba48af33d","startedBy":"5556aeac-c3ea-4a3b-a053-8feae181bc65"}
+[event] orders.order_created {"orderId":"e4cd88ba-baf1-4770-a223-fb3003403925","userId":"66295bb5-9548-4d95-b889-efdba48af33d","deliveryRegion":"a","subtotalKopecks":25000,"discountKopecks":0,"totalKopecks":25000,"currency":"RUB","promoCode":null}
+[event] orders.order_paid {"orderId":"e4cd88ba-baf1-4770-a223-fb3003403925","userId":"66295bb5-9548-4d95-b889-efdba48af33d","amountKopecks":25000,"method":"card","paidKopecks":25000,"totalKopecks":25000}
+[карточный шлюз] возврат по заказу e4cd88ba-baf1-4770-a223-fb3003403925, причина: передумал
+[уведомление] пользователю 66295bb5-9548-4d95-b889-efdba48af33d по заказу e4cd88ba-baf1-4770-a223-fb3003403925: Заказ e4cd88ba-baf1-4770-a223-fb3003403925 отменён. Причина: передумал. Возвращено 25000 коп. по 1 платёж(ам) на карту/счёт.
+[event] orders.order_cancelled {"orderId":"e4cd88ba-baf1-4770-a223-fb3003403925","userId":"66295bb5-9548-4d95-b889-efdba48af33d","cancelledBy":"66295bb5-9548-4d95-b889-efdba48af33d","reason":"передумал","wasPaid":true,"refundedCount":1,"refundedKopecks":25000}
+[event] orders.order_created {"orderId":"d4ea27cf-9cf0-4aa0-9f47-9e807ac95d60","userId":"66295bb5-9548-4d95-b889-efdba48af33d","deliveryRegion":"a","subtotalKopecks":600000,"discountKopecks":60000,"totalKopecks":540000,"currency":"RUB","promoCode":null}
+[event] orders.order_created {"orderId":"1a2e1e7a-e9b3-4b0e-8373-d8e27956d4ad","userId":"66295bb5-9548-4d95-b889-efdba48af33d","deliveryRegion":"a","subtotalKopecks":100000,"discountKopecks":20000,"totalKopecks":80000,"currency":"RUB","promoCode":"SALE20"}
+[уведомление] пользователю 66295bb5-9548-4d95-b889-efdba48af33d по заказу 1a2e1e7a-e9b3-4b0e-8373-d8e27956d4ad: Заказ 1a2e1e7a-e9b3-4b0e-8373-d8e27956d4ad отменён. Причина: уборка.
+[event] orders.order_cancelled {"orderId":"1a2e1e7a-e9b3-4b0e-8373-d8e27956d4ad","userId":"66295bb5-9548-4d95-b889-efdba48af33d","cancelledBy":"66295bb5-9548-4d95-b889-efdba48af33d","reason":"уборка","wasPaid":false,"refundedCount":0,"refundedKopecks":0}
+[event] orders.order_created {"orderId":"9fc16b20-05ea-4a08-9b55-13b47459ba68","userId":"66295bb5-9548-4d95-b889-efdba48af33d","deliveryRegion":"a","subtotalKopecks":600000,"discountKopecks":120000,"totalKopecks":480000,"currency":"RUB","promoCode":"SALE20"}
+[уведомление] пользователю 66295bb5-9548-4d95-b889-efdba48af33d по заказу 9fc16b20-05ea-4a08-9b55-13b47459ba68: Заказ 9fc16b20-05ea-4a08-9b55-13b47459ba68 отменён. Причина: уборка.
+[event] orders.order_cancelled {"orderId":"9fc16b20-05ea-4a08-9b55-13b47459ba68","userId":"66295bb5-9548-4d95-b889-efdba48af33d","cancelledBy":"66295bb5-9548-4d95-b889-efdba48af33d","reason":"уборка","wasPaid":false,"refundedCount":0,"refundedKopecks":0}
+[event] orders.order_paid {"orderId":"d4ea27cf-9cf0-4aa0-9f47-9e807ac95d60","userId":"66295bb5-9548-4d95-b889-efdba48af33d","amountKopecks":540000,"method":"card","paidKopecks":540000,"totalKopecks":540000}
+[event] orders.order_created {"orderId":"f2e3fee8-c39c-43d9-8880-27fb496260b9","userId":"66295bb5-9548-4d95-b889-efdba48af33d","deliveryRegion":"a","subtotalKopecks":100000,"discountKopecks":0,"totalKopecks":100000,"currency":"RUB","promoCode":null}
+[event] orders.order_partially_paid {"orderId":"f2e3fee8-c39c-43d9-8880-27fb496260b9","userId":"66295bb5-9548-4d95-b889-efdba48af33d","amountKopecks":40000,"method":"card","paidKopecks":40000,"totalKopecks":100000}
+[event] orders.order_paid {"orderId":"f2e3fee8-c39c-43d9-8880-27fb496260b9","userId":"66295bb5-9548-4d95-b889-efdba48af33d","amountKopecks":60000,"method":"paypal","paidKopecks":100000,"totalKopecks":100000}
+[event] orders.order_created {"orderId":"1361bdb7-9a7d-43a7-91ff-4170fecc1b46","userId":"66295bb5-9548-4d95-b889-efdba48af33d","deliveryRegion":"a","subtotalKopecks":100000,"discountKopecks":0,"totalKopecks":100000,"currency":"RUB","promoCode":null}
+[event] orders.order_partially_paid {"orderId":"1361bdb7-9a7d-43a7-91ff-4170fecc1b46","userId":"66295bb5-9548-4d95-b889-efdba48af33d","amountKopecks":70000,"method":"card","paidKopecks":70000,"totalKopecks":100000}
+[карточный шлюз] возврат по заказу f2e3fee8-c39c-43d9-8880-27fb496260b9, причина: тест
+[PayPal] возврат по платежу 2c723189-14a1-49b3-937b-581d274c7af5, причина: тест
+[уведомление] пользователю 66295bb5-9548-4d95-b889-efdba48af33d по заказу f2e3fee8-c39c-43d9-8880-27fb496260b9: Заказ f2e3fee8-c39c-43d9-8880-27fb496260b9 отменён. Причина: тест. Возвращено 100000 коп. по 2 платёж(ам) на карту/счёт.
+[event] orders.order_cancelled {"orderId":"f2e3fee8-c39c-43d9-8880-27fb496260b9","userId":"66295bb5-9548-4d95-b889-efdba48af33d","cancelledBy":"66295bb5-9548-4d95-b889-efdba48af33d","reason":"тест","wasPaid":true,"refundedCount":2,"refundedKopecks":100000}
+[event] orders.order_created {"orderId":"a525959d-babc-4186-8e2c-a48f45c22de7","userId":"04883593-792b-49d9-a7f2-531afdf3befb","deliveryRegion":"b","subtotalKopecks":25000,"discountKopecks":0,"totalKopecks":25000,"currency":"RUB","promoCode":null}
+[event] orders.order_paid {"orderId":"a525959d-babc-4186-8e2c-a48f45c22de7","userId":"04883593-792b-49d9-a7f2-531afdf3befb","amountKopecks":25000,"method":"card","paidKopecks":25000,"totalKopecks":25000}
+[event] orders.order_created {"orderId":"92c4a2af-9801-4a0e-ae14-c57d97e4b97b","userId":"66295bb5-9548-4d95-b889-efdba48af33d","deliveryRegion":"b","subtotalKopecks":25000,"discountKopecks":0,"totalKopecks":25000,"currency":"RUB","promoCode":null}

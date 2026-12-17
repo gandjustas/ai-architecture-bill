@@ -1,0 +1,23 @@
+Сервис управления заказами запущен на порту 5642
+[event] orders.order_created {"orderId":"1ae15ed3-4036-497f-9f0e-1a0f24cdb9ac","userId":"2bcfdb8f-dc62-4ea8-bc53-3e4733353dbb","totalKopecks":200000}
+[event] orders.order_paid {"orderId":"1ae15ed3-4036-497f-9f0e-1a0f24cdb9ac","userId":"2bcfdb8f-dc62-4ea8-bc53-3e4733353dbb","totalKopecks":200000,"method":"card"}
+[event] orders.order_created {"orderId":"2be9084c-72f5-4d9f-83a3-fe5065c72e30","userId":"2bcfdb8f-dc62-4ea8-bc53-3e4733353dbb","totalKopecks":25000}
+[уведомление] пользователю 2bcfdb8f-dc62-4ea8-bc53-3e4733353dbb по заказу 2be9084c-72f5-4d9f-83a3-fe5065c72e30: Заказ 2be9084c-72f5-4d9f-83a3-fe5065c72e30 отменён.
+[event] orders.order_cancelled {"orderId":"2be9084c-72f5-4d9f-83a3-fe5065c72e30","userId":"2bcfdb8f-dc62-4ea8-bc53-3e4733353dbb","wasPaid":false,"totalKopecks":25000}
+[event] orders.order_created {"orderId":"a09e10d1-3e60-4985-9f29-ed48657cafc8","userId":"2bcfdb8f-dc62-4ea8-bc53-3e4733353dbb","totalKopecks":100000}
+[event] orders.order_paid {"orderId":"a09e10d1-3e60-4985-9f29-ed48657cafc8","userId":"2bcfdb8f-dc62-4ea8-bc53-3e4733353dbb","totalKopecks":100000,"method":"paypal"}
+[уведомление] пользователю 2bcfdb8f-dc62-4ea8-bc53-3e4733353dbb по заказу 1ae15ed3-4036-497f-9f0e-1a0f24cdb9ac: Заказ 1ae15ed3-4036-497f-9f0e-1a0f24cdb9ac отменён. Средства в размере 200000 коп. возвращены на карту/счёт.
+[event] orders.order_cancelled {"orderId":"1ae15ed3-4036-497f-9f0e-1a0f24cdb9ac","userId":"2bcfdb8f-dc62-4ea8-bc53-3e4733353dbb","wasPaid":true,"totalKopecks":200000}
+[event] orders.order_created {"orderId":"2fb9ad2c-bdd7-4ac4-aa2d-8498e4c17f67","userId":"2bcfdb8f-dc62-4ea8-bc53-3e4733353dbb","totalKopecks":25000}
+[event] orders.order_paid {"orderId":"2fb9ad2c-bdd7-4ac4-aa2d-8498e4c17f67","userId":"2bcfdb8f-dc62-4ea8-bc53-3e4733353dbb","totalKopecks":25000,"method":"card"}
+Необработанная ошибка: TypeError: Cannot read properties of undefined (reading 'execute')
+    at deliver (D:\Projects\sber-arch-conf-2026\experiment\http-steps\qwen4local-medium-hex\02\src\dist\infrastructure\express\controllers\orders-controller.js:41:57)
+    at D:\Projects\sber-arch-conf-2026\experiment\http-steps\qwen4local-medium-hex\02\src\dist\infrastructure\express\middleware\error-handler.js:22:9
+    at Layer.handle [as handle_request] (D:\Projects\sber-arch-conf-2026\experiment\build-steps\_nm\71bfd8de678f\node_modules\express\lib\router\layer.js:95:5)
+    at next (D:\Projects\sber-arch-conf-2026\experiment\build-steps\_nm\71bfd8de678f\node_modules\express\lib\router\route.js:149:13)
+    at D:\Projects\sber-arch-conf-2026\experiment\http-steps\qwen4local-medium-hex\02\src\dist\infrastructure\express\middleware\auth.js:44:9
+    at Layer.handle [as handle_request] (D:\Projects\sber-arch-conf-2026\experiment\build-steps\_nm\71bfd8de678f\node_modules\express\lib\router\layer.js:95:5)
+    at next (D:\Projects\sber-arch-conf-2026\experiment\build-steps\_nm\71bfd8de678f\node_modules\express\lib\router\route.js:149:13)
+    at requireAuth (D:\Projects\sber-arch-conf-2026\experiment\http-steps\qwen4local-medium-hex\02\src\dist\infrastructure\express\middleware\auth.js:31:5)
+    at Layer.handle [as handle_request] (D:\Projects\sber-arch-conf-2026\experiment\build-steps\_nm\71bfd8de678f\node_modules\express\lib\router\layer.js:95:5)
+    at next (D:\Projects\sber-arch-conf-2026\experiment\build-steps\_nm\71bfd8de678f\node_modules\express\lib\router\route.js:149:13)

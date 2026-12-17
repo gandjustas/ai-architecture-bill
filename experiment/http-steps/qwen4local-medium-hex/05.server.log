@@ -1,0 +1,30 @@
+Сервис управления заказами запущен на порту 5645
+[event] orders.order_created {"orderId":"7bb60698-709f-4239-b08c-041c024775e0","userId":"ca1c1a55-ef15-429a-9b7a-37055253328b","totalKopecks":200000,"currency":"RUB"}
+[event] orders.order_paid {"orderId":"7bb60698-709f-4239-b08c-041c024775e0","userId":"ca1c1a55-ef15-429a-9b7a-37055253328b","totalKopecks":200000,"method":"card"}
+[event] orders.order_created {"orderId":"b62e215f-7ef4-4010-a658-bf3bdfa8f4bb","userId":"ca1c1a55-ef15-429a-9b7a-37055253328b","totalKopecks":25000,"currency":"RUB"}
+[уведомление] пользователю ca1c1a55-ef15-429a-9b7a-37055253328b по заказу b62e215f-7ef4-4010-a658-bf3bdfa8f4bb: Заказ b62e215f-7ef4-4010-a658-bf3bdfa8f4bb отменён.
+[event] orders.order_cancelled {"orderId":"b62e215f-7ef4-4010-a658-bf3bdfa8f4bb","userId":"ca1c1a55-ef15-429a-9b7a-37055253328b","cancelledBy":"ca1c1a55-ef15-429a-9b7a-37055253328b","wasPaid":false,"totalKopecks":25000}
+[event] orders.order_created {"orderId":"79181f5e-879f-4e7d-8a65-4c0e04fb67d1","userId":"ca1c1a55-ef15-429a-9b7a-37055253328b","totalKopecks":100000,"currency":"RUB"}
+[event] orders.order_paid {"orderId":"79181f5e-879f-4e7d-8a65-4c0e04fb67d1","userId":"ca1c1a55-ef15-429a-9b7a-37055253328b","totalKopecks":100000,"method":"paypal"}
+[уведомление] пользователю ca1c1a55-ef15-429a-9b7a-37055253328b по заказу 7bb60698-709f-4239-b08c-041c024775e0: Заказ 7bb60698-709f-4239-b08c-041c024775e0 отменён. Средства в размере 200000 коп. возвращены на карту/счёт.
+[event] orders.order_cancelled {"orderId":"7bb60698-709f-4239-b08c-041c024775e0","userId":"ca1c1a55-ef15-429a-9b7a-37055253328b","cancelledBy":"ca1c1a55-ef15-429a-9b7a-37055253328b","wasPaid":true,"totalKopecks":200000}
+[event] orders.order_created {"orderId":"62f648be-3821-4a80-a44f-44fef1776065","userId":"ca1c1a55-ef15-429a-9b7a-37055253328b","totalKopecks":25000,"currency":"RUB"}
+[event] orders.order_paid {"orderId":"62f648be-3821-4a80-a44f-44fef1776065","userId":"ca1c1a55-ef15-429a-9b7a-37055253328b","totalKopecks":25000,"method":"card"}
+Необработанная ошибка: TypeError: Cannot read properties of undefined (reading 'execute')
+    at deliver (D:\Projects\sber-arch-conf-2026\experiment\http-steps\qwen4local-medium-hex\05\src\dist\infrastructure\express\controllers\orders-controller.js:46:57)
+    at D:\Projects\sber-arch-conf-2026\experiment\http-steps\qwen4local-medium-hex\05\src\dist\infrastructure\express\middleware\error-handler.js:22:9
+    at Layer.handle [as handle_request] (D:\Projects\sber-arch-conf-2026\experiment\build-steps\_nm\71bfd8de678f\node_modules\express\lib\router\layer.js:95:5)
+    at next (D:\Projects\sber-arch-conf-2026\experiment\build-steps\_nm\71bfd8de678f\node_modules\express\lib\router\route.js:149:13)
+    at D:\Projects\sber-arch-conf-2026\experiment\http-steps\qwen4local-medium-hex\05\src\dist\infrastructure\express\middleware\auth.js:45:9
+    at Layer.handle [as handle_request] (D:\Projects\sber-arch-conf-2026\experiment\build-steps\_nm\71bfd8de678f\node_modules\express\lib\router\layer.js:95:5)
+    at next (D:\Projects\sber-arch-conf-2026\experiment\build-steps\_nm\71bfd8de678f\node_modules\express\lib\router\route.js:149:13)
+    at requireAuth (D:\Projects\sber-arch-conf-2026\experiment\http-steps\qwen4local-medium-hex\05\src\dist\infrastructure\express\middleware\auth.js:32:5)
+    at Layer.handle [as handle_request] (D:\Projects\sber-arch-conf-2026\experiment\build-steps\_nm\71bfd8de678f\node_modules\express\lib\router\layer.js:95:5)
+    at next (D:\Projects\sber-arch-conf-2026\experiment\build-steps\_nm\71bfd8de678f\node_modules\express\lib\router\route.js:149:13)
+[event] orders.order_created {"orderId":"762535b7-5094-4616-98be-308d3b2d458b","userId":"ca1c1a55-ef15-429a-9b7a-37055253328b","totalKopecks":1000,"currency":"USD"}
+[event] orders.order_paid {"orderId":"762535b7-5094-4616-98be-308d3b2d458b","userId":"ca1c1a55-ef15-429a-9b7a-37055253328b","totalKopecks":1000,"method":"card"}
+[event] orders.order_created {"orderId":"576c55f1-af48-47a4-b813-53c5024f82c6","userId":"ca1c1a55-ef15-429a-9b7a-37055253328b","totalKopecks":3000,"currency":"RUB"}
+[уведомление] пользователю ca1c1a55-ef15-429a-9b7a-37055253328b по заказу 576c55f1-af48-47a4-b813-53c5024f82c6: Заказ 576c55f1-af48-47a4-b813-53c5024f82c6 отменён.
+[event] orders.order_cancelled {"orderId":"576c55f1-af48-47a4-b813-53c5024f82c6","userId":"ca1c1a55-ef15-429a-9b7a-37055253328b","cancelledBy":"ca1c1a55-ef15-429a-9b7a-37055253328b","wasPaid":false,"totalKopecks":3000}
+[event] orders.order_created {"orderId":"255d0ccb-2844-4173-94dc-bdca3c784a3d","userId":"ca1c1a55-ef15-429a-9b7a-37055253328b","totalKopecks":12000,"currency":"RUB"}
+[event] orders.order_paid {"orderId":"255d0ccb-2844-4173-94dc-bdca3c784a3d","userId":"ca1c1a55-ef15-429a-9b7a-37055253328b","totalKopecks":12000,"method":"card"}

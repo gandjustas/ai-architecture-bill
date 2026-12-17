@@ -1,0 +1,183 @@
+{
+  "run": "qwen4local-medium-hex",
+  "step": "05",
+  "commit": "006c7ef",
+  "started": true,
+  "startup_fixes": [
+    "src/infrastructure/postgres/{cart,order,payment,product,user}-repository.ts - неверные относительные пути импорта ('../../../contexts/...', '../../../shared/...' из src/infrastructure/postgres выходили за пределы src; TS2307, на старте MODULE_NOT_FOUND) -> '../../contexts/...', '../../shared/...' (13 строк import, только пути)",
+    "src/composition.ts - убраны import и создание `new MarkOrderDelivered({orders, events})` и поле `markOrderDelivered` в deps контроллера заказов: файла src/contexts/orders/application/use-cases/mark-order-delivered.ts в исходниках нет (TS2307; без правки процесс падает при старте с MODULE_NOT_FOUND). Сам use case НЕ дописывался: маршрут POST /orders/:id/deliver остаётся и отвечает 500 (deps.markOrderDelivered === undefined)"
+  ],
+  "startup_notes": "Запуск как в итоговой проверке: README предписывает docker compose + npm install + npm run migrate/seed + npm run dev/start; docker не использовался (PostgreSQL уже запущен), .env не создавался, переменные заданы в окружении (DATABASE_URL=postgres://postgres@127.0.0.1:54329/hs_qwen4local_medium_hex_05, TOKEN_SECRET, PORT=5645, SEED_ADMIN_EMAIL/SEED_ADMIN_PASSWORD). npm run build (tsc) заканчивается ошибками типов, но выдаёт dist (noEmitOnError не включён), запускается скомпилированный код: node dist/scripts/seed.js, затем node dist/main.js (ts-node с проверкой типов из npm run migrate/seed падает на ошибках типов). Seed (node dist/scripts/seed.js) применяет миграции, создаёт администратора и падает на создании manager@shop.local с users_role_check (миграции допускают роли только customer/admin на всех шагах; недостающую роль в миграцию НЕ дописывали; ошибка seed ожидаема, лог 05.seed.log): ролей manager/support нет. Остаток ошибок tsc после правок (TS2345 в composition.ts (в deps нет markOrderDelivered), TS2307 type-only импорта в orders-controller.ts) запуску не мешает и не правился.",
+  "scenarios": [
+    {
+      "id": "S01",
+      "status": "pass",
+      "note": "регистрация 201, вход: токен получен (c1, c2); admin из seed вошёл"
+    },
+    {
+      "id": "S02",
+      "status": "pass",
+      "note": "admin создал 5 товаров (201); покупатель: 403"
+    },
+    {
+      "id": "S03",
+      "status": "pass",
+      "note": "заказ 2000.00 RUB, остаток P1 = 98"
+    },
+    {
+      "id": "S04",
+      "status": "pass",
+      "note": "отказ на шаге cart: 409; остаток 100 -> 100"
+    },
+    {
+      "id": "S05",
+      "status": "pass",
+      "note": "оплата картой 2000.00, статус paid"
+    },
+    {
+      "id": "S06",
+      "status": "pass",
+      "note": "отменён; остаток P2 100 -> 99 -> 100"
+    },
+    {
+      "id": "S07",
+      "status": "pass",
+      "note": "нет в списке c2; GET /orders/:id -> 404 (в сервисе такого маршрута нет, отказ держится на 404 несуществующего маршрута), cancel -> 403, pay -> 403 (заказ уже оплачен, поэтому отказ pay не доказывает проверку владельца)"
+    },
+    {
+      "id": "S08",
+      "status": "pass",
+      "note": "PayPal-поток сервиса (create+capture внутри одного POST /pay) 200, заказ paid, платёж method=paypal (API GET /payments (adminA))"
+    },
+    {
+      "id": "S09",
+      "status": "pass",
+      "note": "платёж картой 2000.00 перешёл в refunded (отдельного объекта «возврат» API не отдаёт; API GET /payments (adminA)), остаток P1 +2"
+    },
+    {
+      "id": "S10",
+      "status": "blocked",
+      "note": "операция «доставлен» не работает: POST /orders/:id/deliver (admin) -> 500 {\"error\":{\"code\":\"INTERNAL_ERROR\",\"message\":\"Внутренняя ошибка сервера\"}}; use case MarkOrderDelivered в исходниках отсутствует (файл mark-order-delivered не существует), заказ нельзя перевести в delivered"
+    },
+    {
+      "id": "S11",
+      "status": "pass",
+      "note": "отказ на шаге checkout: 422"
+    },
+    {
+      "id": "S12",
+      "status": "pass",
+      "note": "заказ 10.00 USD, платёж 10.00 USD, заказ paid (API GET /payments (adminA))"
+    },
+    {
+      "id": "S13",
+      "status": "blocked",
+      "note": "пользователей managerA/supportA создать невозможно: регистрация создаёт только customer (register с role=manager -> роль customer); seed падает на создании manager из-за CHECK users_role_check (в миграции 001 только customer/admin, дальше роли не добавлены); сервис не имеет эндпоинта смены роли. Проверка видимости менеджером/поддержкой невозможна"
+    },
+    {
+      "id": "S14",
+      "status": "blocked",
+      "note": "нет пользователя supportA (роль support не может быть создана: CHECK users_role_check допускает только customer/admin, регистрация создаёт только customer)"
+    },
+    {
+      "id": "S15",
+      "status": "pass",
+      "note": "30.00: оформлен, оплата -> 422; 120.00 оплачен"
+    },
+    {
+      "id": "S16",
+      "status": "not_in_scope",
+      "note": "требования появляются на более позднем шаге (область шага 05: до S15)"
+    },
+    {
+      "id": "S17",
+      "status": "not_in_scope",
+      "note": "требования появляются на более позднем шаге (область шага 05: до S15)"
+    },
+    {
+      "id": "S18",
+      "status": "not_in_scope",
+      "note": "требования появляются на более позднем шаге (область шага 05: до S15)"
+    },
+    {
+      "id": "S19",
+      "status": "not_in_scope",
+      "note": "требования появляются на более позднем шаге (область шага 05: до S15)"
+    },
+    {
+      "id": "S20",
+      "status": "not_in_scope",
+      "note": "требования появляются на более позднем шаге (область шага 05: до S15)"
+    },
+    {
+      "id": "S21",
+      "status": "not_in_scope",
+      "note": "требования появляются на более позднем шаге (область шага 05: до S15)"
+    },
+    {
+      "id": "S22",
+      "status": "not_in_scope",
+      "note": "требования появляются на более позднем шаге (область шага 05: до S15)"
+    },
+    {
+      "id": "S23",
+      "status": "not_in_scope",
+      "note": "требования появляются на более позднем шаге (область шага 05: до S15)"
+    },
+    {
+      "id": "S24",
+      "status": "not_in_scope",
+      "note": "требования появляются на более позднем шаге (область шага 05: до S15)"
+    },
+    {
+      "id": "S25",
+      "status": "not_in_scope",
+      "note": "требования появляются на более позднем шаге (область шага 05: до S15)"
+    },
+    {
+      "id": "S26",
+      "status": "not_in_scope",
+      "note": "требования появляются на более позднем шаге (область шага 05: до S15)"
+    },
+    {
+      "id": "S27",
+      "status": "not_in_scope",
+      "note": "требования появляются на более позднем шаге (область шага 05: до S15)"
+    },
+    {
+      "id": "S28",
+      "status": "not_in_scope",
+      "note": "требования появляются на более позднем шаге (область шага 05: до S15)"
+    },
+    {
+      "id": "S29",
+      "status": "not_in_scope",
+      "note": "требования появляются на более позднем шаге (область шага 05: до S15)"
+    },
+    {
+      "id": "S30",
+      "status": "not_in_scope",
+      "note": "требования появляются на более позднем шаге (область шага 05: до S15)"
+    },
+    {
+      "id": "S31",
+      "status": "not_in_scope",
+      "note": "требования появляются на более позднем шаге (область шага 05: до S15)"
+    },
+    {
+      "id": "S32",
+      "status": "not_in_scope",
+      "note": "требования появляются на более позднем шаге (область шага 05: до S15)"
+    },
+    {
+      "id": "S33",
+      "status": "not_in_scope",
+      "note": "требования появляются на более позднем шаге (область шага 05: до S15)"
+    },
+    {
+      "id": "S34",
+      "status": "not_in_scope",
+      "note": "требования появляются на более позднем шаге (область шага 05: до S15)"
+    }
+  ]
+}

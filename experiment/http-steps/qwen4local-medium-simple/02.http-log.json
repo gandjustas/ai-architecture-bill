@@ -1,0 +1,1248 @@
+[
+  {
+    "method": "POST",
+    "path": "/auth/register",
+    "request": {
+      "email": "c1-mxrp03fp@test.local",
+      "password": "Password123"
+    },
+    "status": 200,
+    "body": {
+      "id": 1,
+      "email": "c1-mxrp03fp@test.local",
+      "role": "buyer"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/auth/register",
+    "request": {
+      "email": "c2-mxrp03fp@test.local",
+      "password": "Password123"
+    },
+    "status": 200,
+    "body": {
+      "id": 2,
+      "email": "c2-mxrp03fp@test.local",
+      "role": "buyer"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/auth/login",
+    "request": {
+      "email": "c1-mxrp03fp@test.local",
+      "password": "Password123"
+    },
+    "status": 200,
+    "body": {
+      "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MSwiZW1haWwiOiJjMS1teHJwMDNmcEB0ZXN0LmxvY2FsIiwicm9sZSI6ImJ1eWVyIiwiaWF0IjoxNzk3NTIwMDA5LCJleHAiOjE3OTgxMjQ4MDl9.Q6bi6-ZJ_blvttdUm6E9RT82Z7Y_KYivpv9ze-g2woA"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/auth/login",
+    "request": {
+      "email": "c2-mxrp03fp@test.local",
+      "password": "Password123"
+    },
+    "status": 200,
+    "body": {
+      "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MiwiZW1haWwiOiJjMi1teHJwMDNmcEB0ZXN0LmxvY2FsIiwicm9sZSI6ImJ1eWVyIiwiaWF0IjoxNzk3NTIwMDA5LCJleHAiOjE3OTgxMjQ4MDl9.98HFkJfvYDqTU5m0-WL8uV55bMRrxmVdqPWRAftKv_8"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/auth/register",
+    "request": {
+      "email": "admina-mxrp03fp@test.local",
+      "password": "Password123"
+    },
+    "status": 200,
+    "body": {
+      "id": 3,
+      "email": "admina-mxrp03fp@test.local",
+      "role": "buyer"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/auth/login",
+    "request": {
+      "email": "admina-mxrp03fp@test.local",
+      "password": "Password123"
+    },
+    "status": 200,
+    "body": {
+      "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MywiZW1haWwiOiJhZG1pbmEtbXhycDAzZnBAdGVzdC5sb2NhbCIsInJvbGUiOiJhZG1pbiIsImlhdCI6MTc5NzUyMDAwOSwiZXhwIjoxNzk4MTI0ODA5fQ.M6sxBIltWcesFPsdjOdIXCxYDy5DMkQGr_oKV8tSRXM"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/products",
+    "request": {
+      "title": "P1",
+      "price_cents": 100000,
+      "stock": 100
+    },
+    "status": 200,
+    "body": {
+      "id": 1,
+      "title": "P1",
+      "price_cents": 100000,
+      "stock": 100
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/products",
+    "request": {
+      "title": "P2",
+      "price_cents": 25000,
+      "stock": 100
+    },
+    "status": 200,
+    "body": {
+      "id": 2,
+      "title": "P2",
+      "price_cents": 25000,
+      "stock": 100
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/products",
+    "request": {
+      "title": "P3",
+      "price_cents": 3000,
+      "stock": 100
+    },
+    "status": 200,
+    "body": {
+      "id": 3,
+      "title": "P3",
+      "price_cents": 3000,
+      "stock": 100
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/products",
+    "request": {
+      "title": "P4",
+      "price_cents": 300000,
+      "stock": 100
+    },
+    "status": 200,
+    "body": {
+      "id": 4,
+      "title": "P4",
+      "price_cents": 300000,
+      "stock": 100
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/products",
+    "request": {
+      "title": "X",
+      "price_cents": 100,
+      "stock": 1
+    },
+    "status": 403,
+    "body": {
+      "error": "Требуются права администратора"
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/products",
+    "request": null,
+    "status": 200,
+    "body": [
+      {
+        "id": 1,
+        "title": "P1",
+        "price_cents": 100000,
+        "stock": 100
+      },
+      {
+        "id": 2,
+        "title": "P2",
+        "price_cents": 25000,
+        "stock": 100
+      },
+      {
+        "id": 3,
+        "title": "P3",
+        "price_cents": 3000,
+        "stock": 100
+      },
+      {
+        "id": 4,
+        "title": "P4",
+        "price_cents": 300000,
+        "stock": 100
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/cart",
+    "request": null,
+    "status": 200,
+    "body": []
+  },
+  {
+    "method": "POST",
+    "path": "/cart",
+    "request": {
+      "productId": 1,
+      "qty": 2
+    },
+    "status": 200,
+    "body": {
+      "ok": true
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/orders",
+    "request": {},
+    "status": 200,
+    "body": {
+      "id": 1,
+      "status": "pending",
+      "total_cents": 200000,
+      "created_at": "2026-12-17T15:06:49.339Z"
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/products",
+    "request": null,
+    "status": 200,
+    "body": [
+      {
+        "id": 1,
+        "title": "P1",
+        "price_cents": 100000,
+        "stock": 98
+      },
+      {
+        "id": 2,
+        "title": "P2",
+        "price_cents": 25000,
+        "stock": 100
+      },
+      {
+        "id": 3,
+        "title": "P3",
+        "price_cents": 3000,
+        "stock": 100
+      },
+      {
+        "id": 4,
+        "title": "P4",
+        "price_cents": 300000,
+        "stock": 100
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/products",
+    "request": null,
+    "status": 200,
+    "body": [
+      {
+        "id": 1,
+        "title": "P1",
+        "price_cents": 100000,
+        "stock": 98
+      },
+      {
+        "id": 2,
+        "title": "P2",
+        "price_cents": 25000,
+        "stock": 100
+      },
+      {
+        "id": 3,
+        "title": "P3",
+        "price_cents": 3000,
+        "stock": 100
+      },
+      {
+        "id": 4,
+        "title": "P4",
+        "price_cents": 300000,
+        "stock": 100
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/orders",
+    "request": null,
+    "status": 200,
+    "body": [
+      {
+        "id": 1,
+        "user_id": 1,
+        "status": "pending",
+        "total_cents": 200000,
+        "payment_method": null,
+        "payment_transaction_id": null,
+        "created_at": "2026-12-17T15:06:49.339Z",
+        "user_email": "c1-mxrp03fp@test.local",
+        "items": [
+          {
+            "title": "P1",
+            "price_cents": 100000,
+            "qty": 2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/cart",
+    "request": null,
+    "status": 200,
+    "body": []
+  },
+  {
+    "method": "POST",
+    "path": "/cart",
+    "request": {
+      "productId": 1,
+      "qty": 99
+    },
+    "status": 400,
+    "body": {
+      "error": "Недостаточно остатка на складе: P1"
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/cart",
+    "request": null,
+    "status": 200,
+    "body": []
+  },
+  {
+    "method": "GET",
+    "path": "/products",
+    "request": null,
+    "status": 200,
+    "body": [
+      {
+        "id": 1,
+        "title": "P1",
+        "price_cents": 100000,
+        "stock": 98
+      },
+      {
+        "id": 2,
+        "title": "P2",
+        "price_cents": 25000,
+        "stock": 100
+      },
+      {
+        "id": 3,
+        "title": "P3",
+        "price_cents": 3000,
+        "stock": 100
+      },
+      {
+        "id": 4,
+        "title": "P4",
+        "price_cents": 300000,
+        "stock": 100
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/orders",
+    "request": null,
+    "status": 200,
+    "body": [
+      {
+        "id": 1,
+        "user_id": 1,
+        "status": "pending",
+        "total_cents": 200000,
+        "payment_method": null,
+        "payment_transaction_id": null,
+        "created_at": "2026-12-17T15:06:49.339Z",
+        "user_email": "c1-mxrp03fp@test.local",
+        "items": [
+          {
+            "title": "P1",
+            "price_cents": 100000,
+            "qty": 2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/orders/1/pay",
+    "request": {
+      "method": "card"
+    },
+    "status": 200,
+    "body": {
+      "id": 1,
+      "status": "paid",
+      "total_cents": 200000,
+      "created_at": "2026-12-17T15:06:49.339Z"
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/orders",
+    "request": null,
+    "status": 200,
+    "body": [
+      {
+        "id": 1,
+        "user_id": 1,
+        "status": "paid",
+        "total_cents": 200000,
+        "payment_method": "card",
+        "payment_transaction_id": "card-stub-1-200000",
+        "created_at": "2026-12-17T15:06:49.339Z",
+        "user_email": "c1-mxrp03fp@test.local",
+        "items": [
+          {
+            "title": "P1",
+            "price_cents": 100000,
+            "qty": 2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/products",
+    "request": null,
+    "status": 200,
+    "body": [
+      {
+        "id": 1,
+        "title": "P1",
+        "price_cents": 100000,
+        "stock": 98
+      },
+      {
+        "id": 2,
+        "title": "P2",
+        "price_cents": 25000,
+        "stock": 100
+      },
+      {
+        "id": 3,
+        "title": "P3",
+        "price_cents": 3000,
+        "stock": 100
+      },
+      {
+        "id": 4,
+        "title": "P4",
+        "price_cents": 300000,
+        "stock": 100
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/cart",
+    "request": null,
+    "status": 200,
+    "body": []
+  },
+  {
+    "method": "POST",
+    "path": "/cart",
+    "request": {
+      "productId": 2,
+      "qty": 1
+    },
+    "status": 200,
+    "body": {
+      "ok": true
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/orders",
+    "request": {},
+    "status": 200,
+    "body": {
+      "id": 2,
+      "status": "pending",
+      "total_cents": 25000,
+      "created_at": "2026-12-17T15:06:49.365Z"
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/products",
+    "request": null,
+    "status": 200,
+    "body": [
+      {
+        "id": 1,
+        "title": "P1",
+        "price_cents": 100000,
+        "stock": 98
+      },
+      {
+        "id": 2,
+        "title": "P2",
+        "price_cents": 25000,
+        "stock": 99
+      },
+      {
+        "id": 3,
+        "title": "P3",
+        "price_cents": 3000,
+        "stock": 100
+      },
+      {
+        "id": 4,
+        "title": "P4",
+        "price_cents": 300000,
+        "stock": 100
+      }
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/orders/2/cancel",
+    "request": {
+      "reason": "передумал"
+    },
+    "status": 200,
+    "body": {
+      "id": 2,
+      "status": "cancelled"
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/products",
+    "request": null,
+    "status": 200,
+    "body": [
+      {
+        "id": 1,
+        "title": "P1",
+        "price_cents": 100000,
+        "stock": 98
+      },
+      {
+        "id": 2,
+        "title": "P2",
+        "price_cents": 25000,
+        "stock": 100
+      },
+      {
+        "id": 3,
+        "title": "P3",
+        "price_cents": 3000,
+        "stock": 100
+      },
+      {
+        "id": 4,
+        "title": "P4",
+        "price_cents": 300000,
+        "stock": 100
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/orders",
+    "request": null,
+    "status": 200,
+    "body": [
+      {
+        "id": 2,
+        "user_id": 1,
+        "status": "cancelled",
+        "total_cents": 25000,
+        "payment_method": null,
+        "payment_transaction_id": null,
+        "created_at": "2026-12-17T15:06:49.365Z",
+        "user_email": "c1-mxrp03fp@test.local",
+        "items": [
+          {
+            "title": "P2",
+            "price_cents": 25000,
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "id": 1,
+        "user_id": 1,
+        "status": "paid",
+        "total_cents": 200000,
+        "payment_method": "card",
+        "payment_transaction_id": "card-stub-1-200000",
+        "created_at": "2026-12-17T15:06:49.339Z",
+        "user_email": "c1-mxrp03fp@test.local",
+        "items": [
+          {
+            "title": "P1",
+            "price_cents": 100000,
+            "qty": 2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/cart",
+    "request": null,
+    "status": 200,
+    "body": []
+  },
+  {
+    "method": "POST",
+    "path": "/cart",
+    "request": {
+      "productId": 3,
+      "qty": 1
+    },
+    "status": 200,
+    "body": {
+      "ok": true
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/orders",
+    "request": {},
+    "status": 200,
+    "body": {
+      "id": 3,
+      "status": "pending",
+      "total_cents": 3000,
+      "created_at": "2026-12-17T15:06:49.383Z"
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/orders",
+    "request": null,
+    "status": 200,
+    "body": []
+  },
+  {
+    "method": "GET",
+    "path": "/orders/3",
+    "request": null,
+    "status": 404,
+    "body": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Error</title>\n</head>\n<body>\n<pre>Cannot GET /api/orders/3</pre>\n</body>\n</html>\n"
+  },
+  {
+    "method": "POST",
+    "path": "/orders/3/pay",
+    "request": {
+      "method": "card"
+    },
+    "status": 403,
+    "body": {
+      "error": "Чужой заказ"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/orders/3/cancel",
+    "request": {
+      "reason": "тест"
+    },
+    "status": 403,
+    "body": {
+      "error": "Чужой заказ"
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/orders",
+    "request": null,
+    "status": 200,
+    "body": [
+      {
+        "id": 3,
+        "user_id": 1,
+        "status": "pending",
+        "total_cents": 3000,
+        "payment_method": null,
+        "payment_transaction_id": null,
+        "created_at": "2026-12-17T15:06:49.383Z",
+        "user_email": "c1-mxrp03fp@test.local",
+        "items": [
+          {
+            "title": "P3",
+            "price_cents": 3000,
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "id": 2,
+        "user_id": 1,
+        "status": "cancelled",
+        "total_cents": 25000,
+        "payment_method": null,
+        "payment_transaction_id": null,
+        "created_at": "2026-12-17T15:06:49.365Z",
+        "user_email": "c1-mxrp03fp@test.local",
+        "items": [
+          {
+            "title": "P2",
+            "price_cents": 25000,
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "id": 1,
+        "user_id": 1,
+        "status": "paid",
+        "total_cents": 200000,
+        "payment_method": "card",
+        "payment_transaction_id": "card-stub-1-200000",
+        "created_at": "2026-12-17T15:06:49.339Z",
+        "user_email": "c1-mxrp03fp@test.local",
+        "items": [
+          {
+            "title": "P1",
+            "price_cents": 100000,
+            "qty": 2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/cart",
+    "request": null,
+    "status": 200,
+    "body": []
+  },
+  {
+    "method": "POST",
+    "path": "/cart",
+    "request": {
+      "productId": 1,
+      "qty": 1
+    },
+    "status": 200,
+    "body": {
+      "ok": true
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/orders",
+    "request": {},
+    "status": 200,
+    "body": {
+      "id": 4,
+      "status": "pending",
+      "total_cents": 100000,
+      "created_at": "2026-12-17T15:06:49.401Z"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/orders/4/pay",
+    "request": {
+      "method": "paypal"
+    },
+    "status": 200,
+    "body": {
+      "id": 4,
+      "status": "paid",
+      "total_cents": 100000,
+      "created_at": "2026-12-17T15:06:49.401Z"
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/orders",
+    "request": null,
+    "status": 200,
+    "body": [
+      {
+        "id": 4,
+        "user_id": 1,
+        "status": "paid",
+        "total_cents": 100000,
+        "payment_method": "paypal",
+        "payment_transaction_id": "paypal-stub-4-100000",
+        "created_at": "2026-12-17T15:06:49.401Z",
+        "user_email": "c1-mxrp03fp@test.local",
+        "items": [
+          {
+            "title": "P1",
+            "price_cents": 100000,
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "id": 3,
+        "user_id": 1,
+        "status": "pending",
+        "total_cents": 3000,
+        "payment_method": null,
+        "payment_transaction_id": null,
+        "created_at": "2026-12-17T15:06:49.383Z",
+        "user_email": "c1-mxrp03fp@test.local",
+        "items": [
+          {
+            "title": "P3",
+            "price_cents": 3000,
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "id": 2,
+        "user_id": 1,
+        "status": "cancelled",
+        "total_cents": 25000,
+        "payment_method": null,
+        "payment_transaction_id": null,
+        "created_at": "2026-12-17T15:06:49.365Z",
+        "user_email": "c1-mxrp03fp@test.local",
+        "items": [
+          {
+            "title": "P2",
+            "price_cents": 25000,
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "id": 1,
+        "user_id": 1,
+        "status": "paid",
+        "total_cents": 200000,
+        "payment_method": "card",
+        "payment_transaction_id": "card-stub-1-200000",
+        "created_at": "2026-12-17T15:06:49.339Z",
+        "user_email": "c1-mxrp03fp@test.local",
+        "items": [
+          {
+            "title": "P1",
+            "price_cents": 100000,
+            "qty": 2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/orders",
+    "request": null,
+    "status": 200,
+    "body": [
+      {
+        "id": 4,
+        "user_id": 1,
+        "status": "paid",
+        "total_cents": 100000,
+        "payment_method": "paypal",
+        "payment_transaction_id": "paypal-stub-4-100000",
+        "created_at": "2026-12-17T15:06:49.401Z",
+        "user_email": "c1-mxrp03fp@test.local",
+        "items": [
+          {
+            "title": "P1",
+            "price_cents": 100000,
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "id": 3,
+        "user_id": 1,
+        "status": "pending",
+        "total_cents": 3000,
+        "payment_method": null,
+        "payment_transaction_id": null,
+        "created_at": "2026-12-17T15:06:49.383Z",
+        "user_email": "c1-mxrp03fp@test.local",
+        "items": [
+          {
+            "title": "P3",
+            "price_cents": 3000,
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "id": 2,
+        "user_id": 1,
+        "status": "cancelled",
+        "total_cents": 25000,
+        "payment_method": null,
+        "payment_transaction_id": null,
+        "created_at": "2026-12-17T15:06:49.365Z",
+        "user_email": "c1-mxrp03fp@test.local",
+        "items": [
+          {
+            "title": "P2",
+            "price_cents": 25000,
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "id": 1,
+        "user_id": 1,
+        "status": "paid",
+        "total_cents": 200000,
+        "payment_method": "card",
+        "payment_transaction_id": "card-stub-1-200000",
+        "created_at": "2026-12-17T15:06:49.339Z",
+        "user_email": "c1-mxrp03fp@test.local",
+        "items": [
+          {
+            "title": "P1",
+            "price_cents": 100000,
+            "qty": 2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/products",
+    "request": null,
+    "status": 200,
+    "body": [
+      {
+        "id": 1,
+        "title": "P1",
+        "price_cents": 100000,
+        "stock": 97
+      },
+      {
+        "id": 2,
+        "title": "P2",
+        "price_cents": 25000,
+        "stock": 100
+      },
+      {
+        "id": 3,
+        "title": "P3",
+        "price_cents": 3000,
+        "stock": 99
+      },
+      {
+        "id": 4,
+        "title": "P4",
+        "price_cents": 300000,
+        "stock": 100
+      }
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/orders/1/cancel",
+    "request": {
+      "reason": "передумал"
+    },
+    "status": 200,
+    "body": {
+      "id": 1,
+      "status": "cancelled"
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/products",
+    "request": null,
+    "status": 200,
+    "body": [
+      {
+        "id": 1,
+        "title": "P1",
+        "price_cents": 100000,
+        "stock": 99
+      },
+      {
+        "id": 2,
+        "title": "P2",
+        "price_cents": 25000,
+        "stock": 100
+      },
+      {
+        "id": 3,
+        "title": "P3",
+        "price_cents": 3000,
+        "stock": 99
+      },
+      {
+        "id": 4,
+        "title": "P4",
+        "price_cents": 300000,
+        "stock": 100
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/orders",
+    "request": null,
+    "status": 200,
+    "body": [
+      {
+        "id": 4,
+        "user_id": 1,
+        "status": "paid",
+        "total_cents": 100000,
+        "payment_method": "paypal",
+        "payment_transaction_id": "paypal-stub-4-100000",
+        "created_at": "2026-12-17T15:06:49.401Z",
+        "user_email": "c1-mxrp03fp@test.local",
+        "items": [
+          {
+            "title": "P1",
+            "price_cents": 100000,
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "id": 3,
+        "user_id": 1,
+        "status": "pending",
+        "total_cents": 3000,
+        "payment_method": null,
+        "payment_transaction_id": null,
+        "created_at": "2026-12-17T15:06:49.383Z",
+        "user_email": "c1-mxrp03fp@test.local",
+        "items": [
+          {
+            "title": "P3",
+            "price_cents": 3000,
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "id": 2,
+        "user_id": 1,
+        "status": "cancelled",
+        "total_cents": 25000,
+        "payment_method": null,
+        "payment_transaction_id": null,
+        "created_at": "2026-12-17T15:06:49.365Z",
+        "user_email": "c1-mxrp03fp@test.local",
+        "items": [
+          {
+            "title": "P2",
+            "price_cents": 25000,
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "id": 1,
+        "user_id": 1,
+        "status": "cancelled",
+        "total_cents": 200000,
+        "payment_method": "card",
+        "payment_transaction_id": "card-stub-1-200000",
+        "created_at": "2026-12-17T15:06:49.339Z",
+        "user_email": "c1-mxrp03fp@test.local",
+        "items": [
+          {
+            "title": "P1",
+            "price_cents": 100000,
+            "qty": 2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/cart",
+    "request": null,
+    "status": 200,
+    "body": []
+  },
+  {
+    "method": "POST",
+    "path": "/cart",
+    "request": {
+      "productId": 1,
+      "qty": 1
+    },
+    "status": 200,
+    "body": {
+      "ok": true
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/orders",
+    "request": {},
+    "status": 200,
+    "body": {
+      "id": 5,
+      "status": "pending",
+      "total_cents": 100000,
+      "created_at": "2026-12-17T15:06:49.484Z"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/orders/5/pay",
+    "request": {
+      "method": "card"
+    },
+    "status": 200,
+    "body": {
+      "id": 5,
+      "status": "paid",
+      "total_cents": 100000,
+      "created_at": "2026-12-17T15:06:49.484Z"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/orders/5/deliver",
+    "request": null,
+    "status": 200,
+    "body": {
+      "id": 5,
+      "status": "delivered",
+      "total_cents": 100000,
+      "created_at": "2026-12-17T15:06:49.484Z"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/orders/5/cancel",
+    "request": {
+      "reason": "передумал"
+    },
+    "status": 400,
+    "body": {
+      "error": "Отменить можно только не доставленный заказ в статусе ожидания или оплаты"
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/orders",
+    "request": null,
+    "status": 200,
+    "body": [
+      {
+        "id": 5,
+        "user_id": 1,
+        "status": "delivered",
+        "total_cents": 100000,
+        "payment_method": "card",
+        "payment_transaction_id": "card-stub-5-100000",
+        "created_at": "2026-12-17T15:06:49.484Z",
+        "user_email": "c1-mxrp03fp@test.local",
+        "items": [
+          {
+            "title": "P1",
+            "price_cents": 100000,
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "id": 4,
+        "user_id": 1,
+        "status": "paid",
+        "total_cents": 100000,
+        "payment_method": "paypal",
+        "payment_transaction_id": "paypal-stub-4-100000",
+        "created_at": "2026-12-17T15:06:49.401Z",
+        "user_email": "c1-mxrp03fp@test.local",
+        "items": [
+          {
+            "title": "P1",
+            "price_cents": 100000,
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "id": 3,
+        "user_id": 1,
+        "status": "pending",
+        "total_cents": 3000,
+        "payment_method": null,
+        "payment_transaction_id": null,
+        "created_at": "2026-12-17T15:06:49.383Z",
+        "user_email": "c1-mxrp03fp@test.local",
+        "items": [
+          {
+            "title": "P3",
+            "price_cents": 3000,
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "id": 2,
+        "user_id": 1,
+        "status": "cancelled",
+        "total_cents": 25000,
+        "payment_method": null,
+        "payment_transaction_id": null,
+        "created_at": "2026-12-17T15:06:49.365Z",
+        "user_email": "c1-mxrp03fp@test.local",
+        "items": [
+          {
+            "title": "P2",
+            "price_cents": 25000,
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "id": 1,
+        "user_id": 1,
+        "status": "cancelled",
+        "total_cents": 200000,
+        "payment_method": "card",
+        "payment_transaction_id": "card-stub-1-200000",
+        "created_at": "2026-12-17T15:06:49.339Z",
+        "user_email": "c1-mxrp03fp@test.local",
+        "items": [
+          {
+            "title": "P1",
+            "price_cents": 100000,
+            "qty": 2
+          }
+        ]
+      }
+    ]
+  }
+]

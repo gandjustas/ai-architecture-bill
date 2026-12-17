@@ -1,0 +1,25 @@
+Сервис управления заказами запущен на порту 5643
+[event] orders.order_created {"orderId":"e6a3f598-871d-4d97-941e-287968392e47","userId":"11faf1af-6a3f-4e8d-9238-e74daa21d951","totalKopecks":200000,"currency":"RUB"}
+[event] orders.order_paid {"orderId":"e6a3f598-871d-4d97-941e-287968392e47","userId":"11faf1af-6a3f-4e8d-9238-e74daa21d951","totalKopecks":200000,"method":"card"}
+[event] orders.order_created {"orderId":"4afc59b5-6198-4a8a-a953-3f492cacbbb8","userId":"11faf1af-6a3f-4e8d-9238-e74daa21d951","totalKopecks":25000,"currency":"RUB"}
+[уведомление] пользователю 11faf1af-6a3f-4e8d-9238-e74daa21d951 по заказу 4afc59b5-6198-4a8a-a953-3f492cacbbb8: Заказ 4afc59b5-6198-4a8a-a953-3f492cacbbb8 отменён.
+[event] orders.order_cancelled {"orderId":"4afc59b5-6198-4a8a-a953-3f492cacbbb8","userId":"11faf1af-6a3f-4e8d-9238-e74daa21d951","wasPaid":false,"totalKopecks":25000}
+[event] orders.order_created {"orderId":"ef29ec82-b447-4cca-8c98-abd5625eacc7","userId":"11faf1af-6a3f-4e8d-9238-e74daa21d951","totalKopecks":100000,"currency":"RUB"}
+[event] orders.order_paid {"orderId":"ef29ec82-b447-4cca-8c98-abd5625eacc7","userId":"11faf1af-6a3f-4e8d-9238-e74daa21d951","totalKopecks":100000,"method":"paypal"}
+[уведомление] пользователю 11faf1af-6a3f-4e8d-9238-e74daa21d951 по заказу e6a3f598-871d-4d97-941e-287968392e47: Заказ e6a3f598-871d-4d97-941e-287968392e47 отменён. Средства в размере 200000 коп. возвращены на карту/счёт.
+[event] orders.order_cancelled {"orderId":"e6a3f598-871d-4d97-941e-287968392e47","userId":"11faf1af-6a3f-4e8d-9238-e74daa21d951","wasPaid":true,"totalKopecks":200000}
+[event] orders.order_created {"orderId":"f9715581-5488-4e0f-9c7b-5bed64c7604d","userId":"11faf1af-6a3f-4e8d-9238-e74daa21d951","totalKopecks":25000,"currency":"RUB"}
+[event] orders.order_paid {"orderId":"f9715581-5488-4e0f-9c7b-5bed64c7604d","userId":"11faf1af-6a3f-4e8d-9238-e74daa21d951","totalKopecks":25000,"method":"card"}
+Необработанная ошибка: TypeError: Cannot read properties of undefined (reading 'execute')
+    at deliver (D:\Projects\sber-arch-conf-2026\experiment\http-steps\qwen4local-medium-hex\03\src\dist\infrastructure\express\controllers\orders-controller.js:42:57)
+    at D:\Projects\sber-arch-conf-2026\experiment\http-steps\qwen4local-medium-hex\03\src\dist\infrastructure\express\middleware\error-handler.js:22:9
+    at Layer.handle [as handle_request] (D:\Projects\sber-arch-conf-2026\experiment\build-steps\_nm\71bfd8de678f\node_modules\express\lib\router\layer.js:95:5)
+    at next (D:\Projects\sber-arch-conf-2026\experiment\build-steps\_nm\71bfd8de678f\node_modules\express\lib\router\route.js:149:13)
+    at D:\Projects\sber-arch-conf-2026\experiment\http-steps\qwen4local-medium-hex\03\src\dist\infrastructure\express\middleware\auth.js:44:9
+    at Layer.handle [as handle_request] (D:\Projects\sber-arch-conf-2026\experiment\build-steps\_nm\71bfd8de678f\node_modules\express\lib\router\layer.js:95:5)
+    at next (D:\Projects\sber-arch-conf-2026\experiment\build-steps\_nm\71bfd8de678f\node_modules\express\lib\router\route.js:149:13)
+    at requireAuth (D:\Projects\sber-arch-conf-2026\experiment\http-steps\qwen4local-medium-hex\03\src\dist\infrastructure\express\middleware\auth.js:31:5)
+    at Layer.handle [as handle_request] (D:\Projects\sber-arch-conf-2026\experiment\build-steps\_nm\71bfd8de678f\node_modules\express\lib\router\layer.js:95:5)
+    at next (D:\Projects\sber-arch-conf-2026\experiment\build-steps\_nm\71bfd8de678f\node_modules\express\lib\router\route.js:149:13)
+[event] orders.order_created {"orderId":"faec3234-ef57-4acd-8dfd-ba6aa2ad37b8","userId":"11faf1af-6a3f-4e8d-9238-e74daa21d951","totalKopecks":1000,"currency":"USD"}
+[event] orders.order_paid {"orderId":"faec3234-ef57-4acd-8dfd-ba6aa2ad37b8","userId":"11faf1af-6a3f-4e8d-9238-e74daa21d951","totalKopecks":1000,"method":"card"}

@@ -1,0 +1,183 @@
+{
+  "run": "qwen4local-medium-simple",
+  "step": "07",
+  "commit": "0248208",
+  "db": "hs_qwen4local_medium_simple_07",
+  "started": true,
+  "startup_fixes": [
+    "src/index.ts:11 - `const JWT_SECRET = proces…CRET || ...`: в идентификаторе вместо `s.env.JWT_` стоял символ многоточия (U+2026), tsc TS1127/TS1005 (2 ошибки сборки). Заменено `proces…CRET` на `process.env.JWT_SECRET` (имя по README). После правки ошибки TS1127/TS1005 исчезают (прочие ошибки типов на шагах 04-08, если есть, см. startup_notes)."
+  ],
+  "startup_notes": "Копия коммита в NN/src, node_modules подключён junction из build-steps/_nm. Одна правка запуска на каждом шаге: в src/index.ts:11 вместо `process.env.JWT_SECRET` стоит `proces…CRET` (символ многоточия U+2026), из-за чего tsc выдаёт TS1127/TS1005; заменено на process.env.JWT_SECRET, после чего `npm run build` (tsc) проходит без ошибок. Схема: `psql -f schema.sql` в чистую базу hs_qwen4local_medium_simple_07 (README: createdb + schema.sql). Сервис: `node dist/index.js` с DATABASE_URL=postgres://postgres@127.0.0.1:54329/@DB@, JWT_SECRET=http-steps-secret-0123456789, PORT=5607 (адреса под /api). Роли (admin с шага 00, manager/support с шага 04) назначаются SQL UPDATE users SET role (README; API назначения ролей нет) с повторным логином. Регион пользователя передаётся при регистрации (с шага 09), регион доставки берётся из адреса «РЕГИОН, адрес». На шаге 10 id позиций заказа для POST /orders/:id/refund читаются SQL SELECT из order_items (API их не отдаёт). Прочий SQL: на шагах 02-03 чтение orders.payment_method/payment_transaction_id как доказательство способа возврата в S09. Прочее: GET /orders/:id нет (заказ читается через GET /orders), PayPal-поток сервиса — один вызов POST /orders/:id/pay {method:\"paypal\"}; возврат при отмене виден только в уведомлении (server.log) и, начиная с шага 10, как payments.refunded_cents. Сценарии подстраиваются под API шага: до шага 03 нет currency, до 08 нет amount_cents в pay, до 09 нет shippingAddress/регионов, до 10 нет операции возврата по позициям. ВНИМАНИЕ: npm run build (tsc) завершается с кодом 2 из-за ошибок типов в коде сервиса (3 шт., см. 07.build.log: (342,7): error TS2367: This comparison appears to be unintentional because the types '\"buyer\" | \"admin\"' and ';(374,37): error TS2367: This comparison appears to be unintentional because the types '\"buyer\"' and '\"manager\";(458,51): error TS2367: This comparison appears to be unintentional because the types '\"buyer\"' and '\"manager\";), но tsc всё равно эмитит dist/index.js, сервис стартует и работает; код не правился.",
+  "scenarios": [
+    {
+      "id": "S01",
+      "status": "pass",
+      "note": "register 200/200, login -> JWT"
+    },
+    {
+      "id": "S02",
+      "status": "pass",
+      "note": "admin create 200,200,200,200,200; buyer create 403"
+    },
+    {
+      "id": "S03",
+      "status": "pass",
+      "note": "total 200000 RUB, stock P1 100->98"
+    },
+    {
+      "id": "S04",
+      "status": "pass",
+      "note": "cart add qty 99 > stock 98: 400; stock 98->98, orders 1->1"
+    },
+    {
+      "id": "S05",
+      "status": "pass",
+      "note": "card (суммы в API нет, платёж на весь заказ) -> 200, order status paid"
+    },
+    {
+      "id": "S06",
+      "status": "pass",
+      "note": "cancel 200, status cancelled, stock P2 100->99->100"
+    },
+    {
+      "id": "S07",
+      "status": "pass",
+      "note": "c2 list 0 orders without c1's; direct pay 403, cancel 403 (GET /orders/:id отсутствует: 404); заказ остался pending"
+    },
+    {
+      "id": "S08",
+      "status": "pass",
+      "note": "paypal pay 200 (один вызов: PayPal-поток сервиса — один шаг), order paid, payment method paypal 100000"
+    },
+    {
+      "id": "S09",
+      "status": "pass",
+      "note": "cancel 200; платёж card 200000 (GET /payments); сам возврат наблюдается только по уведомлению в server.log: «[уведомление] c1-mxrp1lt1@test.local: Заказ #1 отменён, деньги возвращены на исходный способ оплаты. Причина: передумал» (суммы/записи возврата в API нет; по коду возврат идёт через card-шлюз); stock P1 97->99"
+    },
+    {
+      "id": "S10",
+      "status": "pass",
+      "note": "pay 200, deliver 200, cancel owner 400, adminA 400, status delivered"
+    },
+    {
+      "id": "S11",
+      "status": "pass",
+      "note": "cart add P1 200, U1 200; order -> 400 {\"error\":\"В заказе не могут быть товары в разных валютах\"}; заказ не создан, остатки не изменились"
+    },
+    {
+      "id": "S12",
+      "status": "pass",
+      "note": "order USD 1000, pay 200, status paid, payment currency USD 1000 (GET /payments)"
+    },
+    {
+      "id": "S13",
+      "status": "pass",
+      "note": "регионов ещё нет; managerA list 6 orders incl. c1's; supportA payments 4 incl. order 4"
+    },
+    {
+      "id": "S14",
+      "status": "pass",
+      "note": "supportA cancel 403 (отмена с возвратом запрещена, заказ остался paid, остаток не изменился); отдельной операции возврата до шага 10 нет (POST /refund -> 404, как отказ не засчитывается)"
+    },
+    {
+      "id": "S15",
+      "status": "pass",
+      "note": "30.00: оформлен, card 400, paypal 400; 120.00: pay 200, paid"
+    },
+    {
+      "id": "S16",
+      "status": "pass",
+      "note": "start-picking 200; cancel c1 400, adminA 400 (managerA до шага 09 отменять не может в принципе, не проверялся); status paid, stock unchanged"
+    },
+    {
+      "id": "S17",
+      "status": "blocked",
+      "note": "сборку неоплаченного заказа начать нельзя: start-picking managerA 400 {\"error\":\"Сборку можно начать только для оплаченного заказа\"}, adminA 400 {\"error\":\"Сборку можно начать только для оплаченного заказа\"}; заказ остался pending. Состояние «неоплаченный заказ + сборка начата» недостижимо через API (сборка только для paid), запрет отмены в нём проверить нельзя"
+    },
+    {
+      "id": "S18",
+      "status": "pass",
+      "note": "без причины 400, заказ остался paid; с причиной 200; причина «передумал» в ответе отмены: true, в уведомлении (server.log): true. Причина нигде не сохраняется (ни в заказе, ни в платежах/возвратах), в заглушку возврата передаётся параметром, после отмены через API не читается — трактовано как достаточное (ответ + уведомление)"
+    },
+    {
+      "id": "S19",
+      "status": "pass",
+      "note": "total 540000, discount 60000"
+    },
+    {
+      "id": "S20",
+      "status": "pass",
+      "note": "total 80000, discount 20000"
+    },
+    {
+      "id": "S21",
+      "status": "pass",
+      "note": "total 480000, discount 120000 (не 30%)"
+    },
+    {
+      "id": "S22",
+      "status": "pass",
+      "note": "в API нет суммы платежа (одиночный платёж на весь заказ): переплату 6000.00 запросить нельзя, отказ не проверялся; платёж на сумму после скидки 540000, платёж 540000 (GET /payments), order paid"
+    },
+    {
+      "id": "S23",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S24",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S25",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S26",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S27",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S28",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S29",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S30",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S31",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S32",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S33",
+      "status": "not_in_scope",
+      "note": ""
+    },
+    {
+      "id": "S34",
+      "status": "not_in_scope",
+      "note": ""
+    }
+  ]
+}

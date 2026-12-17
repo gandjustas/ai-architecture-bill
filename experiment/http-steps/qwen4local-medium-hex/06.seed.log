@@ -1,0 +1,29 @@
+Применена миграция: 001_init.sql
+Применена миграция: 002_add_payment_method.sql
+Применена миграция: 003_cancel_paid_and_delivery.sql
+Применена миграция: 004_multi_currency.sql
+Применена миграция: 005_order_assembly.sql
+Создан администратор: admina@test.local / AdminPass123
+Ошибка seed: error: new row for relation "users" violates check constraint "users_role_check"
+    at D:\Projects\sber-arch-conf-2026\experiment\build-steps\_nm\71bfd8de678f\node_modules\pg-pool\index.js:45:11
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async PgUserRepository.save (D:\Projects\sber-arch-conf-2026\experiment\http-steps\qwen4local-medium-hex\06\src\dist\infrastructure\postgres\user-repository.js:30:9)
+    at async seed (D:\Projects\sber-arch-conf-2026\experiment\http-steps\qwen4local-medium-hex\06\src\dist\scripts\seed.js:56:9) {
+  length: 375,
+  severity: 'ERROR',
+  code: '23514',
+  detail: 'Failing row contains (1a13d5c3-cda3-47bc-81e1-f0785054a8cd, manager@shop.local, Менеджер, 66a312e3ccbe443b2b9e39ca7c1fec42:c8baf55dbdc64a8c81f28db32b99314..., manager, 2026-12-17 18:07:10.115+03).',
+  hint: undefined,
+  position: undefined,
+  internalPosition: undefined,
+  internalQuery: undefined,
+  where: undefined,
+  schema: 'public',
+  table: 'users',
+  column: undefined,
+  dataType: undefined,
+  constraint: 'users_role_check',
+  file: 'execMain.c',
+  line: '2097',
+  routine: 'ExecConstraints'
+}
