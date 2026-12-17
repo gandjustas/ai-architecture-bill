@@ -38,6 +38,17 @@ const D = JSON.parse(fs.readFileSync(path.join(__dirname, "data.json"), "utf8"))
     const xs = Object.values(o.per_group).sort((a, b) => a - b), m = xs.length >> 1;
     o.n_groups = xs.length; o.min = xs[0]; o.max = xs[xs.length - 1]; o.median = xs.length % 2 ? xs[m] : (xs[m - 1] + xs[m]) / 2;
   }
+  // Слайд 16: файлов без тестов на изменение (git log --numstat по коммитам step NN прогонов qwen4local-medium-*), медианы заново по 11 группам.
+  const FILES = { simple: [3, 3], free: [5, 7], hex: [14, 27] }; // [медиана по шагам 01-10, шаг 09]
+  const med = (xs) => { xs = xs.slice().sort((a, b) => a - b); const m = xs.length >> 1; return xs.length % 2 ? xs[m] : (xs[m - 1] + xs[m]) / 2; };
+  VS.forEach((v) => {
+    const b = D.G_change_spread.blind[v];
+    b.per_group[K] = { files_no_tests_median: FILES[v][0], files_no_tests_step09: FILES[v][1] };
+    b.files_no_tests_median__median_over_groups = med(Object.values(b.per_group).map((x) => x.files_no_tests_median));
+    b.files_no_tests_step09__median_over_groups = med(Object.values(b.per_group).map((x) => x.files_no_tests_step09));
+  });
+  // Слайды 32 и 38: цены у локальной модели нет, вместо неё время работы видеокарты (секунды по шагам 00-10, с инструментами, все попытки шага).
+  D.QWEN4_TOOLS_SEC = { simple: [186, 35, 66, 95, 45, 33, 105, 101, 153, 118, 144], free: [231, 84, 173, 267, 197, 103, 144, 145, 103, 220, 226], hex: [498, 129, 164, 184, 126, 62, 171, 191, 115, 534, 374] };
 }
 
 const THEME = {
@@ -503,7 +514,7 @@ slide("STATEMENT", S3, "Ваша ставка: какой из трёх вари
     { name: "Сквозное изменение (шаг 09)", labels: VAR.map((v) => VNAME[v]), values: VAR.map((v) => b[v].files_no_tests_step09__median_over_groups) },
   ], barOpts({ x: 0.6, y: 1.6, w: 8.5, h: 5.1, chartColors: [H.accent5, H.dk1], title: "Файлов исходников затронуто одним изменением", dataLabelFontSize: 14, catAxisLabelFontSize: 15 }));
   receipt(s, 9.3, 2.0, 3.5, "ФАЙЛОВ НА ИЗМЕНЕНИЕ", VAR.map((v) => [VNAME[v], String(b[v].files_no_tests_median__median_over_groups)]), ["СКВОЗНОЕ", b.hex.files_no_tests_step09__median_over_groups + " против " + b.simple.files_no_tests_step09__median_over_groups]);
-  foot(s, "Вслепую, медианы по 10 группам «модель и уровень», без файлов тестов.");
+  foot(s, "Вслепую, медианы по 11 группам «модель и уровень», без файлов тестов.");
 }
 {
   const a = CODE.simple.step09, b = CODE.hex.step09;
@@ -783,7 +794,7 @@ slide("CRITIC", S6, "«Задача маленькая. Архитектура �
   const s = slide("CONTENT", S6, "За десять изменений гексагон не окупился. Когда окупится - неизвестно",
 `Ответ второй, по существу. Если архитектура окупается, цена изменения в гексагоне должна приближаться к цене изменения в простом коде и когда-нибудь стать ниже.
 
-На графике отношение цены шага: гексагон к простому. Точки - это замеры девяти конфигураций, они скачут от шага к шагу, потому что изменения разные. Пунктир того же цвета - тренд каждой конфигурации: у кого-то он идёт вниз, у кого-то вверх. Толстая чёрная линия - тренд по всем. Единица - это паритет.
+На графике отношение цены шага: гексагон к простому. Точки - это замеры девяти конфигураций, они скачут от шага к шагу, потому что изменения разные. Десятая, локальный Qwen4, без цены: у него вместо денег время работы видеокарты. В общий тренд и в числа справа он не входит. Пунктир того же цвета - тренд каждой конфигурации: у кого-то он идёт вниз, у кого-то вверх. Толстая чёрная линия - тренд по всем. Единица - это паритет.
 
 Чёрная линия идёт горизонтально, около двух и двух. Наклон минус одна десятая процента за шаг, и доверительный интервал накрывает ноль с запасом.
 
@@ -799,13 +810,16 @@ slide("CRITIC", S6, "«Задача маленькая. Архитектура �
     return ys.map((_, i) => Math.exp(my + kb * (i + 1 - mx))); };
   const T32 = "Цена шага: гексагон / простой. Точки - замеры, пунктир - тренд конфигурации";
   const COL = ["3B82C4", "E07B39", "3FA66B", "8E5BD0", "D4A017", "2FA3A0", "D9538B", "6B7A90", "8FAE2E"].slice(0, PG.length);
-  const lab = STEPS.slice(1), obs = (g) => F.groups[g].cost.observed.ratio_hex_simple.slice(1), NP = PG.length;
+  const QS = D.QWEN4_TOOLS_SEC, qobs = QS.hex.map((x, i) => Math.round(x / QS.simple[i] * 100) / 100).slice(1);
+  const PG2 = [...PG, "qwen4l"], NAME32 = (g) => (g === "qwen4l" ? "Qwen4 35B (время)" : SHORT[g]);
+  COL.push("B0483A");
+  const lab = STEPS.slice(1), obs = (g) => (g === "qwen4l" ? qobs : F.groups[g].cost.observed.ratio_hex_simple.slice(1)), NP = PG2.length;
   s.addChart(pres.charts.LINE, [
-    ...PG.map((g) => ({ name: SHORT[g] + " ", labels: lab, values: obs(g) })),
-    ...PG.map((g) => ({ name: SHORT[g], labels: lab, values: fit(obs(g)) })),
+    ...PG2.map((g) => ({ name: NAME32(g) + " ", labels: lab, values: obs(g) })),
+    ...PG2.map((g) => ({ name: NAME32(g), labels: lab, values: fit(obs(g)) })),
     { name: "Общий тренд", labels: lab, values: fit(ratios.slice(1)) }],
     lineOpts({ x: 0.6, y: 1.85, w: 8.2, h: 4.85, chartColors: [...COL, ...COL, H.dk1], lineSize: 2, lineDataSymbol: "circle", lineDataSymbolSize: 5, legendFontSize: 11, title: T32, valAxisMinVal: 0, valAxisLabelFormatCode: "0.0" }));
-  SERFIX.push({ title: T32, hideLegend: PG.map((_, i) => i), ser: (x, k) => {
+  SERFIX.push({ title: T32, hideLegend: PG2.map((_, i) => i), ser: (x, k) => {
     const noMarker = (q) => q.replace(/<c:marker>[\s\S]*?<\/c:marker>/, '<c:marker><c:symbol val="none"/></c:marker>');
     if (k < NP) return x.replace(/<a:ln w="\d+" cap="flat">[\s\S]*?<\/a:ln>/, '<a:ln w="25400"><a:noFill/></a:ln>');
     if (k < 2 * NP) return noMarker(x).replace(/<a:ln w="\d+"/, '<a:ln w="22225"').replace('<a:prstDash val="solid"/>', '<a:prstDash val="dash"/>');
@@ -814,7 +828,7 @@ slide("CRITIC", S6, "«Задача маленькая. Архитектура �
   stat(s, 9.0, 1.9, 3.7, 1.5, "9 из 9", "гексагон накопленно дороже к шагу 10", true, 30);
   stat(s, 9.0, 3.5, 3.7, 1.5, "6 из 90", "изменений, где гексагон дешевле", false, 30);
   stat(s, 9.0, 5.1, 3.7, 1.5, f(p.slope_pct_per_step) + " %", `за шаг, интервал от ${f(p.slope_ci95_pct[0])} до ${f(p.slope_ci95_pct[1])} %`, false, 30);
-  foot(s, `С инструментами, 9 конфигураций с ценой. Среднее отношение ×${f(p.mean_ratio_steps_01_10)}.`);
+  foot(s, `С инструментами, 9 конфигураций с ценой, среднее отношение ×${f(p.mean_ratio_steps_01_10)}. Qwen4 35B - по времени работы: гексагон дольше на ${qobs.filter((x) => x > 1).length} шагах из 10.`);
 }
 slide("STATEMENT", S6, "Когда гексагон окупится, не знает никто.\nПлатить за него надо сегодня",
 `Отсюда вывод по третьему возражению.
@@ -910,6 +924,8 @@ const S8 = "Выводы";
 {
   const rf = RS.tools.cost["free/simple"], hf = RS.tools.cost["hex/free"];
   const cheap = hf.groups_where_numerator_cheaper;
+  const sum38 = (v) => D.QWEN4_TOOLS_SEC[v].reduce((a, b) => a + b, 0);
+  const Q38 = { free: Math.round(sum38("free") / sum38("simple") * 100) / 100, hex: Math.round(sum38("hex") / sum38("simple") * 100) / 100 };
   const s = slide("CONTENT", S8, "Самая дорогая архитектура иногда та, которую никто не выбирал",
 `Вот цифры к этому выводу. Уже в режиме с инструментами, то есть так, как вы работаете на самом деле. Серый - вариант без указаний, красный - гексагон. Единица - простой вариант.
 
@@ -917,14 +933,16 @@ const S8 = "Выводы";
 
 А теперь посмотрите на ${cheap.map((g) => SHORT[g]).join(", ")}. У них серый столбик выше красного. Гексагон, самая тяжёлая архитектура из учебника, обошёлся дешевле, чем отсутствие решения. У GLM вдвое.
 
+Справа локальный Qwen4. Цены у него нет, поэтому столбики по времени работы видеокарты: без указаний в ${f(Q38.free)} раза дольше простого, гексагон в ${f(Q38.hex)}. В медиану он не входит.
+
 Прогон на ячейку один, и кто именно попадёт в эту четвёрку, при повторе может поменяться. Но разброс от одного и одной до семи раз - это и есть ответ. Без указаний вы не знаете, что получите.
 
 Один абзац про простоту в запросе не стоит ничего. Его отсутствие стоит в полтора раза больше.`);
   s.addChart(pres.charts.BAR, [
-    { name: "На выбор агента / простой", labels: MONEY.map((g) => SHORT[g]), values: MONEY.map((g) => rf.per_group[g]) },
-    { name: "Гексагон / простой", labels: MONEY.map((g) => SHORT[g]), values: MONEY.map((g) => rt.per_group[g]) },
+    { name: "На выбор агента / простой", labels: [...MONEY.map((g) => SHORT[g]), "Qwen4 35B (время)"], values: [...MONEY.map((g) => rf.per_group[g]), Q38.free] },
+    { name: "Гексагон / простой", labels: [...MONEY.map((g) => SHORT[g]), "Qwen4 35B (время)"], values: [...MONEY.map((g) => rt.per_group[g]), Q38.hex] },
   ], barOpts({ x: 0.6, y: 1.85, w: 12.1, h: 4.85, chartColors: [H.accent5, H.accent1], title: "Во сколько раз дороже простого варианта (стоимость прогона, с инструментами)", dataLabelFormatCode: "0.0", catAxisLabelFontSize: 11 }));
-  foot(s, `«На выбор агента»: ×${f(rf.min)}–${f(rf.max)}, медиана ×${f(rf.median)}. Гексагон дешевле варианта без указаний в ${cheap.length} конфигурациях из ${hf.n_groups}.`);
+  foot(s, `«На выбор агента»: ×${f(rf.min)}–${f(rf.max)}, медиана ×${f(rf.median)}. Гексагон дешевле варианта без указаний в ${cheap.length} из ${hf.n_groups}. Qwen4 35B - по времени, в медиану не входит.`);
 }
 {
   const s = slide("CONTENT", S8, "Два вывода о том, что делать",
