@@ -72,6 +72,8 @@ pres.defineSlideMaster({
 });
 
 const CODE = JSON.parse(fs.readFileSync(path.join(__dirname, "code_slides.json"), "utf8"));
+// слайды 16 и 19: файлы и строки кода на одно изменение, talk/spread_share.py -> spread_share.json
+const SPREAD = JSON.parse(fs.readFileSync(path.join(__dirname, "spread_share.json"), "utf8"));
 const script = [];
 let curSection = null;
 const txt = (s, t, o) => s.addText(t, Object.assign({ isTextBox: true, margin: 0, valign: "top", color: C.text1, fontSize: 18 }, o));
@@ -182,16 +184,19 @@ function verdicts(s, items) {
 const V3 = [H.accent2, H.accent5, H.accent1];
 // Свои подписи точек: [{ title: кусок заголовка графика, labels: [по рядам [по точкам строка|null]], pos, sz }]
 const CUSTOM = [], SERFIX = [];
+// русское число: ru(n, "файл", "файла", "файлов")
+const ru = (n, one, few, many) => { const m10 = n % 10, m100 = n % 100; return m10 === 1 && m100 !== 11 ? one : m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? few : many; };
 const nfmt = (x) => Math.round(x).toLocaleString("ru-RU").replace(/\u00A0|\u202F/g, " ");
 const xesc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 function customLabels(xml, spec) {
   let k = 0;
   const flags = '<c:showLegendKey val="0"/><c:showVal val="1"/><c:showCatName val="0"/><c:showSerName val="0"/><c:showPercent val="0"/><c:showBubbleSize val="0"/>';
   return xml.replace(/<c:ser>[\s\S]*?<\/c:ser>/g, (ser) => {
+    const wh = spec.white && spec.white[k];
     const labs = spec.labels[k++];
     if (!labs) return ser;
     const d = labs.map((l, i) => (l == null ? `<c:dLbl><c:idx val="${i}"/><c:delete val="1"/></c:dLbl>`
-      : `<c:dLbl><c:idx val="${i}"/><c:tx><c:rich><a:bodyPr/><a:lstStyle/>${l.split("\n").map((x, j) => `<a:p><a:r><a:rPr lang="ru-RU" sz="${(j ? spec.sz2 || spec.sz : spec.sz) * 100}" b="${j ? 0 : 1}"><a:solidFill><a:srgbClr val="${j ? H.dk2 : H.dk1}"/></a:solidFill><a:latin typeface="+mn-lt"/></a:rPr><a:t>${xesc(x)}</a:t></a:r></a:p>`).join("")}</c:rich></c:tx><c:dLblPos val="${spec.pos}"/>${flags}</c:dLbl>`)).join("");
+      : `<c:dLbl><c:idx val="${i}"/><c:tx><c:rich><a:bodyPr/><a:lstStyle/>${l.split("\n").map((x, j) => `<a:p><a:r><a:rPr lang="ru-RU" sz="${(j ? spec.sz2 || spec.sz : spec.sz) * 100}" b="${j ? 0 : 1}"><a:solidFill><a:srgbClr val="${wh ? "FFFFFF" : j ? H.dk2 : H.dk1}"/></a:solidFill><a:latin typeface="+mn-lt"/></a:rPr><a:t>${xesc(x)}</a:t></a:r></a:p>`).join("")}</c:rich></c:tx><c:dLblPos val="${spec.pos}"/>${flags}</c:dLbl>`)).join("");
     return ser.replace("<c:dLbls>", "<c:dLbls>" + d);
   });
 }
@@ -222,6 +227,8 @@ const QWEN4_TOOLS_SEC = { simple: [186, 35, 66, 95, 45, 33, 105, 101, 153, 118, 
 // Посчитано по git ls-tree HEAD каждого прогона; README, package.json и tsconfig сюда не входят.
 const CODE_LINES = { "opus-medium": { simple: 685, free: 3086, hex: 6166 }, "opus-high": { simple: 863, free: 4286, hex: 7950 },
   "sonnet-medium": { simple: 623, free: 1285, hex: 2448 }, "sonnet-high": { simple: 760, free: 3821, hex: 5410 } };
+// Тесты вслепую после шага 10, [файлов, строк] (файлы кода под TEST_RE, git ls-tree HEAD); у остальных прогонов Claude тестов нет.
+const TESTS13 = { "opus-medium": { hex: [1, 1199] }, "opus-high": { hex: [6, 2288] } };
 const OTHER = ["astra", "astra63", "sol", "qwen", "glm", "inkling", "qwen4l"];
 const ALL = [...CL, ...OTHER];
 const MONEY = ALL.filter((g) => g !== "inkling" && g !== "qwen4l");
@@ -252,12 +259,12 @@ slide("DARK_TITLE", "Вступление", "ИИ не отменяет архи
   const s = slide("CONTENT", "Вступление", "Обо мне",
 `Пару слов о себе, чтобы было понятно, откуда я это всё рассказываю.
 
-Я давно пишу код и проектирую системы, в основном на .NET. На Хабре и в телеграме я gandjustas: пишу про производительность, базы данных и про то, как не усложнять. Из последнего - статьи про модульный монолит и про очередь на Postgres.
+Я восемнадцать лет в ИТ, архитектурой занимаюсь с двенадцатого года. Выступал на Pg Bootcamp, DotNext и TechWeek. Пишу статьи на Хабр про производительность, базы данных и архитектуру без лишней сложности.
 
 Ещё я веду канал «Измеренная архитектура». Код на слайде, в конце покажу ещё раз.
 
-И последний год я, как и многие в зале, пишу код в основном руками агента.`);
-  rows(s, ["Стас Выщепан. На Хабре и в tg: gandjustas", "Пишу про производительность, базы данных и архитектуру без лишней сложности", "Статьи: модульный монолит, очередь на Postgres, резервация на 600 заказов в секунду", "Веду канал «Измеренная архитектура»: t.me/measured_arch", "Код пишу в основном с агентами"], { x: 0.6, y: 1.8, w: 8.6, h: 4.9, fontSize: 19 });
+И я сам работаю с агентами каждый день. Код руками я не писал уже два месяца.`);
+  rows(s, ["18 лет в ИТ, занимаюсь архитектурой с 2012 года", "Выступаю на Pg Bootcamp, DotNext, TechWeek", "Пишу статьи на хабр про производительность,\nбазы данных и архитектуру без лишней сложности", "Веду канал «Измеренная архитектура»: t.me/measured_arch", "Использую ИИ-агентов, не писал код руками уже 2 месяца"], { x: 0.6, y: 1.8, w: 8.6, h: 4.9, fontSize: 19 });
   card(s, 9.5, 1.8, 3.2, 3.95);
   s.addImage({ path: QR, x: 9.85, y: 2.05, w: 2.5, h: 2.89, altText: "QR-код канала t.me/measured_arch", hyperlink: { url: "https://t.me/measured_arch" } });
   txt(s, "Измеренная архитектура", { x: 9.5, y: 5.1, w: 3.2, h: 0.4, fontSize: 14, bold: true, align: "center" });
@@ -411,9 +418,41 @@ slide("STATEMENT", S3, "Ваша ставка: какой из трёх вари
 
 Гексагон - от двух с половиной до восьми тысяч строк и от пятидесяти шести до ста двадцати двух файлов.
 
+Тёмным сверху - тесты. Без подсказки их написал только Opus и только в гексагоне: на высоком уровне ещё шесть файлов и две тысячи триста строк. Ни в простом варианте, ни в варианте «на выбор агента» тестов вслепую нет ни у кого.
+
 Функционал одинаковый. Те же тридцать четыре сценария.`);
-  s.addChart(pres.charts.BAR, series3(CL, (g, v) => CODE_LINES[g][v]), barOpts({ x: 0.6, y: 1.6, w: 6.0, h: 5.1, chartColors: V3, title: "Строк кода после шага 10 (без тестов)", dataLabelFontSize: 10 }));
-  s.addChart(pres.charts.BAR, series3(CL, (g, v) => bv(g, v).code_files_no_tests), barOpts({ x: 6.7, y: 1.6, w: 6.0, h: 5.1, chartColors: V3, title: "Файлов кода после шага 10", dataLabelFontSize: 10 }));
+  // накопление: снизу код без тестов (цвет варианта), сверху тесты; над столбиком сумма (прозрачная серия-подставка)
+  const NC = CL.length * 3;
+  const at = (fn) => { const a = Array(NC).fill(0); CL.forEach((g, i) => VAR.forEach((v, j) => { a[i * 3 + j] = fn(g, v); })); return a; };
+  const cats = Array(NC).fill("");
+  const stack13 = (x, T, code, test) => {
+    const c = at(code), t = at(test), tot = c.map((x, i) => x + t[i]), mx = Math.max(...tot);
+    const band = (6.0 * 0.96) / CL.length;
+    CL.forEach((g, i) => { if (i % 2 === 0) s.addShape(pres.shapes.RECTANGLE, { x: x + 6.0 * 0.02 + band * i, y: 2.55, w: band, h: 4.15, fill: { color: "ECEFF5" }, line: { type: "none" } }); });
+    const lab = (a) => a.map((x) => (x > 0 && x >= mx * 0.04 ? nfmt(x) : null));
+    s.addChart(pres.charts.BAR, [
+      { name: "Код без тестов", labels: cats, values: c },
+      { name: "Тесты", labels: cats, values: t },
+      { name: "Всего", labels: cats, values: tot.map((x) => (x > 0 ? mx * 0.07 : 0)) },
+    ], barOpts({ x, y: 2.0, w: 6.0, h: 4.3, barGrouping: "stacked", barGapWidthPct: 6, dataLabelPosition: "ctr", chartColors: ["D5D9E2", H.dk1, "FFFFFF"],
+      title: T, showLegend: false, catAxisLabelFontSize: 11, layout: { x: 0.02, y: 0.12, w: 0.96, h: 0.82 } }));
+    CUSTOM.push({ title: T, pos: "ctr", sz: 10, labels: [lab(c), lab(t), tot.map((x) => (x > 0 ? nfmt(x) : null))], white: [false, true, false] });
+    SERFIX.push({ title: T, hideLegend: [], ser: (q, k) => {
+      if (k === 0) return q.replace("<c:dLbls>", at((g, v) => V3[VAR.indexOf(v)]).map((col, i) => `<c:dPt><c:idx val="${i}"/><c:invertIfNegative val="0"/><c:bubble3D val="0"/><c:spPr><a:solidFill><a:srgbClr val="${col}"/></a:solidFill></c:spPr></c:dPt>`).join("") + "<c:dLbls>");
+      if (k === 2) return q.replace(/<c:spPr>[\s\S]*?<\/c:spPr>/, "<c:spPr><a:noFill/><a:ln><a:noFill/></a:ln></c:spPr>");
+      return q;
+    } });
+    const slot = (6.0 * 0.96) / NC;
+    CL.forEach((g, i) => txt(s, SHORT[g], { x: x + 6.0 * 0.02 + slot * (i * 3 + 1.5) - 0.7, y: 6.3, w: 1.4, h: 0.3, fontSize: 12, bold: true, align: "center" }));
+  };
+  stack13(0.6, "Строк кода после шага 10", (g, v) => CODE_LINES[g][v], (g, v) => (TESTS13[g] && TESTS13[g][v] ? TESTS13[g][v][1] : 0));
+  stack13(6.7, "Файлов кода после шага 10", (g, v) => bv(g, v).code_files_no_tests, (g, v) => (TESTS13[g] && TESTS13[g][v] ? TESTS13[g][v][0] : 0));
+  [["Простой", V3[0]], ["На выбор агента", V3[1]], ["Гексагон", V3[2]], ["Тесты", H.dk1]].forEach(([t, col], i) => {
+    const lx = 0.6 + i * 2.6;
+    s.addShape(pres.shapes.RECTANGLE, { x: lx, y: 1.68, w: 0.18, h: 0.18, fill: { color: col }, line: { type: "none" } });
+    txt(s, t, { x: lx + 0.27, y: 1.62, w: 2.3, h: 0.3, fontSize: 13, color: C.text2 });
+  });
+  foot(s, "Вслепую, файлы кода (.ts, .js, .sql). Тесты вслепую написал только Opus в гексагоне. Над столбиком - сумма.");
 }
 {
   const st = CODE.simple.tree, hsrc = CODE.hex.tree.filter((x) => x.path.startsWith("src/"));
@@ -426,7 +465,7 @@ slide("STATEMENT", S3, "Ваша ставка: какой из трёх вари
 
 Слева простой вариант целиком. Один файл index.ts на ${idx.lines} строк и схема базы на ${sql.lines}. Обработчики идут подряд, SQL написан прямо в них. Любой из вас прочитает это за вечер.
 
-Справа не весь гексагон, а только модуль заказов: ${ord.length} файлов. Домен, порты, сценарии, адаптеры, маршруты. Таких модулей в проекте ${mods.length}, плюс общий слой и платформа, всего ${hsrc.length} файлов и ${nfmt(hsrc.reduce((a, x) => a + x.lines, 0))} строк.
+Справа не весь гексагон, а только модуль заказов: ${ord.length} файлов. Домен, порты, сценарии, адаптеры, маршруты. Таких модулей в проекте ${mods.length}, плюс общий слой и платформа, всего ${hsrc.length} ${ru(hsrc.length, "файл", "файла", "файлов")} и ${nfmt(hsrc.reduce((a, x) => a + x.lines, 0))} ${ru(hsrc.reduce((a, x) => a + x.lines, 0), "строка", "строки", "строк")}.
 
 Обратите внимание: придраться не к чему. Агент построил гексагон по учебнику. Именно за учебник мы и заплатили в девять раз больше.`);
   card(s, 0.6, 1.7, 3.4, 4.95); card(s, 4.2, 1.7, 8.5, 4.95);
@@ -438,7 +477,8 @@ slide("STATEMENT", S3, "Ваша ставка: какой из трёх вари
   const half = Math.ceil(ord.length / 2);
   [ord.slice(0, half), ord.slice(half)].forEach((col, k) => s.addText(col.map((x, i) => ({ text: x, options: { breakLine: i < col.length - 1 } })),
     { x: 4.5 + k * 4.05, y: 2.35, w: 4.0, h: 3.3, isTextBox: true, margin: 0, valign: "top", fontFace: MONO, fontSize: 11 }));
-  txt(s, `${hsrc.length} файлов, ${nfmt(hsrc.reduce((a, x) => a + x.lines, 0))} строк`, { x: 4.5, y: 5.7, w: 4.5, h: 0.6, fontFace: MONO, fontSize: 20, bold: true, color: C.accent1 });
+  const hl = hsrc.reduce((a, x) => a + x.lines, 0);
+  txt(s, `${hsrc.length} ${ru(hsrc.length, "файл", "файла", "файлов")}, ${nfmt(hl)} ${ru(hl, "строка", "строки", "строк")}`, { x: 4.5, y: 5.7, w: 4.5, h: 0.6, fontFace: MONO, fontSize: 20, bold: true, color: C.accent1 });
   txt(s, "ещё: " + dirs.filter((m) => m !== "orders").join(", "), { x: 8.6, y: 5.78, w: 3.9, h: 0.5, fontSize: 12, color: C.text2, align: "right" });
   foot(s, "Opus, высокий уровень, вслепую, состояние после шага 10. Файлы из src, без тестов и миграций.");
 }
@@ -459,21 +499,43 @@ slide("STATEMENT", S3, "Ваша ставка: какой из трёх вари
   foot(s, "Вслепую. Шаг 00 - старт, 01–10 - изменения.");
 }
 {
-  const b = G.blind;
-  const s = slide("CONTENT", S3, `Одно изменение: ${b.hex.files_no_tests_median__median_over_groups} файлов в гексагоне против ${b.simple.files_no_tests_median__median_over_groups} в простом`,
+  const SH = SPREAD, sh = SH.simple, hh = SH.hex, cn = SH.counts;
+  const r0 = (x) => nfmt(Math.round(x)), pc = (x) => Math.round(x * 100) + "%";
+  // числа, которые произносятся словами в заметках: при пересчёте заметки надо переписать
+  const said = [hh.files, Math.round(hh.bf), sh.files, sh.bf, Math.round(hh.lsh * 100), Math.round(sh.lsh * 100), Math.round(hh.lines), sh.lines, hh.s9.files, sh.s9.files, hh.s9.lines, sh.s9.lines, Math.round(hh.s9.lsh * 100), Math.round(sh.s9.lsh * 100)].join(",");
+  if (said !== "13,65,2,3,7,10,168,48,24,2,207,56,7,9") throw new Error("spread_share.json изменился, перепишите заметки слайда 16: " + said);
+  const s = slide("CONTENT", S3, "Гексагон меняет меньшую долю проекта, но больше кода",
 `Вот откуда берётся счёт.
 
-Нам обещали, что в хорошей архитектуре изменение затрагивает одно место. В гексагоне одно изменение в медиане трогает четырнадцать файлов. В простом варианте - три.
+Нам обещали, что в хорошей архитектуре изменение затрагивает малую часть системы. И это правда. Слева медиана по всем изменениям. В гексагоне одно изменение трогает тринадцать файлов кода из шестидесяти пяти, около пятой части. В простом варианте - два файла из трёх. По строкам так же: семь процентов кода против десяти.
 
-На сквозном девятом шаге - двадцать пять файлов против трёх.
+Только доля считается от структуры, которую архитектура сама и раздула. В штуках гексагон правит тринадцать файлов вместо двух и сто шестьдесят восемь строк вместо сорока восьми. Доля файлов у гексагона меньше во всех ${cn.groups} группах, доля строк - в ${cn.lsh_hex_less}. А абсолютных изменений больше во всех ${cn.groups}, и по файлам, и по строкам.
 
-Причина простая. Новое поле в заказе - это доменная сущность, порт, адаптер базы, сценарий, обработчик, схема ответа. Каждый слой получает свою правку. А прежде чем править, агент все эти файлы читает, и чтение стоит денег.`);
-  s.addChart(pres.charts.BAR, [
-    { name: "Обычное изменение (медиана)", labels: VAR.map((v) => VNAME[v]), values: VAR.map((v) => b[v].files_no_tests_median__median_over_groups) },
-    { name: "Сквозное изменение (шаг 09)", labels: VAR.map((v) => VNAME[v]), values: VAR.map((v) => b[v].files_no_tests_step09__median_over_groups) },
-  ], barOpts({ x: 0.6, y: 1.6, w: 8.5, h: 5.1, chartColors: [H.accent5, H.dk1], title: "Файлов исходников затронуто одним изменением", dataLabelFontSize: 14, catAxisLabelFontSize: 15 }));
-  receipt(s, 9.3, 2.0, 3.5, "ФАЙЛОВ НА ИЗМЕНЕНИЕ", VAR.map((v) => [VNAME[v], String(b[v].files_no_tests_median__median_over_groups)]), ["СКВОЗНОЕ", b.hex.files_no_tests_step09__median_over_groups + " против " + b.simple.files_no_tests_step09__median_over_groups]);
-  foot(s, "Вслепую, медианы по 11 группам «модель и уровень», без файлов тестов.");
+Справа сквозной девятый шаг, ради которого границы и строят. Двадцать четыре файла против двух, двести семь строк против пятидесяти шести. И доля строк почти та же: семь процентов против девяти.
+
+Новое поле в заказе - это доменная сущность, порт, адаптер базы, сценарий, обработчик, схема ответа. Каждый слой получает свою правку. А прежде чем править, агент все эти файлы читает, и чтение стоит денег.`);
+  const CATS = ["Простой", "Выбор агента", "Гексагон"];
+  const mini = (x, title, src, kTot, kCh, kSh) => {
+    const T = title;
+    s.addChart(pres.charts.BAR, [
+      { name: "В проекте до изменения", labels: CATS, values: VAR.map((v) => Math.round(src(v)[kTot])) },
+      { name: "Изменено", labels: CATS, values: VAR.map((v) => Math.round(src(v)[kCh])) },
+    ], barOpts({ x, y: 2.1, w: 2.95, h: 4.3, chartColors: ["D5D9E2", H.accent1], title: T, showLegend: false, barGapWidthPct: 35,
+      catAxisLabelFontSize: 11, titleFontSize: 13, dataLabelFontSize: 11 }));
+    CUSTOM.push({ title: T, pos: "outEnd", sz: 11, sz2: 10, labels: [VAR.map((v) => r0(src(v)[kTot])), VAR.map((v) => r0(src(v)[kCh]) + "\n" + pc(src(v)[kSh]))] });
+  };
+  txt(s, "МЕДИАНА ПО ШАГАМ 01–10", { x: 0.6, y: 1.65, w: 5.9, h: 0.35, fontSize: 13, bold: true, color: C.accent1, charSpacing: 1 });
+  txt(s, "ШАГ 09, СКВОЗНОЕ ИЗМЕНЕНИЕ", { x: 6.85, y: 1.65, w: 5.9, h: 0.35, fontSize: 13, bold: true, color: C.accent1, charSpacing: 1 });
+  s.addShape(pres.shapes.LINE, { x: 6.65, y: 1.7, w: 0, h: 4.9, line: { color: EDGE, width: 1 } });
+  mini(0.6, "Файлов кода, все шаги", (v) => SH[v], "bf", "files", "fsh");
+  mini(3.55, "Строк кода, все шаги", (v) => SH[v], "bl", "lines", "lsh");
+  mini(6.85, "Файлов кода, шаг 09", (v) => SH[v].s9, "bf", "files", "fsh");
+  mini(9.8, "Строк кода, шаг 09", (v) => SH[v].s9, "bl", "lines", "lsh");
+  s.addShape(pres.shapes.RECTANGLE, { x: 0.6, y: 6.53, w: 0.18, h: 0.18, fill: { color: "D5D9E2" }, line: { type: "none" } });
+  txt(s, "в проекте до изменения", { x: 0.85, y: 6.48, w: 2.6, h: 0.28, fontSize: 12, color: C.text2 });
+  s.addShape(pres.shapes.RECTANGLE, { x: 3.4, y: 6.53, w: 0.18, h: 0.18, fill: { color: H.accent1 }, line: { type: "none" } });
+  txt(s, "изменено, под числом - доля проекта", { x: 3.65, y: 6.48, w: 4.0, h: 0.28, fontSize: 12, color: C.text2 });
+  foot(s, "Вслепую, медианы по 11 группам. Файлы кода без тестов. Изменённые строки - max(добавлено, удалено) по файлу.");
 }
 {
   const a = CODE.simple.step09, b = CODE.hex.step09;
@@ -534,14 +596,14 @@ slide("STATEMENT", S3, "Ваша ставка: какой из трёх вари
 
 Первый лагерь: структура экономит токены. По замеру гексагон стоит в два-девять раз дороже.
 
-Первый лагерь: изменение в одном месте. По замеру четырнадцать файлов против трёх.
+Первый лагерь: изменение в одном месте. По замеру тринадцать файлов кода против двух. Доля проекта у гексагона меньше, но только потому, что файлов в проекте в двадцать раз больше.
 
 Второй лагерь: агент сам разберётся. Вот это интересно. Вариант «на выбор агента» обошёлся в ${range(fr)} раза дороже простого. Если агенту ничего не сказать, он не пишет просто. Он строит слои, сервисы и репозитории. Никто его об этом не просил.
 
 Так что неправы оба лагеря.`);
   table(s, [["Тезис из спора", "Что получилось у Claude"],
     ["Структура экономит токены", `Гексагон дороже простого в ${range(clRatio)} раза`],
-    ["Изменение затрагивает одно место", `${G.blind.hex.files_no_tests_median__median_over_groups} файлов на изменение против ${G.blind.simple.files_no_tests_median__median_over_groups}`],
+    ["Изменение затрагивает одно место", `${SPREAD.hex.files} файлов кода на изменение против ${SPREAD.simple.files}`],
     ["Простой код быстро развалится", "10 изменений, 2 файла, 34 из 34"],
     ["Агент сам выберет разумную архитектуру", `«На выбор агента» дороже простого в ${range(fr)} раза`]],
     { x: 0.6, y: 1.8, w: 12.1, colW: [5.2, 6.9], fontSize: 19, rowH: 0.85 });
@@ -555,7 +617,7 @@ slide("CRITIC", S4, "«Claude - дорогая и умная модель.\nНе
 Возражение честное. Пришлось проверять.`,
 "Возражение первое из трёх");
 {
-  const s = slide("CONTENT", S4, "Ещё семь моделей, пять агентов, две локальные",
+  const s = slide("CONTENT", S4, "Ещё семь моделей, две локальные и пять агентов",
 `Я повторил всё то же самое ещё на семи конфигурациях.
 
 Три модели OpenAI через Codex: две версии флагманской Astra и младшая Sol. Qwen через собственный агент. GLM, дешёвая модель через OpenRouter и opencode. И две локальные модели на моей видеокарте: Inkling через Strata и Qwen4 на тридцать пять миллиардов параметров через Basalt, в агенте pi.
@@ -568,7 +630,7 @@ slide("CRITIC", S4, "«Claude - дорогая и умная модель.\nНе
     ["GPT 6.2 Astra, GPT 6.3 Astra, GPT 6.2 Sol", "Codex", "облако"],
     ["Qwen 4 Max", "Qwen Code", "облако"],
     ["GLM 5.3 Flash", "opencode", "OpenRouter"],
-    ["Inkling", "Strata", "локально, на одной видеокарте"],
+    ["Inkling", "Strata (dsh)", "локально, на одной видеокарте"],
     ["Qwen4 35B A3B", "pi", "локально, Basalt, та же видеокарта"]],
     { x: 0.6, y: 1.8, w: 12.1, colW: [5.6, 2.6, 3.9], fontSize: 18, rowH: 0.66 });
   foot(s, "Те же запросы, те же 11 шагов, тот же режим вслепую.");
@@ -939,10 +1001,12 @@ const S9 = "Роль архитектора";
 
 Этот абзац кто-то должен написать. И не один раз. Держите его в репозитории, рядом с кодом, и меняйте тем же коммитом.
 
-На старте: максимально просто, вот стек, вот чего не делать. Когда проект вырастет и один файл перестанет помещаться в голову модели, - а мы видели, как на девятом шаге простой вариант у слабых моделей начинает сыпаться, - ограничения надо пересмотреть. Разбить на модули, провести первую границу.
+На старте пишите то, что агент обойти не может: стек, фреймворк с его ограничениями, как хранятся деньги, с какими системами интегрируемся. И не пишите, какую архитектуру хотели бы видеть. В гексагоне я расписал её на семь пунктов, и это самый дорогой вариант. В простом было одно предложение: без слоёв, паттернов и абстракций на будущее. Это не картинка желаемой архитектуры, а запрет делать лишнее, и без него агент строил слои сам, в полтора раза дороже.
+
+Когда проект вырастет и один файл перестанет помещаться в голову модели, - а мы видели, как на девятом шаге простой вариант у слабых моделей начинает сыпаться, - ограничения надо пересмотреть. Разбить на модули, провести первую границу.
 
 Архитектор - тот, кто замечает этот момент.`);
-  rows(s, ["На старте запрещайте лишнее, а не требуйте правильное", "Ограничения - это входной параметр: один абзац меняет счёт в разы", "Держите правила в репозитории (AGENTS.md, CLAUDE.md) и меняйте их тем же коммитом, что и код", "Проводите границу там, где она уже видна, а не там, где может понадобиться"], { x: 0.6, y: 1.8, w: 12.1, h: 4.8, num: 1 });
+  rows(s, ["На старте задавайте ограничения, а не структуру на будущее", "Добавляйте и пересматривайте правила по мере развития проекта", "Держите правила в репозитории (AGENTS.md, CLAUDE.md, спеки) и меняйте их тем же коммитом, что и код", "Проводите границу там, где она уже видна, а не там, где может понадобиться"], { x: 0.6, y: 1.8, w: 12.1, h: 4.8, num: 1 });
 }
 {
   const s = slide("CONTENT", S9, "2. Делать инструменты для агентов",
@@ -1009,7 +1073,7 @@ const S10 = "А это новое?";
   });
 }
 {
-  const s = slide("FINAL", S10, "Спасибо за внимание",
+  const s = slide("FINAL", "Заключение", "Спасибо за внимание",
 `Вот теперь название доклада должно быть понятно.
 
 Всё, что я сегодня показал, хорошие инженеры знали и раньше. Начинай с простого. Не строй на вырост. Автоматизируй проверки. Держи цикл коротким.
@@ -1021,7 +1085,7 @@ const S10 = "А это новое?";
 На слайде код моего канала «Измеренная архитектура», там будут продолжения.
 
 Спасибо. Давайте вопросы.`,
-"Посчитайте у себя. Вопросы?");
+"Вопросы?");
   card(s, 0.9, 2.95, 6.3, 0.9);
   txt(s, "Проект на GitHub", { x: 1.15, y: 3.02, w: 5.8, h: 0.35, fontSize: 13, bold: true, color: C.text2 });
   s.addText([{ text: "github.com/gandjustas/ai-architecture-bill", options: { hyperlink: { url: "https://github.com/gandjustas/ai-architecture-bill" } } }], { x: 1.15, y: 3.37, w: 5.9, h: 0.4, isTextBox: true, margin: 0, fontFace: MONO, fontSize: 15, color: BRAND, valign: "middle" });
@@ -1044,12 +1108,12 @@ const S10 = "А это новое?";
     txt(s, v, { x: x + 0.3, y: yy, w: w - 0.6, h: 0.35, fontFace: MONO, fontSize: 14, bold: true, align: "right" });
   });
   dash(y + 5.0);
-  txt(s, "решение за человеком", { x: x + 0.3, y: y + 5.2, w: w - 0.6, h: 0.4, fontFace: MONO, fontSize: 14, bold: true, color: C.accent1, align: "center" });
+  txt(s, "Посчитайте у себя",{ x: x + 0.3, y: y + 5.2, w: w - 0.6, h: 0.4, fontFace: MONO, fontSize: 14, bold: true, color: C.accent1, align: "center" });
 }
 
 // ================================================================ Запас
 {
-  const s = slide("CONTENT", "Запас", "Что на самом деле подтверждается исследованиями",
+  const s = slide("CONTENT", "Бонус","Что на самом деле подтверждается исследованиями",
 `Чтобы не выплеснуть ребёнка. Что про архитектуру известно из исследований, а не из книжек.
 
 Связность вредит, и это измерено. Диссертация в MIT: в сильно связанных частях системы продуктивность ниже на треть и больше, дефектов втрое больше. Google, тысяча двести проектов: чем выше связность, тем больше кода уходит на исправление ошибок. Но всё это большие живые системы, от пятисот файлов до миллионов строк. И это про связность, а не про названия стилей.
